@@ -1,0 +1,44 @@
+# The System
+
+Offline Android app: daily expense tracker + self-improvement RPG + daily to-dos, styled as the System from Solo Leveling. Single player, no backend.
+
+**`plan.md` is the spec.** Read the sections relevant to your task before coding. If a decision changes, update `plan.md` in the same change.
+
+@AGENTS.md
+
+## Commands
+
+```bash
+npm start                 # Expo dev server; open in Expo Go on the phone
+npm test                  # Vitest (engine + lib)
+npm run typecheck         # tsc --noEmit
+npm run lint              # expo lint
+npx expo export --platform android --output-dir /tmp/the-system-dist   # proves the Android bundle compiles
+```
+
+Run test, typecheck and lint before calling any task done.
+
+## Layout
+
+- `src/app/` — Expo Router screens only, kept thin.
+- `src/engine/` — the System Engine (from Phase 1). **Pure TypeScript**: no React, Expo, database or `Date.now()`. It takes data and `now` as arguments and returns effects.
+- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`).
+- `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`.
+- Tests sit next to the code as `*.test.ts`.
+
+## Rules
+
+- Money is **integer paise** everywhere. Format and parse only through `src/lib/money.ts`.
+- Local dates and times come only from `src/lib/clock.ts`. Inside the engine, dates are `YYYY-MM-DD` strings.
+- History is append-only (XP, stat, transaction, penalty and record events). Derive levels, stats and balances; never overwrite totals.
+- Every reward and money write carries an idempotency key with a `UNIQUE` constraint.
+- Stats: HP, INT and CHA come from quest attribute XP. **STR comes only from PRs. DET comes only from streak milestones. Wealth changes only through transactions the user enters.** There are no free stat points.
+- Quest schedules are seed data (`src/config/seed.ts`), never hard-coded logic.
+- No network calls in V1. Only Expo SDK modules and plain-JS libraries, so the app keeps running in Expo Go. Add packages with `npx expo install`.
+- Use the colours in `src/ui/theme.ts`: blue, navy, black. Red (`danger`) is only for penalties, FAIL, the Penalty Zone and over-budget figures.
+- Never ship Solo Leveling names, quotes, logos, artwork, fonts or sounds. All wording is original.
+- Write engine tests first (TDD). Every engine rule in `plan.md` §18 needs a test.
+
+## Workflow
+
+One phase per session (`plan.md` §20). Phase 0 (foundation) is done. Next is Phase 1, the System Engine.
