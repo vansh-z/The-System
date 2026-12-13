@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+
+import { localTime } from './clock';
+
+describe('localTime (instant → Asia/Kolkata date and time)', () => {
+  it.each([
+    ['1970-01-01T00:00:00Z', '1970-01-01', '05:30'],
+    ['2026-12-13T18:29:00Z', '2026-12-13', '23:59'],
+    ['2026-12-13T18:30:00Z', '2026-12-14', '00:00'],
+    ['2026-12-31T18:30:00Z', '2027-01-01', '00:00'],
+    ['2027-01-05T00:30:00Z', '2027-01-05', '06:00'],
+  ])('%s → %s %s', (iso, date, time) => {
+    expect(localTime(new Date(iso))).toEqual({ date, time });
+  });
+
+  it('rejects an invalid date', () => {
+    expect(() => localTime(new Date(Number.NaN))).toThrow(RangeError);
+  });
+});

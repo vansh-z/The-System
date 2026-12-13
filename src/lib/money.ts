@@ -1,0 +1,22 @@
+/** All money is integer paise (₹1 = 100). Never floats. */
+
+/** 10000000 → "₹1,00,000", 23933 → "₹239.33", -10000 → "-₹100". */
+export function formatINR(paise: number): string {
+  if (!Number.isSafeInteger(paise)) throw new RangeError(`paise must be an integer, got ${paise}`);
+  const abs = Math.abs(paise);
+  const rupees = Math.floor(abs / 100).toString();
+  const fraction = abs % 100;
+  const lastThree = rupees.slice(-3);
+  const lakhs = rupees.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',');
+  const whole = lakhs ? `${lakhs},${lastThree}` : lastThree;
+  const decimals = fraction ? `.${String(fraction).padStart(2, '0')}` : '';
+  return `${paise < 0 ? '-' : ''}₹${whole}${decimals}`;
+}
+
+/** "1,00,000" → 10000000, "239.33" → 23933. Returns null unless it is a positive amount with ≤ 2 decimals. */
+export function parseRupees(input: string): number | null {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(input.trim().replace(/,/g, ''));
+  if (!match) return null;
+  const paise = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return paise > 0 && Number.isSafeInteger(paise) ? paise : null;
+}
