@@ -18,8 +18,8 @@
 | Stats | **HP · INT · CHA · STR · DET · Wealth**. Each stat rises only through the real actions you defined (§5). There are no free stat points. |
 | Quests | A list. Tap a quest to open **QUEST INFO**, then tap **COMPLETE** or **FAIL**. |
 | Money | Salary ₹26,700 + startup ₹20,000 a month. The budget follows your sheet: ₹14,500 fixed, ₹6,180 diet, ₹1,000 misc, **₹25,020 saved**. |
-| Wealth | Savings only. It starts at **₹10,000**. Your ₹2,500 for this month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
-| Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,10,000. |
+| Wealth | Savings only. It starts at **₹1,000**. Your ₹2,500 for this month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
+| Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,01,000. |
 | Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
 | Look | Solo Leveling System windows: black and navy panels, glowing blue borders, white uppercase text. Red only for penalties. |
@@ -132,7 +132,7 @@ All of it runs in **one SQLite transaction**.
 
 ## 5. The six stats
 
-Every stat starts at **1**. Wealth starts at **₹10,000**.
+Every stat starts at **1**. Wealth starts at **₹1,000**.
 
 | Stat | Rises from (your rule) | How it is calculated |
 |---|---|---|
@@ -193,7 +193,7 @@ Each milestone on each habit gives **+1 DET** and **+20 XP**, and pays **once ev
 Example: wake at 06:00 for 21 days in a row gives +4 DET (at 3, 7, 10 and 21 days).
 
 ### 5.6 Wealth: managed by you
-- Wealth = the total of your **savings wallets**. It starts at **₹10,000**.
+- Wealth = the total of your **savings wallets**. It starts at **₹1,000**.
 - The **Spending** wallet holds money for living costs (₹2,500 right now). It shows as *Budget left* and is **not** part of Wealth.
 - Wealth changes only through entries you make: income into savings, a transfer into or out of savings, an expense paid from savings, or a reconcile adjustment. XP never creates money, and money never becomes stat points.
 
@@ -397,7 +397,7 @@ Weekly penalties are dated Sunday. Under the daily cap, weekly minimums can cost
 | M06 | **Home & Wi-Fi** | by the 5th | Expense ₹2,000, category *Home & Wi-Fi* | Easy 10 | Yes | No |
 | M07 | **Electricity Bill** | by its due date | Expense ₹500 (enter the actual amount), category *Electricity* | Easy 10 | Yes | No |
 | M08 | **Savings: Planned** | Wealth grew ≥ **₹25,000** this month (auto) | none | Major 100 | Yes | No |
-| M09 | **Savings: Minimum** | Wealth grew ≥ **₹16,000** this month (auto) | none | Hard 40 | Yes | No |
+| M09 | **Savings: Minimum** | Wealth grew ≥ **₹17,000** this month (auto) | none | Hard 40 | Yes | No |
 | M10 | **Budget Discipline** | Diet ≤ ₹6,180 **and** Misc ≤ ₹1,000 (auto) | none | Normal 20 | Yes | No |
 | M11 | **Sweep the Leftovers** | Month end | Transfer the unspent Diet + Misc budget, Spending → Savings | Easy 10 | Optional | No |
 | M12 | **Reconcile** | Month end | Enter real bank and cash balances; differences become adjustments | Easy 10 | Yes | No |
@@ -434,9 +434,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 
 **MQ2 · Annual Treasury**: the Wealth ladder in §11.6. Target ₹2L (base) or ₹3L (stretch) by 31 Dec 2027.
 
-**MQ3 · Equipment Upgrade**: target TBD. L1: laptop fund (optional savings wallet) ≥ 50% of target, 40 XP. L2: ≥ 100%, 100 XP. L3: laptop bought (an expense from savings), 100 XP and title *Upgraded Arsenal*.
-
-**MQ4 · Engineer's Path**
+**MQ3 · Engineer's Path**
 | Milestone | XP | Unlocks |
 |---|---|---|
 | 50 / 150 / 300 DSA sessions | 40 / 100 / 200 | Titles *Pattern Seeker* / *Problem Slayer* / *Code Sage* |
@@ -446,7 +444,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 | First baseline reproduced | 100 | Title *Reproducer* |
 | Technical Report #1 (within 12 weeks), then one every 8–12 weeks | 200 each | First one: title *Author* |
 
-**MQ5 · Physical Development**
+**MQ4 · Physical Development**
 | Milestone | XP | Unlocks |
 |---|---|---|
 | P1 Baseline week: one entry for every record type | 20 | Starts STR tracking |
@@ -455,8 +453,8 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 | P4 Deadlift e1RM ≥ 120 kg | 100 | none |
 | P5 Continuous swim ≥ 1 km / 2 km | 40 / 100 | Title *Tidebreaker* at 2 km |
 
-**MQ6 · Startup Ascension**: milestones you define (MVP, first user, first revenue), 100 XP each.
-**MQ7 · LTM Professional**: delivery milestones you define (for example Azure SRE Agent work), 40 XP each. No confidential data.
+**MQ5 · Startup Ascension**: milestones you define (MVP, first user, first revenue), 100 XP each.
+**MQ6 · LTM Professional**: delivery milestones you define (for example Azure SRE Agent work), 40 XP each. No confidential data.
 
 ### 8.7 Urgent quests
 Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before. If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
@@ -514,14 +512,13 @@ Each unlocks once, except ↻ (repeatable). 🔒 = hidden quest, shown as "???" 
 | PATTERN_SEEKER / PROBLEM_SLAYER / CODE_SAGE | DSA titles | 50 / 150 / 300 DSA sessions |
 | INTO_THE_ARENA / ARENA_REGULAR / ARENA_VETERAN | Arena titles | First contest / 10 contests / rating 1600 |
 | BUILDER / FOUNDERS_GRIND | Startup titles | 50 / 200 startup blocks |
-| DEEP_DIVER / SCHOLAR / REPRODUCER / AUTHOR | Research titles | MQ4 milestones |
+| DEEP_DIVER / SCHOLAR / REPRODUCER / AUTHOR | Research titles | MQ3 milestones |
 | SPRACHBRUECKE / VERIFIED / APPLICANT / ADMITTED / GATEBREAKER | Germany titles | MQ1 milestones |
 | COMEBACK | Comeback | First Penalty Zone survived |
 | CLEAN_MONTH ↻ | Clean Month | A month with 0 penalties and ≥ 80% adherence |
 | FRUGAL | Frugal Strategist | 3 months in a row of M10 |
 | 🔒 UNDER_THE_LINE | Under the Line | 4 Under Budget Weeks in a row |
 | Wealth titles | First Reserve … Sovereign Treasury | §11.6 |
-| UPGRADED_ARSENAL | Upgraded Arsenal | Laptop bought |
 | E_RANK … S_RANK | Rank titles | §6.3 |
 | ASCENDANT | Ascendant | Job Change |
 | LEVEL_10 / 25 / 50 / 75 / 100 | Level badges | Level reached |
@@ -582,8 +579,8 @@ Optional, side and to-do quests; rest days; excused or rescheduled quests; main 
 | Wallet | Kind | Counts in Wealth | Purpose | Opening balance |
 |---|---|---|---|---|
 | **Spending** | spending | No | Salary lands here. Bills, send-home, diet and misc are paid from it, and so are penalties. | **₹2,500** (what is left this month; enter the real figure on launch day) |
-| **Savings** | savings | **Yes** | All savings: ₹5,020 from salary, ₹20,000 from the startup, penalties, leftover sweeps | **₹10,000** |
-| *Optional, add when needed:* Germany Fund, Laptop Fund, Emergency, Investments (FD/RD/MF) | savings | Yes | Earmarks inside your savings | ₹0 |
+| **Savings** | savings | **Yes** | All savings: ₹5,020 from salary, ₹20,000 from the startup, penalties, leftover sweeps | **₹1,000** |
+| *Optional, add when needed:* Germany Fund, Emergency, Investments (FD/RD/MF) | savings | Yes | Earmarks inside your savings | ₹0 |
 
 Savings wallets are **locked**: spending from them or moving money out asks for a second confirmation and a reason.
 
@@ -632,10 +629,10 @@ Savings wallets are **locked**: spending from them or moving money out asks for 
 - Amount check: > ₹0 and ≤ ₹1,00,00,000. A future date needs a confirmation.
 
 ### 11.6 Wealth goal and ladder (MQ2)
-- At ₹25,020 a month from ₹10,000 (first full month January 2027): ₹1L in month 4, ₹2L in month 8, and **₹3L by month 12 (≈ ₹3,10,000 by Dec 2027)**.
-- Base ₹2L needs ≥ ₹15,834 a month (M09 minimum: ₹16,000). Stretch ₹3L needs ≥ ₹24,167 a month (M08 planned: ₹25,000).
-- If the startup pay stops, salary savings alone are ₹5,020 a month, so Wealth would only reach ≈ ₹70,000 by Dec 2027. The on-track meter will show this.
-- STATUS and Wallet show an **on-track meter**: expected = `10,000 + (target − 10,000) × months passed ÷ 12`, compared with actual Wealth.
+- At ₹25,020 a month from ₹1,000 (first full month January 2027): ₹1L in month 4, ₹2L in month 8, and **₹3L by month 12 (≈ ₹3,01,000 by Dec 2027)**.
+- Base ₹2L needs ≥ ₹16,584 a month (M09 minimum: ₹17,000). Stretch ₹3L needs ≥ ₹24,917 a month (M08 planned: ₹25,000). The planned ₹25,020 clears it with ₹103 a month to spare.
+- If the startup pay stops, salary savings alone are ₹5,020 a month, so Wealth would only reach ≈ ₹61,000 by Dec 2027. The on-track meter will show this.
+- STATUS and Wallet show an **on-track meter**: expected = `1,000 + (target − 1,000) × months passed ÷ 12`, compared with actual Wealth.
 
 | Wealth reaches | XP | Title | Planned month |
 |---|---|---|---|
@@ -660,7 +657,7 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 | Table | Key columns | Notes |
 |---|---|---|
 | `settings` | key PK, value JSON | Name, timezone, grace hour (12), rest days, penalty settings, notifications, equipped title, onboarding, `last_tick_date`, seed version |
-| `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ7 |
+| `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ6 |
 | `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
 | `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note; status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
 | `streak_habits` | id, key, name, template_keys JSON, active | Seed data from §5.5 |
@@ -687,7 +684,7 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 
 Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on STATUS opens Settings.
 
-**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹10,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review seed quests and rest day → notification permission → optional app lock → title *The Awakened*.
+**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review seed quests and rest day → notification permission → optional app lock → title *The Awakened*.
 
 **STATUS**
 - The Status window: NAME · LEVEL · JOB · TITLE · RANK, the XP bar, and the six stats (HP · INT · CHA · STR · DET · **WEALTH ₹**). Each stat shows a small *next point* hint: attribute XP progress, the next streak milestone, or the latest PR.
@@ -821,7 +818,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots; one reschedule only; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; the Daily Quest clear needs 0 failed and ≥ 1 completed.
 - **Money actions:** COMPLETE records exactly one transaction (idempotency key). Undo reverses it.
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
-- **Ledger and budget:** opening state Wealth ₹10,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
+- **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
 - **Tick:** idempotent; 3-day catch-up is correct; deterministic, with no `Date.now()` in `src/engine` (a test greps for it).
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
@@ -859,7 +856,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 |---|---|---|
 | **P0 Foundation** ✅ | Expo SDK 58 app (default template, reset), strict TS, ESLint, Vitest, `CLAUDE.md`, folders (§21), theme tokens, `Panel` and `Screen`, 5-tab shell with a STATUS preview, `clock.ts` and `money.ts` with tests | Themed 5-tab app runs on the phone in Expo Go. `npm test` passes. |
 | **P1 System Engine** (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
-| **P2 Storage + seed** | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹10,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
+| **P2 Storage + seed** | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
 | **P3 Quest loop UI** | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
@@ -943,5 +940,4 @@ Store with a game currency · Fatigue meter · title effects on stats · more jo
 | 6 | Sleeping just before 00:00 and waking at 06:00 gives about 6 hours | Quest deadline is 00:00, reminder at 23:30 |
 | 7 | German class time and installment dates | D17 time TBD; installments added as urgent quests |
 | 8 | Target intake for Germany | TBD; sets the G06–G19 deadlines |
-| 9 | Laptop budget | TBD; sets the MQ3 target |
-| 10 | Hair oil daily? Shampoo on a set day? | Daily at 22:45; shampoo any day of the week |
+| 9 | Hair oil daily? Shampoo on a set day? | Daily at 22:45; shampoo any day of the week |
