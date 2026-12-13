@@ -8,7 +8,7 @@ import { Screen } from '@/ui/Screen';
 import { colors, space, text } from '@/ui/theme';
 
 // P0 preview of the starting status (plan §5). Replaced by engine-derived values in P3.
-const PREVIEW = { name: 'Player', level: 1, job: 'None', title: 'The Awakened', rank: 'E', xp: 0, xpNext: 100, wealthPaise: 1_000_000 };
+const PREVIEW = { name: 'Player', level: 1, job: 'None', title: 'The Awakened', rank: 'E', xp: 0, xpNext: 100, wealthPaise: 100_000 };
 const STATS = [
   { key: 'HP', icon: 'favorite' },
   { key: 'INT', icon: 'menu_book' },
