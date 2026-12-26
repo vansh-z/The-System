@@ -53,6 +53,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks), 6 (quest management), 7 (progression and the Log) and 8 (notifications, app lock, release) are done. Next is Phase 9: two weeks of real use, then tuning, with no new features. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
+One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks), 6 (quest management), 7 (progression and the Log) and 8 (notifications, app lock, release) are done. Phase 9 is in progress: two weeks of real use, then tuning, with no new features. A game begun before 1 January 2027 is a trial, which `src/db/game.ts` replaces with a new game that day (plan §13). The app holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
 
 Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

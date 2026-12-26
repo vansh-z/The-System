@@ -2,9 +2,8 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { JOURNEY_START } from '@/config/rules';
 import { addDays, eachDay, weekStart } from '@/engine/dates';
-import { isRestDay, scheduleOn } from '@/engine/quests';
+import { isRestDay, scheduleOn, startDay } from '@/engine/quests';
 import type { QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 
@@ -24,7 +23,7 @@ export function WeekSchedule({ state, today }: { state: State; today: string }) 
     <>
       <Panel title={monday === thisWeek ? 'This week' : `Week of ${formatDate(monday)}`}>
         <View style={styles.buttons}>
-          <SystemButton label="Earlier" tone="quiet" disabled={monday <= JOURNEY_START} onPress={() => setMonday(addDays(monday, -7))} />
+          <SystemButton label="Earlier" tone="quiet" disabled={monday <= startDay(state.settings)} onPress={() => setMonday(addDays(monday, -7))} />
           <SystemButton label="Later" tone="quiet" onPress={() => setMonday(addDays(monday, 7))} />
         </View>
         {eachDay(monday, addDays(monday, 6)).map((date) => (

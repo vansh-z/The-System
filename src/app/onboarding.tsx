@@ -73,8 +73,8 @@ export default function Onboarding() {
         <Row label="Rest day" value="Sunday, no penalties" />
         <Row label="Penalties" value="₹100, at most ₹500 a month" />
         <Text style={text.muted}>
-          The journey starts on 1 January 2027. If you join later, quests whose time has passed today start tomorrow.
-          Weekly goals start with the first full week.
+          The journey starts on 1 January 2027. Until then you play a trial, and on that day everything starts again with
+          the answers above. Quests whose time has passed today start tomorrow. Weekly goals start with the first full week.
         </Text>
       </Panel>
       <Problem text={problem} />

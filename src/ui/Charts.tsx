@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import { JOURNEY_START, SYSTEM_STREAK_PCT, WEALTH_GOALS } from '@/config/rules';
+import { SYSTEM_STREAK_PCT, WEALTH_GOALS } from '@/config/rules';
 import { dailyXp, monthlySpend, statHistory, wealthByMonth, weeklyAdherence } from '@/engine/charts';
 import type { Stat, State } from '@/engine/types';
 import { formatDate, formatMonth } from '@/lib/clock';
@@ -25,13 +25,6 @@ export function Charts({ state, today }: { state: State; today: string }) {
     }),
     [state, today],
   );
-  if (today < JOURNEY_START) {
-    return (
-      <Panel title="Charts">
-        <Text style={text.body}>Charts begin with your journey, on {formatDate(JOURNEY_START)}.</Text>
-      </Panel>
-    );
-  }
   const { weeks, days, stats, wealth, spend } = data;
   const week = (from: string) => `Week of ${formatDate(from)}`;
   const weekEnds: [string, string] = [formatDate(weeks[0].from), 'This week'];

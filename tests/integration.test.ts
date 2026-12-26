@@ -61,11 +61,17 @@ describe('first launch', () => {
   });
 });
 
-it('installed in December, the journey starts on 1 January 2027 after a relaunch', () => {
-  now = { date: '2026-12-26', time: '20:00' };
+it('played as a trial in December, everything starts again on 1 January 2027', () => {
+  now = { date: '2026-12-28', time: '05:00' };
   const december = launch().game;
   december.run((s, at) => onboard(s, at, ANSWERS));
-  expect(december.getState().instances).toEqual([]);
+  december.run((s, at) => completeQuest(s, at, 'D01:2026-12-28'));
+  expect(status(december.getState()).totalXp).toBe(10);
+
+  // The app stays open over midnight, and the first thing that happens is a tap.
+  now = { date: '2027-01-01', time: '00:00' };
+  expect(() => december.run((s, at) => completeQuest(s, at, 'C01:2026-12-28'))).toThrow('not_found');
+  expect(status(december.getState()).totalXp).toBe(0);
 
   now = { date: '2027-01-01', time: '05:30' };
   const { db, game } = launch();
@@ -74,6 +80,13 @@ it('installed in December, the journey starts on 1 January 2027 after a relaunch
   expect(game.getState().penalties).toEqual([]);
   expect(game.getState().instances.find((q) => q.id === 'D01:2027-01-01')?.status).toBe('PENDING');
   expect(loadState(db)).toEqual(game.getState());
+
+  // From now on nothing resets it again.
+  game.run((s, at) => completeQuest(s, at, 'D01:2027-01-01'));
+  now = { date: '2027-01-02', time: '05:30' };
+  const next = launch().game;
+  next.tick();
+  expect(status(next.getState()).totalXp).toBe(10);
 });
 
 function play() {

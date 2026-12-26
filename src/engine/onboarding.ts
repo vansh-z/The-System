@@ -1,11 +1,11 @@
 /** First launch: turns the player's answers and the seed data into a playable state (plan §13). */
-import { DEFAULT_SETTINGS } from '../config/rules';
+import { DEFAULT_SETTINGS, JOURNEY_START } from '../config/rules';
 import { BUDGET_CATEGORIES, QUEST_TEMPLATES, RECORD_TYPES, STREAK_HABITS, WALLETS } from '../config/seed';
-import { dateOf, monthOf, stamp } from './dates';
-import { firstDay } from './quests';
-import { EngineError } from './store';
+import { addDays, dateOf, monthOf, stamp } from './dates';
+import { firstDay, startDay } from './quests';
+import { applyEffects, EngineError } from './store';
 import { act } from './tick';
-import type { Now, Result, State } from './types';
+import type { Now, Result, Settings, State } from './types';
 
 export type OnboardingInput = {
   name: string;
@@ -89,4 +89,32 @@ export function onboard(state: State, now: Now, input: OnboardingInput): Result 
       tx.insert('budgets', { id: `${month}:all`, month, categoryKey: 'all', limitPaise: input.spendingPaise });
     }
   });
+}
+
+/** A game begun before the journey is a trial. */
+export const isTrial = (settings: Settings) => startDay(settings) < JOURNEY_START;
+export const trialOver = (state: State, now: Now) => isTrial(state.settings) && now.date >= JOURNEY_START;
+
+/** The game that replaces the trial on day 1. It keeps the first answers and the phone's settings, and nothing else. */
+export function newJourney({ settings, templates, transactions }: State): State {
+  const opening = (walletId: string) => transactions.find(({ id }) => id === `opening:${walletId}`)?.amountPaise ?? 0;
+  const payday = (id: string) => {
+    const recurrence = templates.find((quest) => quest.id === id)?.recurrence;
+    return recurrence?.kind === 'monthly' && typeof recurrence.day === 'number' ? recurrence.day : 1;
+  };
+  const { sounds, notifications, appLock } = settings;
+  const blank = { ...newGame(), settings: { ...DEFAULT_SETTINGS, sounds, notifications, appLock } };
+  const { effects } = onboard(
+    blank,
+    { date: JOURNEY_START, time: '00:00' },
+    {
+      name: settings.playerName,
+      savingsPaise: opening('savings'),
+      spendingPaise: opening('spending'),
+      salaryDay: payday('M01'),
+      startupDay: payday('M02'),
+    },
+  );
+  // The next tick then finds a new day, and brings the first morning report.
+  return applyEffects(blank, [...effects, { op: 'settings', patch: { lastTickAt: `${addDays(JOURNEY_START, -1)}T23:59` } }]);
 }

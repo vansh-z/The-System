@@ -14,7 +14,7 @@ import { unlockEarned } from './achievements';
 import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
-import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
+import { BLANK_TEMPLATE, createInstance, dayResults, firstDay, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
 import { personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
@@ -239,6 +239,13 @@ function advance(tx: Tx, now: Now): Stamp {
   const { lastTickAt } = tx.state.settings;
   // Time never runs backwards, even if the phone clock does.
   const at = lastTickAt !== null && lastTickAt > stamp(now) ? lastTickAt : stamp(now);
+  // Versions before 0.9 put every quest on hold until the journey starts. The trial needs them now.
+  if (dateOf(at) < JOURNEY_START) {
+    for (const quest of tx.state.templates) {
+      const startDate = firstDay(quest, now);
+      if (quest.startDate === JOURNEY_START && startDate < JOURNEY_START) tx.update('templates', quest.id, { startDate });
+    }
+  }
   for (const checkpoint of checkpoints(lastTickAt, at)) settle(tx, checkpoint);
   if (at !== lastTickAt) tx.setSettings({ lastTickAt: at });
   return at;
@@ -264,7 +271,7 @@ function notices(before: State, tx: Tx): Notice[] {
   const list: Notice[] = [];
   const last = before.settings.lastTickAt;
   const today = dateOf(tx.state.settings.lastTickAt!);
-  if (last !== null && dateOf(last) < today && today >= JOURNEY_START) list.push({ kind: 'new_day', date: today });
+  if (last !== null && dateOf(last) < today) list.push({ kind: 'new_day', date: today });
   const old = new Map(before.instances.map((quest) => [quest.id, quest.status]));
   for (const quest of tx.state.instances) {
     if (quest.status !== 'COMPLETED' || old.get(quest.id) === 'COMPLETED') continue;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { addTodo, completeQuest } from './actions';
+import { addTodo, addTransaction, completeQuest, failQuest, setOptions } from './actions';
 import { monthlyCap } from './penalties';
 import { walletBalance } from './ledger';
-import { newGame, onboard, type OnboardingInput } from './onboarding';
+import { newGame, newJourney, onboard, trialOver, type OnboardingInput } from './onboarding';
 import { status } from './status';
 import { Game, at } from './testkit';
 
@@ -17,6 +17,7 @@ const INPUT: OnboardingInput = {
 // Monday 4 January 2027
 const MON = '2027-01-04';
 const DECEMBER = '2026-12-28';
+const SNACK = { id: 'x1', type: 'expense', amountPaise: 5_000, fromWalletId: 'spending', toWalletId: null, categoryKey: 'misc', note: null } as const;
 const begin = (time: string, over: Partial<OnboardingInput> = {}, date = MON) =>
   new Game(newGame()).run((s) => onboard(s, at(date, time), { ...INPUT, ...over }));
 const listed = (game: Game) => game.state.instances.map((quest) => quest.id);
@@ -68,28 +69,64 @@ describe('onboarding', () => {
     expect(game.quest('M02:month-2027-01').scheduledDate).toBe('2027-01-10');
   });
 
-  describe('before the journey starts on 1 January 2027 (plan §13)', () => {
-    it('shows the opening Wealth but lists no quests', () => {
-      const game = begin('20:00', {}, DECEMBER).tick(at('2026-12-31', '23:59'));
-      expect(status(game.state)).toMatchObject({ level: 1, totalXp: 0, wealthPaise: 100_000 });
-      expect(game.state.instances).toEqual([]);
-      expect(game.state.penalties).toEqual([]);
+  describe('the trial before 1 January 2027 (plan §13)', () => {
+    const NEW_YEAR = '2027-01-01';
+    const trial = () => begin('05:00', { salaryDay: 7, startupDay: 10 }, DECEMBER);
+
+    it('plays like the real game from the first day', () => {
+      const game = trial().run((s) => completeQuest(s, at(DECEMBER, '07:00'), `D01:${DECEMBER}`));
+      expect(status(game.state).totalXp).toBe(10);
+      expect(listed(game)).toEqual(expect.arrayContaining([`D16:${DECEMBER}`, `W01:week-${DECEMBER}`, 'G01:once']));
+      expect(() => addTodo(game.state, at(DECEMBER), { id: 't', title: 'Try it', date: DECEMBER, stat: null })).not.toThrow();
+      game.tick(at('2026-12-29', '05:00'));
+      expect(game.last.notices).toContainEqual({ kind: 'new_day', date: '2026-12-29' });
     });
 
-    it('lists the first day in full on New Year, even after an evening install', () => {
-      const game = begin('20:00', {}, DECEMBER).tick(at('2027-01-01', '05:00'));
-      expect(listed(game)).toEqual(
-        expect.arrayContaining(['D01:2027-01-01', 'D16:2027-01-01', 'M01:month-2027-01', 'M08:month-2027-01', 'G01:once']),
-      );
+    it('starts at once in a game that an older version had put on hold until 1 January', () => {
+      const old = trial();
+      old.state = {
+        ...old.state,
+        instances: [],
+        templates: old.state.templates.map((quest) => ({ ...quest, startDate: NEW_YEAR })),
+      };
+      old.tick(at(DECEMBER, '18:00'));
+      expect(listed(old)).toContain(`D16:${DECEMBER}`);
+      expect(listed(old)).not.toContain(`D01:${DECEMBER}`); // its time has passed today
+      expect(listed(old.tick(at('2026-12-29', '06:00')))).toContain('D01:2026-12-29');
+    });
+
+    it('is over on 1 January, and never for a game that began then or later', () => {
+      const { state } = trial();
+      expect(trialOver(state, at('2026-12-31', '23:59'))).toBe(false);
+      expect(trialOver(state, at(NEW_YEAR, '00:00'))).toBe(true);
+      expect(trialOver(begin('00:00', {}, NEW_YEAR).state, at('2027-05-01'))).toBe(false);
+      expect(trialOver(newJourney(state), at('2027-05-01'))).toBe(false);
+      expect(trialOver(newGame(), at('2027-05-01'))).toBe(false);
+    });
+
+    it('leaves nothing behind but the name, the opening balances, the pay dates and the phone settings', () => {
+      const game = trial()
+        .run((s) => completeQuest(s, at(DECEMBER, '07:00'), `D01:${DECEMBER}`))
+        .run((s) => failQuest(s, at(DECEMBER, '07:00'), `D16:${DECEMBER}`))
+        .run((s) => addTodo(s, at(DECEMBER, '07:00'), { id: 't', title: 'Later', date: '2027-01-02', stat: null }))
+        .run((s) => addTransaction(s, at(DECEMBER, '07:00'), { ...SNACK, occurredOn: DECEMBER }))
+        .run((s) => setOptions(s, at(DECEMBER, '07:00'), { sounds: false, appLock: true, reminderQuests: [] }));
+      const fresh = newJourney(game.state);
+      const same = begin('00:00', { salaryDay: 7, startupDay: 10 }, NEW_YEAR).state;
+      expect(fresh).toEqual({
+        ...same,
+        settings: { ...same.settings, sounds: false, appLock: true, lastTickAt: '2026-12-31T23:59' },
+      });
+    });
+
+    it('opens day 1 in full, with the morning report', () => {
+      const game = new Game(newJourney(trial().state)).tick(at(NEW_YEAR, '05:30'));
+      expect(listed(game)).toEqual(expect.arrayContaining([`D01:${NEW_YEAR}`, `D16:${NEW_YEAR}`, 'M08:month-2027-01', 'G01:once']));
       expect(listed(game).some((id) => id.startsWith('W01'))).toBe(false); // the first full week is 4 January
-      expect(game.last.notices).toContainEqual({ kind: 'new_day', date: '2027-01-01' });
-    });
-
-    it('refuses to-dos dated before it', () => {
-      const { state } = begin('20:00', {}, DECEMBER);
-      const todo = (date: string) => addTodo(state, at(DECEMBER, '20:01'), { id: 't', title: 'Early', date, stat: null });
-      expect(() => todo('2026-12-31')).toThrow('before_start');
-      expect(() => todo('2027-01-01')).not.toThrow();
+      expect(status(game.state)).toMatchObject({ level: 1, totalXp: 0, wealthPaise: 100_000 });
+      expect(game.state.penalties).toEqual([]);
+      expect(game.last.notices).toContainEqual({ kind: 'new_day', date: NEW_YEAR });
+      expect(game.quest('M01:month-2027-01').scheduledDate).toBe('2027-01-07');
     });
   });
 

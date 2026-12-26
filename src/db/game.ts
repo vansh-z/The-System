@@ -1,6 +1,7 @@
 /** The running game: state in memory, saved on every action. The app has exactly one. */
 import { recordImport } from '../engine/actions';
 import { applyEffects } from '../engine/store';
+import { newJourney, trialOver } from '../engine/onboarding';
 import { tick } from '../engine/tick';
 import type { Notice, Now, Result, State } from '../engine/types';
 import { loadState, replaceState, writeEffects, type Database } from './repo';
@@ -26,7 +27,14 @@ export function createGame(db: Database, clock: () => Now): Game {
   };
 
   const run: Game['run'] = (action) => {
-    const { effects, notices } = action(state, clock());
+    const now = clock();
+    // The one reset there is: day 1 replaces the trial with a new game (plan §13).
+    if (trialOver(state, now)) {
+      const journey = newJourney(state);
+      replaceState(db, journey);
+      change(journey);
+    }
+    const { effects, notices } = action(state, now);
     if (effects.length === 0) return notices;
     writeEffects(db, effects);
     change(applyEffects(state, effects));

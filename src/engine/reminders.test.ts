@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../config/rules';
 import { addTodo, completeQuest, excuseQuest, recordExport, setOptions } from './actions';
-import { addOverride, saveTemplate } from './manage';
+import { addOverride, saveTemplate, setTemplateStatus } from './manage';
 import { newGame, onboard } from './onboarding';
 import { reminders } from './reminders';
 import { Game, at, state, template } from './testkit';
@@ -113,9 +113,14 @@ describe('reminders', () => {
     expect(day(game, TUE)).toContainEqual({ at: '22:50', kind: 'lights_out', minutes: 70 });
   });
 
-  it('starts with day 1 of the journey', () => {
-    const early = reminders(begin('2026-12-28').state, at('2026-12-28', '05:00'));
-    expect(early[0]).toEqual({ at: '2027-01-01T06:00', kind: 'arrival' });
+  it('reminds during the trial, and plans the new journey from 1 January on', () => {
+    const DEC = '2026-12-28';
+    const game = begin(DEC).run((s) => setTemplateStatus(s, at(DEC, '05:00'), ['D09'], 'paused'));
+    const gym = reminders(game.state, at(DEC, '05:00')).filter((r) => r.kind === 'start' && r.names.includes('Strength Training'));
+    // Paused from tomorrow. The new journey brings it back.
+    expect(gym.map((r) => r.at).slice(0, 2)).toEqual([`${DEC}T17:30`, '2027-01-01T17:30']);
+    expect(day(game, '2026-12-29', at(DEC, '05:00'))[0]).toEqual({ at: '06:00', kind: 'arrival' });
+    expect(day(game, '2027-01-01', at(DEC, '05:00'))[0]).toEqual({ at: '06:00', kind: 'arrival' });
   });
 
   it('is empty before onboarding and when switched off', () => {

@@ -1,6 +1,7 @@
 /** What the phone should remind the player of, worked out ahead (plan §15). Nothing here is stored. */
-import { LIGHTS_OUT, REMINDERS, WEEKLY_BACKUP, WEEKLY_REVIEW } from '../config/rules';
+import { JOURNEY_START, LIGHTS_OUT, REMINDERS, WEEKLY_BACKUP, WEEKLY_REVIEW } from '../config/rules';
 import { addDays, eachDay, hoursBefore, monthEnd, stamp, weekStart } from './dates';
+import { isTrial, newJourney } from './onboarding';
 import { scheduleOn } from './quests';
 import type { LocalDate, Now, QuestInstance, Stamp, State } from './types';
 
@@ -59,6 +60,12 @@ const beforeDeadline = ({ id, name, lockAt }: QuestInstance): Reminder[] =>
 
 /** Every reminder still to come: two weeks of days, and all deadlines. */
 export function reminders(state: State, now: Now): Reminder[] {
+  if (!isTrial(state.settings)) return ahead(state, now);
+  // The journey resets the trial, even when the app stays closed that morning.
+  return [...ahead(state, now).filter(({ at }) => at < JOURNEY_START), ...ahead(newJourney(state), now)];
+}
+
+function ahead(state: State, now: Now): Reminder[] {
   if (state.settings.onboardedAt === null || !state.settings.notifications) return [];
   // This runs after every action, so it leaves out the history first.
   const instances = state.instances.filter((quest) => quest.periodEnd >= now.date);

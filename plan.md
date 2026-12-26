@@ -19,7 +19,7 @@
 | Quests | A list. Tap a quest to open **QUEST INFO**, then tap **COMPLETE** or **FAIL**. |
 | Money | Salary ₹26,700 + startup ₹20,000 a month. The budget follows your sheet: ₹14,500 fixed, ₹6,180 diet, ₹1,000 misc, **₹25,020 saved**. |
 | Wealth | Savings only. It starts at **₹1,000**. The ₹2,500 for the opening month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
-| Day 1 | **Friday 1 January 2027.** The app can be installed earlier, but no quest, XP or penalty exists before that date. |
+| Day 1 | **Friday 1 January 2027.** Before that date the app runs as a full trial. On day 1 everything resets and the real game starts (§13). |
 | Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,01,000. |
 | Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
@@ -731,8 +731,12 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 
 **Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
 
-- **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Before that, STATUS and QUESTS show a countdown. Weekly goals follow on Monday 4 January, the first full week.
-- After that date, quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
+- **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Weekly goals follow on Monday 4 January, the first full week.
+- **A game begun before that date is a trial.** It plays by all the normal rules, from the first day. STATUS shows the days left.
+- **On day 1 the trial is replaced by a new game**, at midnight or whenever the app is next opened. XP, stats, quests and their edits, records, streaks, money and history all go. Four things stay: the name, the opening balances, the pay dates, and the phone settings (sound, notifications, app lock). It happens once, by itself, and no copy of the trial is kept. A game begun on or after day 1 can never be reset this way (`newJourney` in `onboarding.ts`, run by `db/game.ts`).
+- Reminders for day 1 and later are planned from the new game, so they are right even if the app stays closed that morning.
+- A trial backup restored after day 1 also becomes a new game.
+- Quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
 - If this month's payday has passed, what is left in Spending becomes the survival budget for the month.
 
 **STATUS**
@@ -770,7 +774,7 @@ New windows open one at a time (morning report, LEVEL UP, RANK UP, JOB CHANGE, P
 - A filterable timeline of everything: quests, XP, level-ups, stat changes with their reasons, PRs, streak milestones, penalties, transactions, achievements, corrections.
 - Charts: weekly adherence (12 weeks), XP per day (30 days), the six stats over time, Wealth against the ₹2L and ₹3L paths, monthly spend by category.
 
-**As built in P7:** two views, *History* and *Charts*. The history is rebuilt from the stored events (`log.ts`) and never stored itself. It shows 3 days at a time, newest first, with the filters All, Quests, Stats, Levels & titles, Money and Changes. A stat change is on the line of the quest, record or streak that caused it. The charts are columns drawn with plain views, so no chart library is needed; tap or slide to read one. They begin on day 1 of the journey.
+**As built in P7:** two views, *History* and *Charts*. The history is rebuilt from the stored events (`log.ts`) and never stored itself. It shows 3 days at a time, newest first, with the filters All, Quests, Stats, Levels & titles, Money and Changes. A stat change is on the line of the quest, record or streak that caused it. The charts are columns drawn with plain views, so no chart library is needed; tap or slide to read one. They begin on the first day of the game.
 
 **Settings:** name, timezone, grace hour, rest days, pay dates, budgets, penalty settings, record types, streak habits, notifications, app lock, **Export/Import**, version. *Reset all* needs you to type `RESET` and makes a backup first.
 
@@ -911,6 +915,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **Tick:** idempotent; 3-day catch-up is correct; deterministic, with no `Date.now()` in `src/engine` (a test greps for it).
 - **Progression and Log:** every unlock has a name; only an unlocked title can be worn; a hidden one stays secret; each trial part reports its progress, and a passed one stays passed; the Job Change counts from its issue date; the Log gives every stat change a cause, shows an undo once and is in order; the charts invent no weeks before day 1.
 - **Reminders:** the times of §15 on a normal Monday; nothing for an answered quest, a day off or a time that has passed; the evening count; paydays, bills and the end of the month; deadlines; the weekly backup; edited times; silence before day 1.
+- **Trial:** quests start at once; on 1 January only the name, opening balances, pay dates and phone settings remain; a game begun in January is never reset; a second launch does not reset again.
 - **Quest management:** an edit leaves history alone; every seeded quest passes the editor's checks; pause, archive and resume; a withdrawn urgent quest costs nothing; an urgent quest fails at its deadline with a penalty and a Recovery; days off that end early; the schedule for days ahead stores nothing; Departure waits for the whole chain.
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
@@ -959,7 +964,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P6 Quest management** ✅ | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
 | **P7 Progression and Log** ✅ | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
 | **P8 Notifications + release** ✅ | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
-| **P9 Two weeks of real use** | No new features. Write down friction, then tune XP, the curve, caps and thresholds | Top 5 frictions fixed. Final numbers recorded in this file. |
+| **P9 Two weeks of real use** (in progress) | A trial until 31 December, then an automatic new game on 1 January 2027 (§13). No other new features. Write down friction, then tune XP, the curve, caps and thresholds | Top 5 frictions fixed. Final numbers recorded in this file. |
 
 **V1.1 (optional, after P9):** home-screen widget showing today's Daily Quest and spending (needs a development build), quick-add expense from a notification, encrypted backups.
 
@@ -1020,7 +1025,7 @@ The-System/
 11. Money is stored as integer paise only.
 12. No real money moves, and no recorded money moves without your tap.
 13. V1 makes no network calls.
-14. A backup is made before any migration, import or reset.
+14. A backup is made before any migration, import or reset. The end of the trial (§13) is the one exception.
 
 ---
 
