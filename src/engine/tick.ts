@@ -2,6 +2,7 @@
 import {
   DAILY_CLEAR_XP,
   JOB_CHANGE,
+  JOURNEY_START,
   PENALTY_ZONE,
   RECORD_XP,
   STREAK_XP,
@@ -237,16 +238,30 @@ function notices(before: State, tx: Tx): Notice[] {
   const was = status(before);
   const is = status(tx.state);
   const list: Notice[] = [];
+  const last = before.settings.lastTickAt;
+  const today = dateOf(tx.state.settings.lastTickAt!);
+  if (last !== null && dateOf(last) < today && today >= JOURNEY_START) list.push({ kind: 'new_day', date: today });
+  const old = new Map(before.instances.map((quest) => [quest.id, quest.status]));
+  for (const quest of tx.state.instances) {
+    if (quest.status !== 'COMPLETED' || old.get(quest.id) === 'COMPLETED') continue;
+    const xp = tx.effects.reduce(
+      (sum, e) => (e.op === 'insert' && e.table === 'xpEvents' && e.row.source === `quest:${quest.id}` ? sum + e.row.amount : sum),
+      0,
+    );
+    list.push({ kind: 'quest_complete', name: quest.name, xp });
+  }
   if (is.level > was.level) list.push({ kind: 'level_up', from: was.level, to: is.level });
   for (const stat of Object.keys(is.stats) as Stat[]) {
     if (is.stats[stat] > was.stats[stat]) list.push({ kind: 'stat_up', stat, from: was.stats[stat], to: is.stats[stat] });
   }
+  // Compared by status, because failing again after an undo reopens the same penalty.
+  const waiting = new Set(before.penalties.filter((penalty) => penalty.status === 'pending').map(({ id }) => id));
+  for (const { id, status: now, amountPaise } of tx.state.penalties) {
+    if (now === 'pending' && !waiting.has(id)) list.push({ kind: 'penalty', penaltyId: id, amountPaise });
+  }
   for (const effect of tx.effects) {
     if (effect.op !== 'insert') continue;
     if (effect.table === 'unlocks') list.push({ kind: 'unlock', id: effect.row.id });
-    if (effect.table === 'penalties' && effect.row.amountPaise > 0) {
-      list.push({ kind: 'penalty', penaltyId: effect.row.id, amountPaise: effect.row.amountPaise });
-    }
     if (effect.table === 'xpEvents' && effect.row.source.startsWith('clear:') && effect.row.amount > 0) {
       list.push({ kind: 'daily_clear', date: effect.row.source.slice('clear:'.length) });
     }

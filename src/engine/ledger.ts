@@ -36,9 +36,12 @@ export function peakWealth(state: State): number {
 
 const inRange = (from: LocalDate, to: LocalDate) => (t: Transaction) => t.occurredOn >= from && t.occurredOn <= to;
 
-/** Change in Wealth over a period. */
+/** Change in Wealth over a period. The opening balance was there before, so it is not a saving. */
 export const savedBetween = (state: State, from: LocalDate, to: LocalDate) =>
-  total(effective(state.transactions).filter(inRange(from, to)), savingsIds(state));
+  total(
+    effective(state.transactions).filter(inRange(from, to)).filter((t) => t.type !== 'opening'),
+    savingsIds(state),
+  );
 
 export const spent = (state: State, categoryKeys: string[], from: LocalDate, to: LocalDate) =>
   effective(state.transactions)

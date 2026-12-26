@@ -192,3 +192,34 @@ export const questsOn = (instances: QuestInstance[], date: LocalDate): QuestInst
   instances
     .filter((quest) => quest.scheduledDate === date && TODAY_CATEGORIES.includes(quest.category))
     .sort((a, b) => (a.timeStart ?? '99:99').localeCompare(b.timeStart ?? '99:99') || a.sortOrder - b.sortOrder);
+
+/**
+ * Quests from earlier dates that still need an answer: last night's until noon, and money tasks until the month ends.
+ * One answered today stays on the list, so a mis-tap can be undone.
+ */
+export const stillOpen = (instances: QuestInstance[], at: Stamp): QuestInstance[] =>
+  instances.filter(
+    (quest) =>
+      quest.scheduledDate < dateOf(at) &&
+      TODAY_CATEGORIES.includes(quest.category) &&
+      (quest.status === 'PENDING' ||
+        (quest.resolvedAt !== null &&
+          dateOf(quest.resolvedAt) === dateOf(at) &&
+          (quest.lockAt === null || quest.resolvedAt < quest.lockAt))),
+  );
+
+/** One category for the week or month around `date`, plus what is still open from the last one. */
+export const questsIn = (instances: QuestInstance[], category: Category, date: LocalDate): QuestInstance[] =>
+  instances
+    .filter((quest) => quest.category === category)
+    .filter((quest) => quest.status === 'PENDING' || (quest.periodStart <= date && date <= quest.periodEnd))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+export const DAY_PARTS = ['Morning', 'Midday', 'Evening', 'Night', 'Anytime'] as const;
+
+export function partOfDay(time: string | null): (typeof DAY_PARTS)[number] {
+  if (time === null) return 'Anytime';
+  if (time < '12:00') return 'Morning';
+  if (time < '17:00') return 'Midday';
+  return time < '21:00' ? 'Evening' : 'Night';
+}

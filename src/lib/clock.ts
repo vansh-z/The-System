@@ -9,3 +9,12 @@ export function localTime(instant: Date): LocalTime {
   const iso = new Date(instant.getTime() + IST_OFFSET_MS).toISOString(); // throws RangeError on an invalid date
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '2027-01-04' → 'Mon 4 Jan'. */
+export function formatDate(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  return `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+}

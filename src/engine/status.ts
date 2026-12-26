@@ -2,7 +2,7 @@
 import { ATTRIBUTE_XP_PER_POINT, JOB_CHANGE } from '../config/rules';
 import { wealth } from './ledger';
 import { RANKS, levelProgress, type Rank } from './progression';
-import type { Stat, State } from './types';
+import type { QuestStat, Stat, State } from './types';
 
 export type Status = {
   totalXp: number;
@@ -10,6 +10,8 @@ export type Status = {
   xpInLevel: number;
   xpForNext: number;
   stats: Record<Stat, number>;
+  /** Quest XP collected towards the next point of each quest stat. */
+  statXp: Record<QuestStat, number>;
   wealthPaise: number;
   rank: Rank;
   job: string | null;
@@ -17,7 +19,7 @@ export type Status = {
 
 export const rankUnlock = (rank: Rank) => `${rank}_RANK`;
 
-function statValue(state: State, stat: Stat): number {
+function statTotals(state: State, stat: Stat): { value: number; xp: number } {
   let attributeXp = 0;
   let points = 0;
   for (const event of state.statEvents) {
@@ -25,22 +27,27 @@ function statValue(state: State, stat: Stat): number {
     if (event.kind === 'point') points += event.amount;
     else attributeXp += event.amount;
   }
-  return 1 + Math.floor(attributeXp / ATTRIBUTE_XP_PER_POINT) + points;
+  return {
+    value: 1 + Math.floor(attributeXp / ATTRIBUTE_XP_PER_POINT) + points,
+    xp: attributeXp % ATTRIBUTE_XP_PER_POINT,
+  };
 }
 
 export function status(state: State): Status {
   const totalXp = state.xpEvents.reduce((sum, event) => sum + event.amount, 0);
   const unlocked = new Set(state.unlocks.map((unlock) => unlock.id));
+  const [hp, int, cha] = (['HP', 'INT', 'CHA'] as const).map((stat) => statTotals(state, stat));
   return {
     totalXp,
     ...levelProgress(totalXp),
     stats: {
-      HP: statValue(state, 'HP'),
-      INT: statValue(state, 'INT'),
-      CHA: statValue(state, 'CHA'),
-      STR: statValue(state, 'STR'),
-      DET: statValue(state, 'DET'),
+      HP: hp.value,
+      INT: int.value,
+      CHA: cha.value,
+      STR: statTotals(state, 'STR').value,
+      DET: statTotals(state, 'DET').value,
     },
+    statXp: { HP: hp.xp, INT: int.xp, CHA: cha.xp },
     wealthPaise: wealth(state),
     // Ranks are stored as unlocks, so a rank once reached never drops.
     rank: RANKS.findLast((rank) => unlocked.has(rankUnlock(rank))) ?? 'E',

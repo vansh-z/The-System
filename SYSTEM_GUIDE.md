@@ -10,25 +10,30 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 2 are done: the foundation, the System Engine that holds every rule in this guide, and saving on the phone.** You can onboard and see your real quest list. You can't complete a quest until Phase 3, so anything on the list fails at noon the next day for now. Treat installs before Phase 4 as test runs.
+**Phases 0 to 3 are done. The full quest loop works:** open a quest, complete or fail it, earn XP, level up, and settle penalties.
+
+**Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
 | Working today | Not built yet |
 |---|---|
-| Onboarding, live Status window, today's quest list, wallet balances | COMPLETE and FAIL buttons, to-dos |
-| Blue and navy System window style | Database, so nothing is saved |
-| Everything saved in a database on the phone | Level-up and penalty windows |
-| Money formatting and India-time helpers, with tests | Expense tracker, records, notifications, backup |
-| System Engine: XP, levels, stats, streaks, records, penalties, Wealth, ranks, achievements | |
+| Onboarding, live Status window, alerts and the morning report | Expense tracker, budgets and backup (P4) |
+| Quest lists: Today, Week, Month, Main and Side | Record logging and the streaks page (P5) |
+| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Quest editor, urgent quests, pause and corrections (P6) |
+| To-dos for today and tomorrow | Achievements page and history (P7) |
+| Level-up and penalty windows | Phone notifications (P8) |
+| Everything saved in a database on the phone | |
 
-The Records and Log tabs are placeholders.
+The Records and Log tabs are placeholders. The Wallet tab shows balances only.
+
+**Test installs:** data typed into Expo Go stays in Expo Go, and it can't move to the real app until Phase 4 adds export and import. To start over in Expo Go, clear its storage in the Android settings.
 
 | Phase | What it adds | State |
 |---|---|---|
 | P0 | Foundation | Done |
 | P1 | System Engine: all the rules in this guide | Done |
 | P2 | Database, seed quests, onboarding | Done |
-| **P3** | **Quest screens: COMPLETE, FAIL, level-up and penalty windows** | **Next** |
-| P4 | Wallet, backup, first APK. **Daily use with real data starts here.** | |
+| P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | Done |
+| **P4** | **Wallet, backup, first APK. Daily use with real data starts here.** | **Next** |
 | P5 | Personal records, streaks, Glow Up | |
 | P6 | Quest editor, main chains, urgent quests, pause | |
 | P7 | Achievements, titles, skills, ranks, job, history charts | |
@@ -51,7 +56,7 @@ Three rules never change:
 - **There are no free stat points.** Levelling up does not raise stats. Only real actions do.
 - **The app never moves real money.** It keeps records, and you make the actual bank transfer.
 
-A day's quests stay open until **12:00 the next day**. Anything still untouched then fails on its own.
+A day's quests stay open until **12:00 the next day**, in the *Still open* group at the top of Today. Anything still untouched then fails on its own.
 
 ---
 

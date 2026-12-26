@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { occurrence, questsOn } from './quests';
+import { occurrence, partOfDay, questsIn, questsOn, stillOpen } from './quests';
 import { instance, template } from './testkit';
 import type { Recurrence } from './types';
 
@@ -92,5 +92,38 @@ describe("today's list", () => {
       '2027-01-04',
     );
     expect(list.map((quest) => quest.templateId)).toEqual(['first', 'early', 'late', 'any', 'rent']);
+  });
+});
+
+describe('the quest tabs', () => {
+  const NOW = '2027-01-05T09:00';
+
+  it('groups the day into parts', () => {
+    expect(['00:00', '11:59', '12:00', '16:59', '17:00', '20:59', '21:00', null].map(partOfDay)).toEqual([
+      'Morning', 'Morning', 'Midday', 'Midday', 'Evening', 'Evening', 'Night', 'Anytime',
+    ]);
+  });
+
+  it('keeps earlier quests on screen while they can still be answered', () => {
+    const open = instance('OPEN', '2027-01-04', { status: 'PENDING', lockAt: '2027-01-05T12:00' });
+    const justDone = { ...open, id: 'DONE', status: 'COMPLETED', resolvedAt: '2027-01-05T08:00' } as const;
+    const doneYesterday = { ...justDone, id: 'OLD', resolvedAt: '2027-01-04T20:00' };
+    const failedAtLock = { ...open, id: 'LOCKED', status: 'FAILED', resolvedAt: '2027-01-05T12:00' } as const;
+    const today = instance('TODAY', '2027-01-05', { status: 'PENDING' });
+    const milestone = { ...open, id: 'MAIN', category: 'main' } as const;
+    const all = [open, justDone, doneYesterday, failedAtLock, today, milestone];
+    expect(stillOpen(all, NOW).map((quest) => quest.id)).toEqual([open.id, 'DONE']);
+  });
+
+  it('lists a category for the current period, plus what is still open from the last one', () => {
+    const week = (id: string, periodStart: string, periodEnd: string, status: 'PENDING' | 'FAILED') =>
+      instance(id, periodEnd, { category: 'weekly', periodStart, periodEnd, status });
+    const all = [
+      week('NOW', '2027-01-04', '2027-01-10', 'FAILED'),
+      week('LAST_OPEN', '2026-12-28', '2027-01-03', 'PENDING'),
+      week('LAST_DONE', '2026-12-28', '2027-01-03', 'FAILED'),
+      instance('DAILY', '2027-01-05'),
+    ];
+    expect(questsIn(all, 'weekly', '2027-01-05').map((quest) => quest.templateId)).toEqual(['NOW', 'LAST_OPEN']);
   });
 });

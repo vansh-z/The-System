@@ -7,7 +7,7 @@ import { createGame, type Game } from './game';
 import { copyBeforeMigration } from './migrate';
 import migrations from './migrations/migrations';
 
-/** Opens the database on the phone, updates its tables, and catches up with the clock. */
+/** Opens the database on the phone and updates its tables. The caller ticks, so it can show what happened meanwhile. */
 export async function openGame(): Promise<Game> {
   const file = openDatabaseSync('the-system.db');
   file.execSync('PRAGMA journal_mode = WAL');
@@ -16,7 +16,5 @@ export async function openGame(): Promise<Game> {
     file.databasePath.replace(/\.db$/, `-before-${applied + 1}.db`),
   );
   await migrate(db, migrations);
-  const game = createGame(db, () => localTime(new Date()));
-  game.tick();
-  return game;
+  return createGame(db, () => localTime(new Date()));
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as act from './actions';
+import { eachDay } from './dates';
 import { status } from './status';
 import { OPENING, QUESTS, Game, at, state, template, tx } from './testkit';
 import type { QuestTemplate, State } from './types';
@@ -377,5 +378,37 @@ describe('personal records → STR', () => {
   it('rejects an entry without its measure', () => {
     const bad = { id: 'x', recordTypeId: 'deadlift', weightG: 100_000 };
     expect(() => act.logRecord(state(), at(MON), bad)).toThrow('bad_record');
+  });
+});
+
+describe('what the quest window offers', () => {
+  const fresh = () => new Game(state({ templates: [QUESTS.awaken, template('G01', { category: 'main', recurrence: { kind: 'once' } })] }), at('2027-01-04', '06:00'));
+  const D01 = 'D01:2027-01-04';
+
+  it('never fails or excuses a quest that has no lock, because nothing could bring it back', () => {
+    const { state: s } = fresh();
+    expect(() => act.failQuest(s, at('2027-01-04'), 'G01:once')).toThrow('never_fails');
+    expect(() => act.excuseQuest(s, at('2027-01-04'), 'G01:once', 'later')).toThrow('never_fails');
+  });
+
+  it('offers undo until the lock, and not for a quest that failed at it', () => {
+    const game = fresh().run((s) => act.completeQuest(s, at('2027-01-04'), D01));
+    expect(act.undoProblem(game.quest(D01), '2027-01-05T11:59')).toBeNull();
+    expect(act.undoProblem(game.quest(D01), '2027-01-05T12:00')).toBe('locked');
+    const locked = fresh().tick(at('2027-01-05', '12:00'));
+    expect(act.undoProblem(locked.quest(D01), '2027-01-05T12:00')).toBe('locked');
+    expect(act.undoProblem(fresh().quest(D01), '2027-01-04T09:00')).toBe('not_resolved');
+  });
+
+  it('offers the next 7 days for a reschedule, without days already past', () => {
+    const quest = fresh().quest(D01);
+    expect(act.rescheduleDates(quest, '2027-01-04')).toEqual(eachDay('2027-01-05', '2027-01-11'));
+    expect(act.rescheduleDates(quest, '2027-01-06')[0]).toBe('2027-01-06');
+    expect(act.rescheduleDates(fresh().quest('G01:once'), '2027-01-04')).toEqual([]);
+  });
+
+  it.each(['24:00', '9:00', '10:60', 'noon'])('rejects a to-do at %s', (time) => {
+    const todo = { id: 't', title: 'Call', date: '2027-01-04', stat: null, time };
+    expect(() => act.addTodo(fresh().state, at('2027-01-04'), todo)).toThrow('bad_time');
   });
 });

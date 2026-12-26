@@ -236,6 +236,8 @@ export type Effect =
   | { op: 'settings'; patch: Partial<Settings> };
 
 export type Notice =
+  | { kind: 'new_day'; date: LocalDate }
+  | { kind: 'quest_complete'; name: string; xp: number }
   | { kind: 'level_up'; from: number; to: number }
   | { kind: 'stat_up'; stat: Stat; from: number; to: number }
   | { kind: 'unlock'; id: string }

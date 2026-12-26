@@ -24,6 +24,10 @@ export function milestonesUpTo(days: number): number[] {
   return reached;
 }
 
+/** The first milestone after `best` days. Milestones pay once, so it depends on the best streak, not the current one. */
+export const nextMilestone = (best: number): number =>
+  milestonesUpTo(best + STREAK_MILESTONES[STREAK_MILESTONES.length - 1]).find((days) => days > best)!;
+
 function outcomeOf(statuses: QuestStatus[]): Outcome {
   if (statuses.includes('FAILED')) return 'missed';
   if (statuses.includes('PENDING')) return 'open';

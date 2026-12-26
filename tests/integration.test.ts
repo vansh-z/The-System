@@ -58,6 +58,21 @@ describe('first launch', () => {
   });
 });
 
+it('installed in December, the journey starts on 1 January 2027 after a relaunch', () => {
+  now = { date: '2026-12-26', time: '20:00' };
+  const december = launch().game;
+  december.run((s, at) => onboard(s, at, ANSWERS));
+  expect(december.getState().instances).toEqual([]);
+
+  now = { date: '2027-01-01', time: '05:30' };
+  const { db, game } = launch();
+  expect(game.tick()).toContainEqual({ kind: 'new_day', date: '2027-01-01' });
+  expect(status(game.getState())).toMatchObject({ level: 1, totalXp: 0, wealthPaise: 100_000 });
+  expect(game.getState().penalties).toEqual([]);
+  expect(game.getState().instances.find((q) => q.id === 'D01:2027-01-01')?.status).toBe('PENDING');
+  expect(loadState(db)).toEqual(game.getState());
+});
+
 describe('a played day', () => {
   function play() {
     const app = launch();

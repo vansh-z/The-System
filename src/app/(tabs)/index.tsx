@@ -2,12 +2,19 @@ import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ACHIEVEMENTS } from '@/config/achievements';
+import { ATTRIBUTE_XP_PER_POINT, JOURNEY_START } from '@/config/rules';
+import { dateOf } from '@/engine/dates';
+import { dayResults, questsOn } from '@/engine/quests';
 import { status } from '@/engine/status';
+import type { State } from '@/engine/types';
 import { formatINR } from '@/lib/money';
-import { useGameState } from '@/ui/GameProvider';
+import { useGameState, useNotices } from '@/ui/GameProvider';
+import { JourneyCountdown } from '@/ui/JourneyCountdown';
 import { Panel } from '@/ui/Panel';
+import { QuestRow } from '@/ui/QuestRow';
 import { Row } from '@/ui/Row';
 import { Screen } from '@/ui/Screen';
+import { SystemButton } from '@/ui/SystemButton';
 import { colors, space, text } from '@/ui/theme';
 
 // Choosing a title arrives with achievements in Phase 7. Until then everyone wears the first one.
@@ -17,15 +24,17 @@ const STATS = [
   { key: 'HP', icon: 'favorite' },
   { key: 'INT', icon: 'menu_book' },
   { key: 'CHA', icon: 'auto_awesome' },
-  { key: 'STR', icon: 'fitness_center' },
-  { key: 'DET', icon: 'local_fire_department' },
+  { key: 'STR', icon: 'fitness_center', source: 'New records' },
+  { key: 'DET', icon: 'local_fire_department', source: 'Streaks' },
 ] as const;
 
 export default function StatusScreen() {
   const state = useGameState();
-  const { level, xpInLevel, xpForNext, rank, job, stats, wealthPaise } = status(state);
+  const { level, xpInLevel, xpForNext, rank, job, stats, statXp, wealthPaise } = status(state);
+  const started = dateOf(state.settings.lastTickAt!) >= JOURNEY_START;
   return (
     <Screen>
+      {started ? <Alerts state={state} /> : <JourneyCountdown today={dateOf(state.settings.lastTickAt!)} />}
       <Panel title="Status" corners>
         <Row label="Name" value={state.settings.playerName} />
         <View style={styles.levelRow}>
@@ -45,18 +54,83 @@ export default function StatusScreen() {
           {STATS.map((stat) => (
             <View key={stat.key} style={styles.stat} accessibilityLabel={`${stat.key} ${stats[stat.key]}`}>
               <SymbolView name={{ android: stat.icon }} tintColor={colors.glowBlue} size={20} />
-              <Text style={text.label}>{stat.key}</Text>
+              <View style={styles.statName}>
+                <Text style={text.label}>{stat.key}</Text>
+                <Text style={text.muted}>{'source' in stat ? stat.source : `${statXp[stat.key]}/${ATTRIBUTE_XP_PER_POINT} XP`}</Text>
+              </View>
               <Text style={text.value}>{stats[stat.key]}</Text>
             </View>
           ))}
           <View style={styles.stat} accessibilityLabel={`Wealth ${formatINR(wealthPaise)}`}>
             <SymbolView name={{ android: 'currency_rupee' }} tintColor={colors.glowBlue} size={20} />
-            <Text style={text.label}>Wealth</Text>
+            <Text style={[text.label, styles.statName]}>Wealth</Text>
             <Text style={text.value}>{formatINR(wealthPaise)}</Text>
           </View>
         </View>
       </Panel>
+      {started && <DailyQuest state={state} />}
     </Screen>
+  );
+}
+
+/** What needs an answer: penalties first, then the System's own quests. */
+function Alerts({ state }: { state: State }) {
+  const { show } = useNotices();
+  const pending = state.penalties.filter((penalty) => penalty.status === 'pending');
+  const open = (id: string) => state.instances.filter((quest) => quest.templateId === id && quest.status === 'PENDING');
+  const zone = open('X02');
+  const job = open('X04');
+  return (
+    <>
+      {zone.length > 0 && (
+        <Panel title="Penalty Zone" alert tone="danger">
+          <Text style={text.body}>Clear the Daily Quest to survive.</Text>
+          {zone.map((quest) => (
+            <QuestRow key={quest.id} quest={quest} />
+          ))}
+        </Panel>
+      )}
+      {pending.length > 0 && (
+        <Panel title="Penalty" alert tone="danger">
+          <Row label="Waiting" value={`${pending.length} · ${formatINR(pending.reduce((sum, p) => sum + p.amountPaise, 0))}`} danger />
+          <SystemButton
+            label="Review"
+            tone="danger"
+            onPress={() => show(pending.map(({ id, amountPaise }) => ({ kind: 'penalty', penaltyId: id, amountPaise })))}
+          />
+        </Panel>
+      )}
+      {job.length > 0 && (
+        <Panel title="Notification" alert>
+          <Text style={text.body}>Job Change Quest is available.</Text>
+          {job.map((quest) => (
+            <QuestRow key={quest.id} quest={quest} />
+          ))}
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function DailyQuest({ state }: { state: State }) {
+  const at = state.settings.lastTickAt!;
+  const today = dateOf(at);
+  const day = dayResults(state.instances).find((result) => result.date === today);
+  const next = questsOn(state.instances, today).find((quest) => quest.status === 'PENDING');
+  const minutes = 24 * 60 - Number(at.slice(11, 13)) * 60 - Number(at.slice(14, 16));
+  return (
+    <Panel title="Daily Quest" alert>
+      <Row label="Done" value={day ? `[${day.done}/${day.done + day.missed + day.open}]` : 'No mandatory quests'} />
+      <Row label="Until midnight" value={`${Math.floor(minutes / 60)} h ${minutes % 60} min`} />
+      {next ? (
+        <>
+          <Text style={text.label}>Next</Text>
+          <QuestRow quest={next} />
+        </>
+      ) : (
+        <Text style={text.muted}>Nothing left today.</Text>
+      )}
+    </Panel>
   );
 }
 
@@ -65,6 +139,7 @@ const styles = StyleSheet.create({
   track: { height: 6, backgroundColor: colors.navyDeep },
   fill: { height: 6, backgroundColor: colors.systemBlue },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+  statName: { flex: 1 },
   stat: {
     width: '48%',
     flexDirection: 'row',
