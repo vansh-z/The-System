@@ -1,6 +1,6 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
 import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
-import { addDays, dateOf, daysBetween, eachDay, noonAfter } from './dates';
+import { addDays, dateOf, daysBetween, eachDay, isDate, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { reverse, voidPenalty } from './penalties';
 import { BLANK_TEMPLATE, isRestDay, isSingleDay, tierXp } from './quests';
@@ -234,6 +234,10 @@ export function recordExport(state: State, now: Now): Result {
   return act(state, now, (tx, at) => tx.audit(at, 'backup', dateOf(at), 'export', null));
 }
 
+export function recordImport(state: State, now: Now): Result {
+  return act(state, now, (tx, at) => tx.audit(at, 'backup', dateOf(at), 'import', null));
+}
+
 // ── Money ───────────────────────────────────────────────────────────────────
 
 /** `id` comes from the caller and is created with the form, so submitting twice records once. */
@@ -268,6 +272,7 @@ function addMoney(tx: Tx, at: Stamp, input: TransactionInput, links: Links = {})
   need(categoryKey === null ? type !== 'expense' : tx.get('budgetCategories', categoryKey) !== undefined, 'bad_category');
 
   const occurredOn = input.occurredOn ?? dateOf(at);
+  need(isDate(occurredOn), 'bad_date');
   need(daysBetween(occurredOn, dateOf(at)) >= 0 || input.futureConfirmed === true, 'future_date');
 
   const isSavings = (id: string | null) => id !== null && tx.get('wallets', id)?.kind === 'savings';
@@ -301,6 +306,41 @@ export function reverseTransaction(state: State, now: Now, id: string): Result {
     need(original !== undefined && original.type !== 'reversal', 'not_found');
     need(!original!.instanceId && !original!.penaltyId, 'linked_transaction');
     reverse(tx, id, at);
+  });
+}
+
+/** Changes a budget from this month on. Earlier months keep what they had. */
+export function setBudget(state: State, now: Now, input: { categoryKey: string; limitPaise: number }): Result {
+  return act(state, now, (tx, at) => {
+    const { categoryKey, limitPaise } = input;
+    const category = tx.get('budgetCategories', categoryKey);
+    need(category !== undefined && category.kind !== 'unbudgeted', 'bad_category');
+    need(Number.isSafeInteger(limitPaise) && limitPaise >= 0 && limitPaise <= MAX_TRANSACTION_PAISE, 'bad_amount');
+    const month = monthOf(dateOf(at));
+    const id = `${month}:${categoryKey}`;
+    if (!tx.insert('budgets', { id, month, categoryKey, limitPaise })) tx.update('budgets', id, { limitPaise });
+    tx.audit(at, 'budget', id, 'edit', String(limitPaise));
+  });
+}
+
+/** Sets wallets to their real balances. Each difference becomes an adjustment. */
+export function reconcile(state: State, now: Now, input: { id: string; balances: Record<string, number> }): Result {
+  return act(state, now, (tx, at) => {
+    for (const [walletId, real] of Object.entries(input.balances)) {
+      need(tx.get('wallets', walletId) !== undefined, 'bad_wallet');
+      need(Number.isSafeInteger(real) && real >= 0, 'bad_amount');
+      const difference = real - walletBalance(tx.state, walletId);
+      if (difference === 0) continue;
+      addMoney(tx, at, {
+        id: `reconcile:${input.id}:${walletId}`,
+        type: 'adjustment',
+        amountPaise: Math.abs(difference),
+        fromWalletId: difference < 0 ? walletId : null,
+        toWalletId: difference > 0 ? walletId : null,
+        note: 'Reconcile',
+      });
+    }
+    tx.audit(at, 'wallet', input.id, 'reconcile', null);
   });
 }
 

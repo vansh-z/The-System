@@ -16,6 +16,7 @@ import { formatINR } from '@/lib/money';
 import { Choices } from './Choices';
 import { useAction, useGameState, useNotices } from './GameProvider';
 import { Panel } from './Panel';
+import { Problem } from './Problem';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
 import { colors, space, text } from './theme';
@@ -23,12 +24,12 @@ import { colors, space, text } from './theme';
 /** Everything the System announces: one window at a time, and a banner for small news. */
 export function SystemWindows() {
   const state = useGameState();
-  const { windows, banner, closeWindow } = useNotices();
+  const { windows, banner, closeWindows } = useNotices();
   // An undo can settle a penalty before its window was read.
   const current = windows.find(
     (notice) => notice.kind !== 'penalty' || state.penalties.some((p) => p.id === notice.penaltyId && p.status === 'pending'),
   );
-  const close = () => current && closeWindow(current);
+  const close = () => closeWindows((notice) => notice === current);
   return (
     <>
       {banner.length > 0 && <Banner key={banner.join()} lines={banner} />}
@@ -99,6 +100,7 @@ const REASONS: readonly { value: WaiveReason; label: string }[] = [
 ];
 
 function PenaltyWindow({ penalty, state, onClose }: { penalty: Penalty; state: State; onClose: () => void }) {
+  const { closeWindows } = useNotices();
   const { act, problem } = useAction();
   const [waiving, setWaiving] = useState(false);
   const quest = state.instances.find(({ id }) => id === penalty.instanceId);
@@ -131,12 +133,9 @@ function PenaltyWindow({ penalty, state, onClose }: { penalty: Penalty; state: S
           <SystemButton label="Waive" tone="quiet" onPress={() => setWaiving(true)} />
         </View>
       )}
-      {problem && (
-        <Text accessibilityLiveRegion="polite" style={text.body}>
-          {problem}
-        </Text>
-      )}
-      <SystemButton label="Later" tone="quiet" onPress={onClose} />
+      <Problem text={problem} />
+      {/* One tap puts them all aside. STATUS keeps listing them. */}
+      <SystemButton label="Later" tone="quiet" onPress={() => closeWindows((notice) => notice.kind === 'penalty')} />
     </Panel>
   );
 }

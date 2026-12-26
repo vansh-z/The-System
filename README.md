@@ -14,8 +14,9 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 | 1. System Engine: every game and money rule | Done |
 | 2. SQLite storage, seed data, onboarding | Done |
 | 3. Quest screens: complete, fail, level up | Done |
-| 4. Wallet, backup, first APK | Next |
-| 5 to 9. Records, quest editor, notifications, release | Planned |
+| 4. Wallet, backup, first APK | Done |
+| 5. Personal records and streaks | Next |
+| 6 to 9. Quest editor, history, notifications, release | Planned |
 
 ## How it works
 
@@ -35,6 +36,7 @@ The engine in [`src/engine`](src/engine) is pure TypeScript. It has no React, no
 - **Correct after days offline.** With no server, a tick replays each missed midnight and noon. A test proves that one 9-day catch-up equals opening the app every hour.
 - **All or nothing.** An action is saved in one transaction before the screen changes. Integration tests run on a real SQLite file.
 - **Exact money.** Amounts are integer paise, and transactions are corrected by reversal.
+- **Private.** The release APK has no internet permission. Backups are files the player exports, and an import is checked in full before it replaces anything.
 
 ## Run it
 
@@ -44,6 +46,8 @@ You need Node 24 and the **Expo Go** app on an Android phone on the same Wi-Fi.
 npm install
 npm start           # scan the QR code with Expo Go
 ```
+
+`npm run apk` builds a signed release APK on your own machine. The one-time setup is in [plan.md](plan.md), section 19.
 
 ## Check it
 

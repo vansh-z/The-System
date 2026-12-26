@@ -12,16 +12,19 @@ import {
   undoQuest,
   type CompleteInput,
 } from '@/engine/actions';
+import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
-import type { QuestInstance, State } from '@/engine/types';
+import type { MoneyAction, QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { formatINR, parseRupees } from '@/lib/money';
 
 import { Choices } from './Choices';
+import { DateChoices } from './DateChoices';
 import { Field } from './Field';
 import { useAction } from './GameProvider';
 import { Panel } from './Panel';
+import { Problem } from './Problem';
 import { costsMoney } from './QuestRow';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
@@ -71,7 +74,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       <Row label="Status" value={[quest.status, pending && quest.lockAt && lockText(quest.lockAt)].filter(Boolean).join(' · ')} />
       {quest.note && <Row label="Note" value={quest.note} />}
 
-      {pending ? <Answer quest={quest} today={dateOf(at)} /> : <Undo quest={quest} at={at} />}
+      {pending ? <Answer quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} /> : <Undo quest={quest} at={at} />}
       <SystemButton label="Close" tone="quiet" onPress={close} />
     </Panel>
   );
@@ -91,27 +94,32 @@ function Undo({ quest, at }: { quest: QuestInstance; at: string }) {
   );
 }
 
-function Problem({ text: message }: { text: string | null }) {
-  return (
-    message && (
-      <Text accessibilityLiveRegion="polite" style={text.body}>
-        {message}
-      </Text>
-    )
-  );
-}
-
 const count = (input: string) => (input.trim() === '' ? 0 : /^\d{1,2}$/.test(input.trim()) ? Number(input) : Number.NaN);
+const WALLET_NAMES: Record<string, string> = { spending: 'Spending', savings: 'Savings' };
+const walletName = (id: string | null) => (id === null ? null : (WALLET_NAMES[id] ?? id));
+
+/** Where the money goes, for example 'Spending → Savings'. */
+const moneyRoute = ({ type, fromWalletId, toWalletId }: MoneyAction) =>
+  type === 'transfer'
+    ? `${walletName(fromWalletId)} → ${walletName(toWalletId)}`
+    : fromWalletId === null
+      ? `Into ${walletName(toWalletId)}`
+      : `From ${walletName(fromWalletId)}`;
+
 const LEVELS = ['easy', 'medium', 'hard'] as const;
 
-function Answer({ quest, today }: { quest: QuestInstance; today: string }) {
+type AnswerProps = { quest: QuestInstance; today: string; leftoverPaise: number };
+
+function Answer({ quest, today, leftoverPaise }: AnswerProps) {
   const { act, problem } = useAction();
   const [step, setStep] = useState<'answer' | 'fail' | 'excuse' | 'move'>('answer');
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [solved, setSolved] = useState({ easy: '', medium: '', hard: '' });
   const [session, setSession] = useState<'solved' | 'revision'>('solved');
-  const planned = quest.moneyAction?.amountPaise ?? 0;
+  // Only the month-end sweep has no fixed amount: it moves what is left.
+  const planned = quest.moneyAction?.amountPaise || leftoverPaise;
+  const [date, setDate] = useState<string | null>(null);
   const [amount, setAmount] = useState(planned > 0 ? String(planned / 100) : '');
 
   const run = (action: Parameters<typeof act>[0]) => {
@@ -176,7 +184,7 @@ function Answer({ quest, today }: { quest: QuestInstance; today: string }) {
     const input: CompleteInput = { note };
     if (quest.xpTiers) Object.assign(input, session === 'revision' ? { revisionOnly: true } : { tiers });
     // An unreadable amount becomes 0, which the System refuses.
-    if (quest.moneyAction) input.money = { amountPaise: parseRupees(amount) ?? 0 };
+    if (quest.moneyAction) input.money = { amountPaise: parseRupees(amount) ?? 0, occurredOn: date ?? undefined };
     run((state, now) => completeQuest(state, now, quest.id, input));
   };
 
@@ -212,7 +220,12 @@ function Answer({ quest, today }: { quest: QuestInstance; today: string }) {
           )}
         </>
       )}
-      {!automatic && quest.moneyAction && <Field label="Amount (₹)" value={amount} onChange={setAmount} numeric />}
+      {!automatic && quest.moneyAction && (
+        <>
+          <Field label="Amount (₹)" hint={moneyRoute(quest.moneyAction)} value={amount} onChange={setAmount} numeric />
+          <DateChoices today={today} value={date} onChange={setDate} />
+        </>
+      )}
       {!automatic && quest.notePrompt && <Field label="Note" hint={quest.notePrompt} value={note} onChange={setNote} multiline />}
       {!automatic && (
         <View style={styles.buttons}>

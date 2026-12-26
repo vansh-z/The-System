@@ -76,11 +76,11 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Navigation | **Expo Router** | File-based routes, the same idea as the Next.js App Router |
 | Database | **expo-sqlite** | Real SQL with transactions, stored on the phone |
 | ORM | **Drizzle ORM + drizzle-kit** | Typed schema and migrations. |
-| Validation | **zod** | Forms and backup imports |
+| Validation | The engine's own checks for forms; the Drizzle schema for backup imports | One source of truth, no extra library |
 | Motion | **react-native-reanimated** (bundled with Expo) | Window open, level-up glow |
 | Charts | **react-native-svg** + small custom charts | A few bar and line charts; no chart library needed |
 | Notifications | **expo-notifications**, local only | Reminders with no push server |
-| Backup | **expo-file-system + expo-sharing + expo-document-picker** | Export JSON to Drive or Files, and import it back |
+| Backup | **expo-file-system + expo-sharing** | Export JSON to Drive or Files, and import it back |
 | App lock | **expo-local-authentication** | Fingerprint or PIN before showing money |
 | Feedback | **expo-haptics** | Vibration on COMPLETE and level-up |
 | Font | **Rajdhani** (OFL, via expo-font) for headers and numbers; Roboto for body text | Game-like look, free licence |
@@ -326,7 +326,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays.
 
 ### 7.7 Auto-rules
-`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines`.
+`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `reconcile_done` (from the quest's own day) · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines`.
 
 Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock.
 
@@ -640,6 +640,10 @@ Savings wallets are **locked**: spending from them or moving money out asks for 
 - **Wealth** (savings), **Budget left** (Spending), and the transaction list with filters, **Reconcile** and **CSV export**.
 - Logging an expense completes **D14 Expense Log** for the day. You can also tap *No spend*.
 
+**As built in P4:** the Wallet has four views. *Today* holds quick add, the daily target, balances and the Wealth goals. *Month* holds the category bars and the budget editor. *History* holds the transactions, reversals and CSV export. *Reconcile* sets the real balances, and doing that on or after the last day of the month completes M12. An edited budget applies from the current month on. A quest's own thresholds, such as M10 and W14, stay as seeded until the template editor in P6. STATUS shows a reminder when the last backup is 7 or more days old.
+
+The on-track meter follows a straight line by day from the opening Wealth on 1 January to each goal on 31 December 2027.
+
 ### 11.4 Monthly money loop
 1. **Payday:** M01 records salary into Spending. M03 moves ₹5,020 to Savings. M02 records the startup ₹20,000 straight into Savings.
 2. **By the 5th:** M04 Send Home ₹8,000, M05 Rent, M06 Home & Wi-Fi, M07 Electricity, one tap each (money actions).
@@ -827,7 +831,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 ## 16. Backup and data safety (no server means no automatic copy)
 
 1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
-2. **Import:** zod check → dry-run summary → automatic export of the current data → replace everything in one transaction → `audit_log` entry.
+2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
 5. Android Auto Backup is only a secondary net. Test it, and never rely on it.
@@ -841,7 +845,8 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - Optional app lock (fingerprint or PIN) at launch and after 5 minutes in the background.
 - Data sits in the app's private storage, protected by Android's encryption. Export files are plain JSON, and the app warns you before you export.
 - LTM notes show a hint: *"Outcome only. No confidential company data."*
-- Every form and import is validated with zod.
+- The engine validates every form. An import is checked column by column against the database schema, then played once in memory before it replaces anything.
+- The release APK has no internet permission.
 
 ---
 
@@ -874,14 +879,18 @@ npx expo start            # scan the QR code in Expo Go; changes reload live
 npm test                  # vitest
 ```
 
-**Release APK, option A: EAS Build** (a cloud build service; the app itself still runs fully offline):
-```bash
-npm i -g eas-cli && eas login && eas build:configure
-# eas.json → "preview": { "android": { "buildType": "apk" } }
-eas build -p android --profile preview     # download the APK, install it on the phone
-eas credentials                            # download and keep the signing key safe
-```
-**Option B: fully local:** Android SDK + JDK 17, `npx expo prebuild -p android`, your own keystore (kept outside the repo), `./gradlew assembleRelease`, `adb install -r`.
+**Release APK, built on the laptop:** `npm run apk`. It generates `android/`, builds with Gradle and signs `dist/the-system-<version>-<versionCode>-arm64-v8a.apk`. Copy the file to the phone and open it, or use `adb install -r`.
+
+It needs these once, all in the home folder and without admin rights:
+- **JDK 17** in `~/Android/jdk-17`.
+- **Android SDK** in `~/Android/Sdk`: platform 37, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1 and platform-tools.
+- **The signing key** in `~/.the-system-keys` (`release.p12` and `password`). It was made once and is never in the repository. **Keep a copy somewhere safe.** Without it no update can be installed over the app.
+
+The APK asks for no internet permission (`blockedPermissions` in `app.json`), so Android itself keeps the app offline. It also opts out of Android's own cloud backup (`allowBackup: false`), so only an exported file leaves the phone.
+
+**Test in an emulator before each release:** `npm run apk -- x86_64`, then `adb install -r`. Expo Go and the browser hide problems with the system bars, the keyboard, the share sheet and the file picker.
+
+If the Gradle download times out, fetch the zip named in `android/gradle/wrapper/gradle-wrapper.properties` with `curl`, check its published SHA-256, and put it in the matching folder under `~/.gradle/wrapper/dists`. The build then uses it.
 
 **Updates:** bump `versionCode` and install over the old app. **The same signing key keeps your data.** Package id: `com.vanshz.thesystem`.
 
@@ -897,7 +906,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P1 System Engine** ✅ (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
 | **P2 Storage + seed** ✅ | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
 | **P3 Quest loop UI** ✅ | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
-| **P4 Wallet + first APK** | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
+| **P4 Wallet + first APK** ✅ | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
 | **P6 Quest management** | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
 | **P7 Progression and Log** | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
@@ -918,7 +927,7 @@ The-System/
 │   │   ├── (tabs)/ _layout.tsx index.tsx(status) quests.tsx wallet.tsx records.tsx log.tsx
 │   │   ├── quest/[id].tsx      # QUEST INFO
 │   │   ├── template/[id].tsx   # template editor
-│   │   └── expense/new.tsx  record/new.tsx
+│   │   └── record/new.tsx
 │   ├── engine/                 # PURE: no React/Expo/DB/Date.now
 │   │   ├── progression.ts      # XP curve, levels, ranks
 │   │   ├── quests.ts           # recurrence, generation, locking, statuses, to-dos
@@ -927,6 +936,7 @@ The-System/
 │   │   ├── records.ts          # e1RM, PR detection → STR
 │   │   ├── penalties.ts        # caps, Penalty Zone
 │   │   ├── ledger.ts           # balances, Wealth, budget, savings, ladder
+│   │   ├── budget.ts           # month summary, pace, on-track meter, backup age
 │   │   ├── achievements.ts     # facts, unlocks, rank trials
 │   │   ├── status.ts           # the derived STATUS window
 │   │   ├── report.ts           # yesterday in numbers, for the morning report
@@ -936,9 +946,10 @@ The-System/
 │   │   ├── dates.ts  types.ts  testkit.ts
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
-│   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts
-│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, Field, Choices, SystemButton, messages.ts, theme.ts
-│   └── lib/     clock.ts  money.ts  backup.ts  notifications.ts
+│   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
+│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
+│   └── lib/     clock.ts  money.ts  csv.ts  files.ts  id.ts  notifications.ts (P8)
+├── scripts/build-apk.sh
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts
 ```

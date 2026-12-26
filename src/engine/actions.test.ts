@@ -412,3 +412,48 @@ describe('what the quest window offers', () => {
     expect(() => act.addTodo(fresh().state, at('2027-01-04'), todo)).toThrow('bad_time');
   });
 });
+
+describe('wallet actions', () => {
+  const now = at('2027-01-31', '20:00');
+  const limits = (game: Game) => game.state.budgets.map(({ id, limitPaise }) => [id, limitPaise]);
+
+  it('edits a budget for this month, once per category', () => {
+    const edit = (limitPaise: number) => (s: State) => act.setBudget(s, now, { categoryKey: 'misc', limitPaise });
+    const game = start([]).run(edit(150_000)).run(edit(120_000));
+    expect(limits(game)).toEqual([['2027-01:misc', 120_000]]);
+    expect(game.state.auditLog.filter((entry) => entry.entity === 'budget')).toHaveLength(2);
+    expect(() => act.setBudget(game.state, now, { categoryKey: 'misc', limitPaise: -1 })).toThrow('bad_amount');
+    expect(() => act.setBudget(game.state, now, { categoryKey: 'nope', limitPaise: 1 })).toThrow('bad_category');
+    expect(() => act.setBudget(game.state, now, { categoryKey: 'other', limitPaise: 1 })).toThrow('bad_category');
+  });
+
+  it('reconciles each wallet with its real balance through adjustments', () => {
+    const count = (s: State) => act.reconcile(s, now, { id: 'r1', balances: { spending: 230_000, savings: 105_000 } });
+    const game = start([]).run(count);
+    expect(walletBalance(game.state, 'spending')).toBe(230_000);
+    expect(wealth(game.state)).toBe(105_000);
+    expect(game.state.transactions.filter((t) => t.type === 'adjustment')).toHaveLength(2);
+    const before = game.state.transactions.length;
+    game.run(count); // a double tap
+    expect(game.state.transactions).toHaveLength(before);
+  });
+
+  it('completes the month-end Reconcile quest, even when nothing was off', () => {
+    const quest = template('M12', { category: 'monthly', recurrence: { kind: 'monthly', day: 'last' }, rule: { kind: 'reconcile_done' } });
+    const count = (s: State, date: string) =>
+      act.reconcile(s, at(date, '20:00'), { id: date, balances: { spending: 250_000, savings: 100_000 } });
+    const game = start([quest]).run((s) => count(s, '2027-01-15'));
+    expect(game.quest('M12:month-2027-01').status).toBe('PENDING'); // too early to close the month
+    game.run((s) => count(s, '2027-01-31'));
+    expect(game.quest('M12:month-2027-01').status).toBe('COMPLETED');
+  });
+
+  it.each<Record<string, number>>([{ spending: -1 }, { spending: 1.5 }, { nope: 1 }])('refuses to reconcile %o', (balances) => {
+    expect(() => act.reconcile(start([]).state, now, { id: 'r', balances })).toThrow();
+  });
+
+  it.each(['2027-02-30', '31-01-2027', ''])('refuses the date "%s"', (occurredOn) => {
+    const input = { id: 'e', type: 'expense', amountPaise: 100, fromWalletId: 'spending', toWalletId: null, categoryKey: 'diet', occurredOn } as const;
+    expect(() => act.addTransaction(start([]).state, now, input)).toThrow('bad_date');
+  });
+});

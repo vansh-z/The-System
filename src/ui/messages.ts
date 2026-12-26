@@ -7,6 +7,8 @@ import type { Notice } from '../engine/types';
 const PROBLEMS: Record<string, string> = {
   name_required: 'Enter a name.',
   bad_amount: 'Enter the amount in rupees, for example 2500 or 2500.50.',
+  bad_date: 'Enter a real date as year-month-day, for example 2027-01-15.',
+  future_date: 'That date is in the future.',
   bad_day: 'Enter each pay date as a day from 1 to 31.',
   bad_time: 'Enter the time as 24-hour HH:MM, for example 18:30.',
   note_required: 'Write the note first.',
@@ -15,12 +17,15 @@ const PROBLEMS: Record<string, string> = {
   not_pending: 'This quest already has an answer.',
   not_yet: 'This quest was moved to a later day.',
   locked: 'This quest is locked and can no longer be undone.',
+  not_a_backup: 'This is not a backup from The System.',
+  newer_backup: 'This backup comes from a newer version. Update the app first.',
+  damaged_backup: 'This backup is damaged. Nothing was changed.',
   insufficient_spending: 'Spending does not have enough money for this transfer.',
 };
 
 export function problemText(error: unknown): string {
   const code = error instanceof EngineError ? error.code : '';
-  return PROBLEMS[code] ?? 'Could not save. Nothing was changed. Try again.';
+  return PROBLEMS[code] ?? 'That did not work. Nothing was changed. Try again.';
 }
 
 function unlockText(id: string): string {

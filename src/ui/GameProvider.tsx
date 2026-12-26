@@ -16,7 +16,7 @@ type Inbox = {
   /** The latest small news. It hides by itself. */
   banner: string[];
 };
-type Notices = Inbox & { show: (notices: Notice[]) => void; closeWindow: (which: Notice) => void; hideBanner: () => void };
+type Notices = Inbox & { show: (notices: Notice[]) => void; closeWindows: (match: (notice: Notice) => boolean) => void; hideBanner: () => void };
 
 const GameContext = createContext<Game | null>(null);
 const NoticesContext = createContext<Notices | null>(null);
@@ -64,7 +64,8 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
 
   const show = useCallback((notices: Notice[]) => {
     if (notices.length === 0) return;
-    const lines = notices.map(bannerText).filter((line) => line !== null);
+    // After days away the same line can come up for each day.
+    const lines = [...new Set(notices.map(bannerText).filter((line) => line !== null))];
     const next = notices.filter((notice) => bannerText(notice) === null);
     setInbox((inbox) => ({ windows: [...inbox.windows, ...next], banner: lines.length ? lines : inbox.banner }));
   }, []);
@@ -76,7 +77,7 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
       show(notices);
       return notices;
     };
-    return { ...opened, run: (action) => announce(opened.run(action)), tick: () => announce(opened.tick()) };
+    return { ...opened, run: (action) => announce(opened.run(action)), tick: () => announce(opened.tick()), restore: (backup) => announce(opened.restore(backup)) };
   }, [opened, show]);
 
   const notices = useMemo<Notices>(
@@ -84,7 +85,7 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
       windows,
       banner,
       show,
-      closeWindow: (which) => setInbox((inbox) => ({ ...inbox, windows: inbox.windows.filter((w) => w !== which) })),
+      closeWindows: (match) => setInbox((inbox) => ({ ...inbox, windows: inbox.windows.filter((w) => !match(w)) })),
       hideBanner: () => setInbox((inbox) => ({ ...inbox, banner: [] })),
     }),
     [windows, banner, show],

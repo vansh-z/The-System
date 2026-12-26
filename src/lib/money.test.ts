@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatINR, parseRupees } from './money';
+import { formatINR, parseBalance, parseRupees } from './money';
 
 describe('formatINR (paise → Indian grouping)', () => {
   it.each([
@@ -37,4 +37,9 @@ describe('parseRupees (user input → paise)', () => {
   it.each(['', 'abc', '-5', '1.234', '0', '0.00', '1e3', '12.3.4', '₹100'])('rejects %j', (input) => {
     expect(parseRupees(input)).toBeNull();
   });
+});
+
+it('reads a balance, where zero is allowed', () => {
+  expect(['0', '0.00', '1,000', '12.5'].map(parseBalance)).toEqual([0, 0, 100_000, 1_250]);
+  expect(['', 'abc', '-5'].map(parseBalance)).toEqual([NaN, NaN, NaN]);
 });

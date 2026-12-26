@@ -33,6 +33,7 @@ export type Rule =
   | { kind: 'todos_planned'; min: number }
   | { kind: 'expense_logged' }
   | { kind: 'export_done' }
+  | { kind: 'reconcile_done' }
   | { kind: 'daily_clear' }
   | { kind: 'clears_in_a_row'; count: number }
   | { kind: 'run_at_least'; templateId: string; count: number }

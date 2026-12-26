@@ -20,3 +20,7 @@ export function parseRupees(input: string): number | null {
   const paise = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   return paise > 0 && Number.isSafeInteger(paise) ? paise : null;
 }
+
+/** A balance or budget: like parseRupees, but ₹0 is fine. Unreadable text becomes NaN, which the engine refuses. */
+export const parseBalance = (input: string): number =>
+  /^0+(\.0{1,2})?$/.test(input.trim()) ? 0 : (parseRupees(input) ?? Number.NaN);

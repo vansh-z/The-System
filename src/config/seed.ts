@@ -160,7 +160,7 @@ const MONTHLY_QUESTS = build({ category: 'monthly', mandatory: true, recurrence:
   ['M10', 'Budget Discipline', 'Diet at most ₹6,180 and Misc at most ₹1,000.', XP.normal, { rule: { kind: 'all_of', rules: [spendLimit(['diet'], 618_000), spendLimit(['misc'], 100_000)] } }],
   // The amount is what is left of Diet + Misc, so the player enters it.
   ['M11', 'Sweep the Leftovers', 'Move the unspent Diet + Misc budget to Savings.', XP.easy, { ...day('last'), mandatory: false, moneyAction: save(null, 0) }],
-  ['M12', 'Reconcile', 'Compare with the real bank and cash balances.', XP.easy, day('last')],
+  ['M12', 'Reconcile', 'Compare with the real bank and cash balances in the Wallet.', XP.easy, { ...day('last'), rule: { kind: 'reconcile_done' } }],
   ['M13', 'Clean Month', 'No penalties this month.', XP.hard, { rule: { kind: 'penalties_at_most', count: 0 } }],
   ['M14', 'Monthly Review', 'Look back at the month.', XP.normal, day('lastSunday')],
   ['M15', 'CodeChef Practice', 'Any time this month.', XP.normal, { stat: 'INT', mandatory: false }],

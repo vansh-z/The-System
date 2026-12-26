@@ -50,14 +50,14 @@ export const spent = (state: State, categoryKeys: string[], from: LocalDate, to:
     .reduce((sum, t) => sum + t.amountPaise, 0);
 
 /** A category's limit: this month's, else the latest earlier edit, else the default. */
-function limitFor(state: State, categoryKey: string, month: string): number {
+export function limitFor(state: State, categoryKey: string, month: string): number {
   const latest = state.budgets
     .filter((b) => b.categoryKey === categoryKey && b.month <= month)
     .sort((a, b) => b.month.localeCompare(a.month))[0];
   return latest?.limitPaise ?? state.budgetCategories.find((c) => c.id === categoryKey)?.defaultPaise ?? 0;
 }
 
-const sumLimits = (state: State, month: string, kinds: string[]) =>
+export const sumLimits = (state: State, month: string, kinds: string[]) =>
   state.budgetCategories
     .filter((c) => kinds.includes(c.kind))
     .reduce((sum, c) => sum + limitFor(state, c.id, month), 0);
