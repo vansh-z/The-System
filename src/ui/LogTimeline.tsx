@@ -89,7 +89,7 @@ function Line({ entry, state }: { entry: LogEntry; state: State }) {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
-  time: { width: 40, lineHeight: 22 },
+  time: { minWidth: 40, lineHeight: 22 },
   what: { flex: 1 },
   danger: { color: colors.danger },
 });

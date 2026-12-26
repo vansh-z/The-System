@@ -40,6 +40,7 @@ export function RecordForm({ state, measures }: { state: State; measures?: Recor
   const max = measure === 'e1rm' && value !== null && count !== null ? e1rm(value, count) : null;
 
   const log = () => {
+    if (saved !== null) return; // the second half of a double tap
     // An unreadable value stays empty, which the System refuses.
     const seen = value ?? undefined;
     const input: Omit<RecordInput, 'id' | 'recordTypeId'> = {

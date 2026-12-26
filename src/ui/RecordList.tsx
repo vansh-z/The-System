@@ -138,5 +138,5 @@ const styles = StyleSheet.create({
     borderColor: colors.systemBlue,
     paddingHorizontal: space.xs,
   },
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

@@ -20,6 +20,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
+        tabBarAllowFontScaling: false, // five labels only fit at their own size
         tabBarStyle: { backgroundColor: colors.void, borderTopColor: colors.systemBlue, borderTopWidth: 1 },
         tabBarActiveTintColor: colors.glowBlue,
         tabBarInactiveTintColor: colors.muted,

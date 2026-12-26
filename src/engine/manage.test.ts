@@ -250,7 +250,7 @@ describe('days off', () => {
   const end = (date: string) => (s: State) => endOverride(s, at(date, '09:30'), 'o');
 
   it('refuse dates that are not real or run backwards', () => {
-    expect(() => add({ endDate: '2027-01-03' })(state())).toThrow('bad_date');
+    expect(() => add({ endDate: '2027-01-03' })(state())).toThrow('bad_range');
     expect(() => add({ startDate: '2027-1-4' })(state())).toThrow('bad_date');
     expect(() => add({ endDate: '2027-02-30' })(state())).toThrow('bad_date');
   });

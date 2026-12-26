@@ -4,7 +4,7 @@ import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAft
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
 import { reverse, voidPenalty } from './penalties';
-import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, tierXp } from './quests';
+import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, startDay, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
 import { act, complete, correctionProblem, fail, reopen, undoUntil } from './tick';
@@ -253,6 +253,8 @@ function addMoney(tx: Tx, at: Stamp, input: TransactionInput, links: Links = {})
   const occurredOn = input.occurredOn ?? dateOf(at);
   need(isDate(occurredOn), 'bad_date');
   need(daysBetween(occurredOn, dateOf(at)) >= 0 || input.futureConfirmed === true, 'future_date');
+  // The opening balance already holds everything from before, and no month shows it.
+  need(occurredOn >= startDay(tx.state.settings), 'before_start');
 
   const isSavings = (id: string | null) => id !== null && tx.get('wallets', id)?.kind === 'savings';
   const note = text(input.note);

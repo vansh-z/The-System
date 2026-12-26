@@ -130,7 +130,8 @@ export const goalsCounting = (templates: QuestTemplate[], id: string, status: Qu
 export function addOverride(state: State, now: Now, override: DayOverride): Result {
   return act(state, now, (tx, at) => {
     const { startDate, endDate } = override;
-    need(isDate(startDate) && isDate(endDate) && startDate <= endDate, 'bad_date');
+    need(isDate(startDate) && isDate(endDate), 'bad_date');
+    need(startDate <= endDate, 'bad_range');
     if (!tx.insert('overrides', override)) return;
     tx.audit(at, 'override', override.id, 'add', override.kind);
     // Someone who was ill enters the days afterwards. What failed by itself then can still be corrected, so it is excused.

@@ -320,4 +320,4 @@ function Status({ quest, state, today, onDone }: { quest: QuestTemplate; state: 
   );
 }
 
-const styles = StyleSheet.create({ pair: { flexDirection: 'row', gap: space.md, marginTop: space.sm } });
+const styles = StyleSheet.create({ pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.sm } });

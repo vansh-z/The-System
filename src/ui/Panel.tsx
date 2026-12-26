@@ -25,7 +25,7 @@ export function Panel({ title, alert, tone = 'system', corners, action, children
       <View style={[styles.header, { borderBottomColor: edge }]}>
         {alert && (
           <View style={[styles.alertBox, { borderColor: edge }]}>
-            <Text style={[styles.alertMark, { color: edge }]}>!</Text>
+            <Text allowFontScaling={false} style={[styles.alertMark, { color: edge }]}>!</Text>
           </View>
         )}
         <Text accessibilityRole="header" style={styles.title}>

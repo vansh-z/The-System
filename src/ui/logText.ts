@@ -5,6 +5,7 @@ import { recordValue } from '../engine/records';
 import { overrideReason, splitMilestone } from '../engine/tick';
 import type { AuditEntry, QuestInstance, State, Transaction } from '../engine/types';
 import { formatMeasure } from '../lib/measures';
+import { formatDate } from '../lib/clock';
 import { formatINR } from '../lib/money';
 
 export function transactionText(entry: Transaction, state: State): { title: string; amount: string } {
@@ -56,7 +57,7 @@ function answerText(quest: QuestInstance, state: State): string {
   const { status, statusReason } = quest;
   if (status === 'COMPLETED') return 'Completed · no XP';
   if (status === 'FAILED') return statusReason === 'locked' ? 'Failed · no answer in time' : 'Failed';
-  if (status === 'RESCHEDULED') return `Moved to ${statusReason}`;
+  if (status === 'RESCHEDULED') return `Moved to ${formatDate(statusReason!)}`;
   return state.overrides.some((o) => overrideReason(o) === statusReason) ? 'Excused · days off' : `Excused · ${statusReason}`;
 }
 

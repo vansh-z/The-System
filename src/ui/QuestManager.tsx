@@ -20,7 +20,7 @@ const LISTS = [
 ] as const;
 type List = (typeof LISTS)[number]['value'];
 
-export const newQuest = (category: Category) => router.push({ pathname: '/template/[id]', params: { id: 'new', category } });
+export const newQuest = (category: Category) => router.navigate({ pathname: '/template/[id]', params: { id: 'new', category } });
 
 /** Every repeating quest, to edit, pause or archive. Milestones and urgent quests open from their own lists. */
 export function QuestManager({ templates, today }: { templates: QuestTemplate[]; today: string }) {

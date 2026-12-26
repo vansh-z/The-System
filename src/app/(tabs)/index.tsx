@@ -70,18 +70,18 @@ export default function StatusScreen() {
         <Bar label={`Level ${level}, ${xpInLevel} of ${xpForNext} XP`} value={xpInLevel} max={xpForNext} />
         <View style={styles.grid}>
           {STATS.map((stat) => (
-            <View key={stat.key} style={styles.stat} accessibilityLabel={`${stat.key} ${stats[stat.key]}`}>
+            <View key={stat.key} style={styles.stat} accessible accessibilityLabel={`${stat.key} ${stats[stat.key]}, ${hints[stat.key]}`}>
               <SymbolView name={{ android: stat.icon }} tintColor={colors.glowBlue} size={20} />
               <View style={styles.statName}>
                 <Text style={text.label}>{stat.key}</Text>
-                <Text style={text.muted} numberOfLines={1}>
+                <Text style={text.muted} numberOfLines={2}>
                   {hints[stat.key]}
                 </Text>
               </View>
               <Text style={text.value}>{stats[stat.key]}</Text>
             </View>
           ))}
-          <View style={styles.stat} accessibilityLabel={`Wealth ${formatINR(wealthPaise)}`}>
+          <View style={styles.stat} accessible accessibilityLabel={`Wealth ${formatINR(wealthPaise)}`}>
             <SymbolView name={{ android: 'currency_rupee' }} tintColor={colors.glowBlue} size={20} />
             <View style={styles.statName}>
               <Text style={text.label}>Wealth</Text>
@@ -101,7 +101,7 @@ export default function StatusScreen() {
 
 function SettingsButton() {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.settings}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.navigate('/settings')} style={styles.settings}>
       <SymbolView name={{ android: 'settings' }} tintColor={colors.glowBlue} size={22} />
     </Pressable>
   );
@@ -173,7 +173,7 @@ function Alerts({ state }: { state: State }) {
       {backupDays >= BACKUP_DUE_DAYS && (
         <Panel title="Notification" alert>
           <Text style={text.body}>No backup for {backupDays} days. Export one, so a lost phone does not cost you your records.</Text>
-          <SystemButton label="Back up" tone="quiet" onPress={() => router.push('/settings')} />
+          <SystemButton label="Back up" tone="quiet" onPress={() => router.navigate('/settings')} />
         </Panel>
       )}
       {job.length > 0 && (

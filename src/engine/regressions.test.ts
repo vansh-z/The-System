@@ -17,6 +17,7 @@ import {
 } from './actions';
 import { leftover, monthSummary } from './budget';
 import { limitFor, walletBalance } from './ledger';
+import { timeline } from './log';
 import { addOverride, saveTemplate } from './manage';
 import { newGame, newJourney, onboard } from './onboarding';
 import { reminders } from './reminders';
@@ -68,6 +69,36 @@ describe('money', () => {
     game.run((s) => saveTemplate(s, at('2026-12-28', '06:00'), { ...salary, recurrence: { kind: 'monthly', day } }));
     const journey = new Game(newJourney(game.state)).tick(at('2027-01-01', '05:00'));
     expect(journey.quest('M01:month-2027-01').scheduledDate).toBe('2027-01-31');
+  });
+});
+
+describe('limits', () => {
+  it('refuses an opening balance that later sums could not hold', () => {
+    const huge = { name: 'P', savingsPaise: Number.MAX_SAFE_INTEGER, spendingPaise: 0, salaryDay: 1, startupDay: 1 };
+    expect(() => onboard(newGame(), at('2027-01-01'), huge)).toThrow('bad_amount');
+  });
+
+  it('refuses money from before the first day, which no month would show', () => {
+    const snack = { id: 'a', type: 'expense', amountPaise: 100, fromWalletId: 'spending', toWalletId: null, categoryKey: 'misc' } as const;
+    const game = start('2027-01-01');
+    expect(() => addTransaction(game.state, at('2027-01-01'), { ...snack, occurredOn: '2026-12-31' })).toThrow('before_start');
+    const trial = start('2026-12-28');
+    expect(() => addTransaction(trial.state, at('2026-12-29'), { ...snack, occurredOn: '2026-12-28' })).not.toThrow();
+  });
+
+  it('tells days off in the wrong order from an unreadable date', () => {
+    const off = { id: 'o', kind: 'sick', startDate: '2027-01-05', endDate: '2027-01-02' } as const;
+    expect(() => addOverride(start('2027-01-01').state, at('2027-01-01'), off)).toThrow('bad_range');
+  });
+
+  it('logs only what a record finally gave when two are entered in one minute', () => {
+    const NOW = at('2027-01-11');
+    const lift = (recordTypeId: string, weightG: number, id: string) => (s: State) => logRecord(s, NOW, { id, recordTypeId, weightG, reps: 1 });
+    const game = start('2027-01-04').tick(at('2027-01-04'));
+    for (const id of ['squat', 'bench']) game.run((s) => logRecord(s, at('2027-01-04'), { id: `${id}0`, recordTypeId: id, weightG: 50_000, reps: 1 }));
+    game.tick(NOW).run(lift('squat', 60_000, 'squat1')).run(lift('bench', 60_000, 'bench1')).run((s) => voidRecord(s, NOW, 'squat1'));
+    const told = timeline(game.state).flatMap((entry) => (entry.kind === 'gain' && entry.stats.some(({ stat }) => stat === 'STR') ? [entry.source] : []));
+    expect(told).toEqual(['record:bench1']);
   });
 });
 

@@ -36,8 +36,9 @@ it('reads whole numbers only', () => {
 
 it.each([
   ['e1rm', 102_500, '102.5 kg'],
-  ['e1rm', 116_667, '116.7 kg'],
+  ['e1rm', 116_667, '116.67 kg'],
   ['e1rm', 100_000, '100 kg'],
+  ['e1rm', 61_250, '61.25 kg'],
   ['reps', 1, '1 rep'],
   ['reps', 9, '9 reps'],
   ['distance', 1_050, '1050 m'],

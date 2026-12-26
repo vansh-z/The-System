@@ -120,7 +120,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
         <SystemButton
           label="Edit quest"
           tone="quiet"
-          onPress={() => router.push({ pathname: '/template/[id]', params: { id: quest.templateId } })}
+          onPress={() => router.navigate({ pathname: '/template/[id]', params: { id: quest.templateId } })}
         />
       )}
       <SystemButton label="Close" tone="quiet" onPress={close} />
@@ -263,5 +263,5 @@ function Correct({ quest, today, leftoverPaise }: AnswerProps) {
 }
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.sm },
 });

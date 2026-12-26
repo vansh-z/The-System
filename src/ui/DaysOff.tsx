@@ -94,6 +94,6 @@ function NewDaysOff({ today, onDone }: { today: string; onDone: () => void }) {
 
 const styles = StyleSheet.create({
   item: { borderTopWidth: 1, borderTopColor: colors.navyDeep, paddingTop: space.sm },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   name: { flex: 1 },
 });

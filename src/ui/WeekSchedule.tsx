@@ -91,7 +91,7 @@ function PlannedRow({ quest }: { quest: QuestInstance }) {
 }
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   day: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, borderTopWidth: 1, borderTopColor: colors.navyDeep },
   summary: { flex: 1, textAlign: 'right' },
   past: { color: colors.muted },
