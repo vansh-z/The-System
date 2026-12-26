@@ -101,3 +101,7 @@ describe('savings', () => {
     expect(peakWealth(s)).toBe(3_100_000);
   });
 });
+
+it('does not count the opening balance as money saved', () => {
+  expect(savedBetween(state(), '2027-01-01', '2027-01-31')).toBe(0);
+});

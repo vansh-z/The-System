@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localTime } from './clock';
+import { formatDate, localTime } from './clock';
 
 describe('localTime (instant → Asia/Kolkata date and time)', () => {
   it.each([
@@ -16,4 +16,9 @@ describe('localTime (instant → Asia/Kolkata date and time)', () => {
   it('rejects an invalid date', () => {
     expect(() => localTime(new Date(Number.NaN))).toThrow(RangeError);
   });
+});
+
+it('writes a date the short way', () => {
+  expect(formatDate('2027-01-01')).toBe('Fri 1 Jan');
+  expect(formatDate('2027-01-31')).toBe('Sun 31 Jan');
 });

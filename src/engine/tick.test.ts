@@ -384,3 +384,36 @@ describe('purity', () => {
     }
   });
 });
+
+describe('notices for the screens', () => {
+  it('announces each completed quest once, with the XP it paid', () => {
+    const game = start([QUESTS.awaken]).run((s) => act.completeQuest(s, at(MON), `D01:${MON}`));
+    const done = game.last.notices.filter((notice) => notice.kind === 'quest_complete');
+    expect(done).toEqual([{ kind: 'quest_complete', name: 'D01', xp: 10 }]);
+    game.run((s) => act.completeQuest(s, at(MON), `D01:${MON}`));
+    expect(game.last.notices).toEqual([]);
+  });
+
+  it('announces a penalty again when the quest fails a second time after an undo', () => {
+    const penalties = (game: Game) => game.last.notices.filter((notice) => notice.kind === 'penalty');
+    const failed = (s: State) => act.failQuest(s, at(MON), `D01:${MON}`);
+    const game = start([QUESTS.awaken]).run(failed);
+    expect(penalties(game)).toHaveLength(1);
+    game.run((s) => act.undoQuest(s, at(MON), `D01:${MON}`));
+    expect(penalties(game)).toEqual([]);
+    expect(penalties(game.run(failed))).toEqual([{ kind: 'penalty', penaltyId: `penalty:D01:${MON}`, amountPaise: 10_000 }]);
+  });
+
+  it('announces a new day once, and not on the first launch', () => {
+    const isNewDay = (game: Game) => game.last.notices.filter((notice) => notice.kind === 'new_day');
+    const game = start([QUESTS.awaken]);
+    expect(isNewDay(game)).toEqual([]);
+    expect(isNewDay(game.tick(at('2027-01-07', '06:00')))).toEqual([{ kind: 'new_day', date: '2027-01-07' }]);
+    expect(isNewDay(game.tick(at('2027-01-07', '06:01')))).toEqual([]);
+  });
+});
+
+it('shows how far each quest stat is from its next point', () => {
+  const game = start([template('Q', { xp: 620, stat: 'INT' })]).run((s) => act.completeQuest(s, at(MON), `Q:${MON}`));
+  expect(status(game.state)).toMatchObject({ stats: { INT: 2 }, statXp: { HP: 0, INT: 120, CHA: 0 } });
+});

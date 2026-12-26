@@ -1,0 +1,51 @@
+/** All wording for notices and refused actions (plan §14.3). */
+import { ACHIEVEMENTS } from '../config/achievements';
+import { DAILY_CLEAR_XP, WEALTH_LADDER } from '../config/rules';
+import { EngineError } from '../engine/store';
+import type { Notice } from '../engine/types';
+
+const PROBLEMS: Record<string, string> = {
+  name_required: 'Enter a name.',
+  bad_amount: 'Enter the amount in rupees, for example 2500 or 2500.50.',
+  bad_day: 'Enter each pay date as a day from 1 to 31.',
+  bad_time: 'Enter the time as 24-hour HH:MM, for example 18:30.',
+  note_required: 'Write the note first.',
+  problems_required: 'Enter how many problems you solved, or choose Revision only.',
+  reason_required: 'Write a reason first.',
+  not_pending: 'This quest already has an answer.',
+  not_yet: 'This quest was moved to a later day.',
+  locked: 'This quest is locked and can no longer be undone.',
+  insufficient_spending: 'Spending does not have enough money for this transfer.',
+};
+
+export function problemText(error: unknown): string {
+  const code = error instanceof EngineError ? error.code : '';
+  return PROBLEMS[code] ?? 'Could not save. Nothing was changed. Try again.';
+}
+
+function unlockText(id: string): string {
+  if (id.endsWith('_RANK')) return `Rank ${id[0]}.`;
+  if (id.startsWith('CLEAN_MONTH')) return 'Clean Month: no penalties.';
+  const title =
+    ACHIEVEMENTS.find((achievement) => achievement.id === id)?.title ??
+    WEALTH_LADDER.find((step) => id === `WEALTH_${step.paise / 100}`)?.title;
+  return `Title unlocked: ${title ?? id}.`;
+}
+
+/** The banner line for a notice, or null for the ones that open a window instead. */
+export function bannerText(notice: Notice): string | null {
+  switch (notice.kind) {
+    case 'quest_complete':
+      return `[QUEST COMPLETE] ${notice.name}. +${notice.xp} XP`;
+    case 'stat_up':
+      return `[NOTIFICATION] ${notice.stat} ${notice.from} → ${notice.to}`;
+    case 'unlock':
+      return `[NOTIFICATION] ${unlockText(notice.id)}`;
+    case 'daily_clear':
+      return `[DAILY QUEST CLEAR] +${DAILY_CLEAR_XP} XP`;
+    case 'penalty_zone':
+      return '[WARNING] Penalty Zone. Clear the Daily Quest to survive.';
+    default:
+      return null;
+  }
+}

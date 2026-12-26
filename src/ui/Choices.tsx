@@ -1,0 +1,49 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { colors, space, text } from './theme';
+
+type Props<T> = {
+  /** Read out by screen readers before the options. */
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T | null;
+  onChange: (value: T) => void;
+};
+
+/** A row of options where one is chosen. */
+export function Choices<T extends string>({ label, options, value, onChange }: Props<T>) {
+  return (
+    <View accessibilityLabel={label} accessibilityRole="radiogroup" style={styles.row}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(option.value)}
+            style={[styles.option, selected && styles.selected]}>
+            <Text style={[text.label, selected && styles.selectedText]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  option: {
+    minHeight: 48,
+    minWidth: 48,
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    borderWidth: 1,
+    borderColor: colors.navyDeep,
+    borderRadius: 3,
+  },
+  selected: { borderColor: colors.systemBlue, backgroundColor: colors.navyDeep },
+  selectedText: { color: colors.glowBlue },
+});

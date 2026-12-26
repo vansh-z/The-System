@@ -1,6 +1,6 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
-import { addDays, dateOf, daysBetween, noonAfter } from './dates';
+import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { addDays, dateOf, daysBetween, eachDay, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { reverse, voidPenalty } from './penalties';
 import { BLANK_TEMPLATE, isRestDay, isSingleDay, tierXp } from './quests';
@@ -99,16 +99,23 @@ export function failQuest(state: State, now: Now, id: string): Result {
     const quest = questById(tx, id);
     if (quest.status === 'FAILED') return; // a double tap
     need(quest.status === 'PENDING', 'not_pending');
+    need(quest.lockAt !== null, 'never_fails');
     fail(tx, quest, at, 'player');
   });
+}
+
+/** Why this quest can't be undone now, or null when it can. */
+export function undoProblem(quest: QuestInstance, at: Stamp): string | null {
+  if (quest.status !== 'COMPLETED' && quest.status !== 'FAILED') return 'not_resolved';
+  if (quest.statusReason === 'auto') return 'auto_rule';
+  return at < undoUntil(quest) ? null : 'locked';
 }
 
 export function undoQuest(state: State, now: Now, id: string): Result {
   return act(state, now, (tx, at) => {
     const quest = questById(tx, id);
-    need(quest.status === 'COMPLETED' || quest.status === 'FAILED', 'not_resolved');
-    need(quest.statusReason !== 'auto', 'auto_rule');
-    need(at < undoUntil(quest), 'locked');
+    const problem = undoProblem(quest, at);
+    if (problem) throw new EngineError(problem);
     if (quest.transactionId) {
       reverse(tx, quest.transactionId, at);
       tx.update('instances', id, { transactionId: null });
@@ -122,20 +129,29 @@ export function undoQuest(state: State, now: Now, id: string): Result {
 
 export function excuseQuest(state: State, now: Now, id: string, reason: string): Result {
   return act(state, now, (tx, at) => {
-    need(questById(tx, id).status === 'PENDING', 'not_pending');
+    const quest = questById(tx, id);
+    need(quest.status === 'PENDING', 'not_pending');
+    need(quest.lockAt !== null, 'never_fails');
     need(text(reason) !== null, 'reason_required');
     tx.update('instances', id, { status: 'EXCUSED', statusReason: text(reason), resolvedAt: at });
   });
+}
+
+/** The days a quest can move to: once, and at most a week later. Empty when it can't move. */
+export function rescheduleDates(quest: QuestInstance, today: LocalDate): LocalDate[] {
+  const movable = isSingleDay(quest) && !quest.rescheduledFromId && !['urgent', 'system'].includes(quest.category);
+  if (!movable) return [];
+  const from = quest.scheduledDate;
+  return eachDay(addDays(from, 1), addDays(from, RESCHEDULE_MAX_DAYS)).filter((date) => date >= today);
 }
 
 export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDate): Result {
   return act(state, now, (tx, at) => {
     const quest = questById(tx, id);
     need(quest.status === 'PENDING', 'not_pending');
-    const movable = isSingleDay(quest) && !quest.rescheduledFromId && !['urgent', 'system'].includes(quest.category);
-    need(movable, 'cannot_reschedule');
-    const days = daysBetween(quest.scheduledDate, to);
-    need(days >= 1 && days <= RESCHEDULE_MAX_DAYS && to >= dateOf(at), 'bad_date');
+    const dates = rescheduleDates(quest, dateOf(at));
+    need(dates.length > 0, 'cannot_reschedule');
+    need(dates.includes(to), 'bad_date');
     tx.update('instances', id, { status: 'RESCHEDULED', statusReason: to, resolvedAt: at });
     tx.insert('instances', {
       ...quest,
@@ -193,6 +209,8 @@ export type TodoInput = { id: string; title: string; date: LocalDate; stat: Ques
 
 export function addTodo(state: State, now: Now, todo: TodoInput): Result {
   need(todo.date >= now.date, 'bad_date');
+  need(todo.date >= JOURNEY_START, 'before_start');
+  need(todo.time === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(todo.time), 'bad_time');
   return saveTemplate(state, now, {
     ...BLANK_TEMPLATE,
     id: todo.id,

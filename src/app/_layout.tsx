@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
 import { GameProvider, useGameState } from '@/ui/GameProvider';
+import { SystemWindows } from '@/ui/SystemWindows';
 import { colors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -19,6 +20,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <GameProvider onReady={hideSplash}>
         <Navigator />
+        <SystemWindows />
       </GameProvider>
     </>
   );
@@ -30,6 +32,7 @@ function Navigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.void } }}>
       <Stack.Protected guard={onboarded}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="quest/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!onboarded}>
         <Stack.Screen name="onboarding" />

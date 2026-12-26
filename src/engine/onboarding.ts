@@ -1,5 +1,5 @@
 /** First launch: turns the player's answers and the seed data into a playable state (plan §13). */
-import { DEFAULT_SETTINGS } from '../config/rules';
+import { DEFAULT_SETTINGS, JOURNEY_START } from '../config/rules';
 import { BUDGET_CATEGORIES, QUEST_TEMPLATES, RECORD_TYPES, STREAK_HABITS, WALLETS } from '../config/seed';
 import { addDays, dateOf, monthOf, stamp } from './dates';
 import { EngineError } from './store';
@@ -39,8 +39,12 @@ export const newGame = (): State => ({
 const isAmount = (paise: number) => Number.isSafeInteger(paise) && paise >= 0;
 const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
 
-/** A quest whose time is over today starts tomorrow, so installing in the evening can't fail Awaken. */
+/**
+ * Quests start on day 1 of the journey. After that, a quest whose time is over today starts tomorrow,
+ * so installing in the evening can't fail Awaken.
+ */
 function firstDay(quest: QuestTemplate, now: Now): LocalDate {
+  if (now.date < JOURNEY_START) return JOURNEY_START;
   const ends = quest.timeEnd ?? quest.timeStart;
   return ends !== null && ends <= now.time ? addDays(now.date, 1) : now.date;
 }

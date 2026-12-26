@@ -1,6 +1,9 @@
 /** Fixed game rules (plan §5, §6, §10, §11.6). Player-editable values live in the database instead. */
 import type { Settings, XpTiers } from '@/engine/types';
 
+/** Day 1. Installing earlier is fine: no quest is listed before this date. */
+export const JOURNEY_START = '2027-01-01';
+
 export const ATTRIBUTE_XP_PER_POINT = 500;
 
 export const XP = { micro: 5, easy: 10, normal: 20, hard: 40, major: 100 } as const;

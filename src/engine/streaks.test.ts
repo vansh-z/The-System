@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { addDays } from './dates';
-import { habitStreak, milestonesUpTo, runs, type Outcome } from './streaks';
+import { habitStreak, milestonesUpTo, nextMilestone, runs, type Outcome } from './streaks';
 import { instance } from './testkit';
 import type { QuestInstance, StreakHabit } from './types';
 
@@ -64,4 +64,8 @@ describe('habit streak', () => {
     const moved = instance('D01', '2027-01-06', { rescheduledFromId: 'D01:2027-01-05', status: 'FAILED' });
     expect(habitStreak(wake, [...days(2), moved]).current).toBe(2);
   });
+});
+
+it('names the next milestone that still pays', () => {
+  expect([0, 2, 3, 21, 90, 119, 120].map(nextMilestone)).toEqual([3, 3, 7, 30, 120, 120, 150]);
 });

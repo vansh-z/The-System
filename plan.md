@@ -18,7 +18,8 @@
 | Stats | **HP · INT · CHA · STR · DET · Wealth**. Each stat rises only through the real actions you defined (§5). There are no free stat points. |
 | Quests | A list. Tap a quest to open **QUEST INFO**, then tap **COMPLETE** or **FAIL**. |
 | Money | Salary ₹26,700 + startup ₹20,000 a month. The budget follows your sheet: ₹14,500 fixed, ₹6,180 diet, ₹1,000 misc, **₹25,020 saved**. |
-| Wealth | Savings only. It starts at **₹1,000**. Your ₹2,500 for this month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
+| Wealth | Savings only. It starts at **₹1,000**. The ₹2,500 for the opening month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
+| Day 1 | **Friday 1 January 2027.** The app can be installed earlier, but no quest, XP or penalty exists before that date. |
 | Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,01,000. |
 | Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
@@ -308,6 +309,8 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - **FAIL** asks for confirmation once, then fails the quest immediately. Any penalty appears straight away. A quest you never tap fails on its own at the lock time.
 - **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
 - **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED or EXCUSED. It is recorded in `audit_log`.
+
+- A quest that never locks (main milestones, Recovery, Job Change) can't be failed or excused, because nothing could bring it back.
 
 ### 7.4 Recurrence
 `once` · `weekly(days)` (daily = all 7 days) · `everyNWeeks(n, anchor, day)` · `monthly(day | 'last')` · `period(week | month)`, each with optional start and end dates.
@@ -714,7 +717,8 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 
 **Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. Notification permission and the app lock are asked for in P8, when they exist.
 
-- Quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
+- **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Before that, STATUS and QUESTS show a countdown. Weekly goals follow on Monday 4 January, the first full week.
+- After that date, quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
 - If this month's payday has passed, what is left in Spending becomes the survival budget for the month.
 
 **STATUS**
@@ -729,6 +733,10 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 - **Today** (default): **+ To-do** field at the top, then the full list (daily, self-care, to-dos, money tasks due) grouped by Morning, Midday, Evening, Night and Anytime. Each row shows time, name, XP, stat icon, red ₹ tag for penalty quests, and status.
 - **Tap a row → QUEST INFO → COMPLETE or FAIL** (§14.4).
 - Other segments: **Week** (7-day schedule with rest days and overrides) · **Weekly** · **Monthly** · **Main** · **Urgent** · **Side** · **Templates** (create, edit, pause, archive).
+
+**As built in P3:** Today also has a **Still open** group for earlier quests that can still be answered: last night's until noon, and money tasks until the month ends. The Week, Month, Main and Side lists already work, because their quests need COMPLETE too. Week schedule, Urgent and Templates arrive in P6. A money quest asks for its amount; wallet, category and date arrive with the full form in P4. The Wallet strip arrives in P4, and main-quest progress on STATUS in P6.
+
+New windows open one at a time (morning report, LEVEL UP, PENALTY). Smaller news shows for 5 seconds in a banner that never blocks taps.
 
 **WALLET**: §11.3.
 
@@ -888,7 +896,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P0 Foundation** ✅ | Expo SDK 58 app (default template, reset), strict TS, ESLint, Vitest, `CLAUDE.md`, folders (§21), theme tokens, `Panel` and `Screen`, 5-tab shell with a STATUS preview, `clock.ts` and `money.ts` with tests | Themed 5-tab app runs on the phone in Expo Go. `npm test` passes. |
 | **P1 System Engine** ✅ (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
 | **P2 Storage + seed** ✅ | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
-| **P3 Quest loop UI** | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
+| **P3 Quest loop UI** ✅ | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
 | **P6 Quest management** | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
@@ -921,6 +929,7 @@ The-System/
 │   │   ├── ledger.ts           # balances, Wealth, budget, savings, ladder
 │   │   ├── achievements.ts     # facts, unlocks, rank trials
 │   │   ├── status.ts           # the derived STATUS window
+│   │   ├── report.ts           # yesterday in numbers, for the morning report
 │   │   ├── tick.ts             # orchestrator → effects
 │   │   ├── actions.ts          # everything the player can do
 │   │   ├── store.ts            # working copy: records effects, idempotent rewards
@@ -928,7 +937,7 @@ The-System/
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts
-│   ├── ui/      Panel, SystemNotice, StatRow, ProgressBar, QuestRow, QuestInfo, MoneyText, SystemButton, Keypad, Chart, theme.ts
+│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, Field, Choices, SystemButton, messages.ts, theme.ts
 │   └── lib/     clock.ts  money.ts  backup.ts  notifications.ts
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts

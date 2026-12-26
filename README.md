@@ -13,8 +13,9 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 | 0. Foundation: app shell, theme, money and time helpers | Done |
 | 1. System Engine: every game and money rule | Done |
 | 2. SQLite storage, seed data, onboarding | Done |
-| 3. Quest screens: complete, fail, level up | Next |
-| 4 to 9. Wallet, records, quest editor, notifications, release | Planned |
+| 3. Quest screens: complete, fail, level up | Done |
+| 4. Wallet, backup, first APK | Next |
+| 5 to 9. Records, quest editor, notifications, release | Planned |
 
 ## How it works
 
