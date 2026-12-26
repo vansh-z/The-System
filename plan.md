@@ -151,7 +151,7 @@ Every stat starts at **1**. Wealth starts at **₹1,000**.
 - HP is a game score built from healthy routines. It is not a medical measure.
 
 ### 5.2 INT: mind and work
-- Attribute XP comes from DSA, AI/ML study, German, research, papers, the startup block, LTM work, deep study, the weekend project, contests, side courses and study to-dos.
+- Attribute XP comes from DSA (by problem difficulty, §6.1), AI/ML study, Duolingo, German, research, papers, the startup block, LTM work, deep study, the weekend project, contests, side courses and study to-dos.
 - **Skill unlocks give +1 INT each.** Examples: German A1, A2 and B1, ML Foundations, PyTorch, Transformers, LLMs & RAG, Agents & MCP, Evaluation & LLMOps. You can add more.
 
 ### 5.3 CHA: self-care
@@ -183,7 +183,7 @@ Each milestone on each habit gives **+1 DET** and **+20 XP**, and pays **once ev
 | **Wake at 06:00** | Awaken (D01) completed | Mon–Sat |
 | **Sleep before 00:00** | Lights Out (D16) completed | Daily |
 | **Morning DSA** | D02 completed | Mon–Sat |
-| **German** | D17 completed | Mon–Sat from 5 Jan 2027 |
+| **German** | D17 completed | Mon–Sat, once classes start (expected March 2027) |
 | **Self-care day** | All of C01–C05 completed that day | Daily |
 | **Expense log** | D14 completed | Daily |
 
@@ -204,29 +204,45 @@ Example: wake at 06:00 for 21 days in a row gives +4 DET (at 3, 7, 10 and 21 day
 ### 6.1 Quest XP
 | Difficulty | XP | Use |
 |---|---|---|
-| Micro | 5 | Two-minute self-care |
+| Micro | 5 | Two-minute self-care, Duolingo |
 | Easy | 10 | Small habits, money tasks, to-dos |
 | Normal | 20 | Focused 30–60 minute sessions |
 | Hard | 40 | Deep work, training, Germany work |
 | Major (Boss) | 100+ | Milestones. Main milestones may set a higher value. |
 
-Germany quests sit one tier above their size, because Germany is the top priority.
+Germany quests sit one tier above their size, because Germany is the top priority. Duolingo (D21) is the exception: it is a small daily habit, so it stays at Micro.
+
+**DSA pays by problem difficulty.** Morning DSA (D02) has no fixed XP. You enter how many problems of each difficulty you solved, and the quest pays the sum:
+
+| Problem | XP each |
+|---|---|
+| Easy | 5 |
+| Medium | 10 (2 × Easy) |
+| Hard | 30 (3 × Medium) |
+
+A revision-only session, with no new problem, pays 5. Example: 1 easy + 1 medium = 15 XP. The same XP goes to INT.
 
 A completed quest gives its XP to the global total. If the quest has a stat, the same XP also goes to that stat as attribute XP. Quests without a stat (money tasks, reviews, office tap-in) give global XP only.
 
 ### 6.2 Levels
-- XP to go from level L to L+1 = **`100 + 50 × (L − 1)`**, so 100, 150, 200, 250, …
+- XP to go from level L to L+1 = **`3600 + 10 × L − 1800 ÷ L`**, rounded to the nearest 10 (halves up): 1,810, 2,720, 3,030, 3,190, 3,290, … 4,570 at level 99.
 - The level is calculated from total XP. The curve is fixed in code, so past levels never shift.
 
-**Pacing** (the seed list is about 2,600 XP a week at 100%, including roughly 3 to-dos a day):
+**Goal:** about a week for the first level, 1.5 times that for the second, and level 100 in 3–4 years.
 
-| Completion | Level after 1 wk | 4 wk | 13 wk | 26 wk | 52 wk |
-|---|---|---|---|---|---|
-| 60% | 7 | 15 | 28 | 40 | 56 |
-| 75% | 8 | 17 | 31 | 44 | 63 |
-| 90% | 9 | 19 | 34 | 49 | 69 |
+**Why this shape.** Weekly XP from real life stays roughly flat, unlike in a game where stronger characters earn more. A steep curve would therefore stall. The `1800 ÷ L` part gives the 1.5× jump at the start and then fades out. The `10 × L` part keeps every level slightly dearer than the one before.
 
-At 75% you reach level 10 in about week 2, level 20 in week 6, level 30 in week 12, level 40 (Job Change) in week 21, and level 60 in week 47.
+On a scale where total XP growing as `(L − 1)^1` is linear and `(L − 1)^2` is quadratic, this curve averages about 1.3 over the first few levels, 1.2 by level 20–30 and 1.17 by level 100. Fixed powers were rejected at 75% completion: 1.2 takes 4.9 years to reach level 100, and 1.3 takes 7.7. A constant 1.2× per level would be exponential, and level 99 alone would cost tens of millions of times level 1.
+
+**Pacing** (the seed list is about 2,600 XP a week at 100%, including roughly 3 to-dos a day; milestone XP comes on top and speeds this up a little):
+
+| Completion | Level after 4 wk | 13 wk | 26 wk | 1 yr | 2 yr | 3 yr | 4 yr | Level 100 in |
+|---|---|---|---|---|---|---|---|---|
+| 60% | 3 | 7 | 13 | 24 | 45 | 65 | 83 | 4.9 years |
+| 75% | 4 | 9 | 16 | 29 | 55 | 79 | 101 | **3.9 years** |
+| 90% | 4 | 10 | 19 | 35 | 65 | 93 | 119 | 3.2 years |
+
+At 75%, level 2 takes about 6.5 days and level 3 another 10. After that a level takes 11–13 days up to level 20, and 16 days near level 100. You reach level 10 in about week 14, level 20 in week 33, level 30 in week 52, level 40 (Job Change) in week 72, level 45 in week 82, level 60 in week 114 and level 75 in week 146.
 
 ### 6.3 Player rank, E → S (level + trial)
 Your rank is the highest one whose level **and** trial are both met. A trial can be passed early. Rank never drops.
@@ -243,6 +259,7 @@ Your rank is the highest one whose level **and** trial are both met. A trial can
 ### 6.4 Job
 - **Job: None** at the start, as in the story.
 - At **level 40**, the System issues the **Job Change Quest**: *clear the Daily Quest 14 days in a row*.
+- **Target: summer to winter 2028**, to line up with leaving for the master's in Germany. Level 40 fits this. Including the 14-day trial, and with daily use starting in January to March 2027, the Job Change lands in June–July 2028 at 75% completion, or October–December 2028 at 60%. If the curve is tuned in P9, keep this target.
 - Reward: Job **"Ascendant"**, a title, and 200 XP.
 - More job changes are parked until V2.
 
@@ -272,7 +289,7 @@ A missed quest **never** removes XP, levels, stat points, titles, rank or job. T
 | **System** | Created by the System: penalty, Penalty Zone, recovery, Job Change |
 
 ### 7.2 Quest fields
-`name, description, category, chain + order, priority, difficulty, XP, stat (none / HP / INT / CHA), recurrence, start and end date, time start and end, deadline, deadline policy (soft or hard), mandatory, penalty on/off and amount, note required, note prompt, auto-rule, money action, reminders, origin (seed / user / system / ai), status (active / paused / archived), sort order`.
+`name, description, category, chain + order, priority, difficulty, XP, stat (none / HP / INT / CHA), recurrence, start and end date, time start and end, deadline, deadline policy (soft or hard), mandatory, penalty on/off and amount, note required, note prompt, XP tiers (D02 only: XP per easy, medium and hard problem), auto-rule, money action, reminders, origin (seed / user / system / ai), status (active / paused / archived), sort order`.
 
 STR and DET cannot be chosen as a quest's stat. They come only from records and streaks.
 
@@ -330,7 +347,7 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | ID | Quest | Time | Days | XP | Stat | Mand. | Pen | Done when |
 |---|---|---|---|---|---|---|---|---|
 | D01 | **Awaken** | by 06:00 | Mon–Sat | Easy 10 | HP | Yes | **₹100** | Out of bed by 06:00. No social feed in the first block. *Streak: Wake at 06:00.* |
-| D02 | **Morning DSA** | 06:30–07:30 | Mon–Sat | Normal 20 | INT | Yes | via W01 | One problem or revision set. **Note:** pattern · complexity · mistake. *Streak.* |
+| D02 | **Morning DSA** | 06:30–07:30 | Mon–Sat | **By problem:** Easy 5, Medium 10, Hard 30 | INT | Yes | via W01 | At least one problem, or a revision set (5 XP). Enter the count per difficulty (§6.1). **Note:** pattern · complexity · mistake. *Streak.* |
 | D03 | **Swim** | 07:30–08:30 | Mon–Sat | Normal 20 | HP | Yes | via W07 | 45–60 min. Option to log a swim record. |
 | D04 | **Morning Fuel** | 08:30–09:00 | Daily | Easy 10 | HP | Yes | No | 5 eggs + 500 ml milk |
 | D05 | **Office Tap-in** | 09:00–10:30 | Mon–Fri | Easy 10 | — | Yes | No | Attendance visit done |
@@ -345,10 +362,11 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | D14 | **Expense Log** | 22:45 | Daily | Easy 10 | — | Yes | No | Today's expenses entered, or *No spend* tapped. *Streak.* |
 | D15 | **Plan Tomorrow** | 22:45 | Daily | Easy 10 | — | Yes | No | Auto: tomorrow has ≥ 3 to-dos |
 | D16 | **Lights Out** | before 00:00 | Daily | Normal 20 | HP | Yes | **₹100** | In bed with screens off before midnight. The reminder fires at 23:30. *Streak: Sleep before 00:00.* |
-| D17 | **German Practice** | TBD, 30–45 min | Mon–Sat, **from 5 Jan 2027** | Hard 40 | INT | Yes | **₹100** | Class, homework, vocab or listening. **Note:** what you covered. *Streak.* |
+| D17 | **German Practice** | TBD, 30–45 min | Mon–Sat, **from the day after G01** (expected March 2027) | Hard 40 | INT | Yes | **₹100** | Class, homework, vocab or listening. **Note:** what you covered. *Streak.* |
 | D18 | **Weekend Project** | Sat 10:00–11:30 | Sat | Hard 40 | INT | Yes | via W03 | 60–90 min on the AI or startup project. **Note:** what changed. |
 | D19 | **Easy Swim** | flexible | Sun | Easy 10 | HP | Optional | No | Recovery pace |
 | D20 | **Weekly Review** | 19:00 | Sun | Normal 20 | — | Yes (rest day) | No | Week reviewed, templates adjusted, 3 goals set for next week |
+| D21 | **Duolingo** | any time | Daily, **until G01 is completed** | Micro 5 | INT | Yes | No | One German lesson done. Stands in for D17 until classes start. |
 
 ### 8.2 Self-care quests (CHA), every day including Sunday
 | ID | Quest | Time | Days | XP | Stat | Mand. | Pen |
@@ -361,9 +379,9 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | C06 | **Shampoo** | any day (suggested Sunday) | Weekly | Easy 10 | CHA | Yes | No |
 
 ### 8.3 Daily timeline as it appears in Today
-`06:00` Awaken · Brush · Face Wash → `06:30` Morning DSA → `07:30` Swim → `08:30` Body Wash · Morning Fuel → `09:00` Office Tap-in → `10:30` Startup → `12:30` AI/ML → `14:30` LTM Work → `17:30` Strength Training → `19:00` Evening Fuel → `20:30` Walk → `21:00` Deep Study → `22:15` Research → `22:45` Expense Log · Plan Tomorrow · Hair Oil → `23:15` Brush → `before 00:00` Lights Out. To-dos appear at their own time, or under *Anytime*.
+`06:00` Awaken · Brush · Face Wash → `06:30` Morning DSA → `07:30` Swim → `08:30` Body Wash · Morning Fuel → `09:00` Office Tap-in → `10:30` Startup → `12:30` AI/ML → `14:30` LTM Work → `17:30` Strength Training → `19:00` Evening Fuel → `20:30` Walk → `21:00` Deep Study → `22:15` Research → `22:45` Expense Log · Plan Tomorrow · Hair Oil → `23:15` Brush → `before 00:00` Lights Out. Duolingo appears under *Anytime*. To-dos appear at their own time, or under *Anytime*.
 
-Sunday (rest day): self-care, Morning Fuel, Evening Fuel, Easy Swim, Weekly Review, Expense Log, Plan Tomorrow, Lights Out. No penalties.
+Sunday (rest day): self-care, Morning Fuel, Evening Fuel, Easy Swim, Weekly Review, Expense Log, Plan Tomorrow, Lights Out, and Duolingo until classes start. No penalties.
 
 ### 8.4 Weekly quests (Mon–Sun, lock Monday 12:00)
 | ID | Quest | Rule | XP | Stat | Mand. | Pen |
@@ -411,7 +429,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 **MQ1 · Operation Germany** (Critical, always shown first)
 | # | Milestone | Deadline | XP | Unlocks |
 |---|---|---|---|---|
-| G01 | Start the German course | **5 Jan 2027** | 100 | Activates D17 |
+| G01 | Start the German course | **31 Mar 2027** | 100 | Activates D17 and retires D21 (Duolingo) |
 | G02 | Pay each course installment (urgent quests) | per installment | 20 each | none |
 | G03 | German **A1** complete | TBD | 100 | Skill *German A1* (+1 INT) |
 | G04 | German **A2** complete | TBD | 100 | Skill *German A2* (+1 INT) |
@@ -658,8 +676,8 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 |---|---|---|
 | `settings` | key PK, value JSON | Name, timezone, grace hour (12), rest days, penalty settings, notifications, equipped title, onboarding, `last_tick_date`, seed version |
 | `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ6 |
-| `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
-| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note; status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
+| `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, xp_tiers JSON NULL, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
+| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
 | `streak_habits` | id, key, name, template_keys JSON, active | Seed data from §5.5 |
 | `record_types` | id, key, name, discipline (gym/swim), measure (e1rm/reps/distance/time), min_step, unit, sort_order, archived | Seed data from §5.4 |
 | `record_entries` | id, record_type_id, date, weight_g, reps, distance_m, time_cs, note, instance_id, voided, created_at | Append-only. A PR is calculated, not stored. |
@@ -741,7 +759,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - Rajdhani for headers and numbers, Roboto for body text.
 
 ### 14.3 Messages (original wording, System format)
-`[NOTIFICATION] The Daily Quest has arrived.` · `[QUEST COMPLETE] Morning DSA. +20 XP` · `[LEVEL UP] Level 12 → 13` · `[NOTIFICATION] Wake-up streak: 7 days. DET +1` · `[NOTIFICATION] New record: Deadlift 102.5 kg. STR +1` · `[WARNING] Lights Out is due in 30 minutes. Failing it results in a penalty.` · `[PENALTY] ₹100 · Transfer Spending → Savings` · `[NOTIFICATION] Job Change Quest is available.`
+`[NOTIFICATION] The Daily Quest has arrived.` · `[QUEST COMPLETE] Morning DSA. +10 XP` · `[LEVEL UP] Level 12 → 13` · `[NOTIFICATION] Wake-up streak: 7 days. DET +1` · `[NOTIFICATION] New record: Deadlift 102.5 kg. STR +1` · `[WARNING] Lights Out is due in 30 minutes. Failing it results in a penalty.` · `[PENALTY] ₹100 · Transfer Spending → Savings` · `[NOTIFICATION] Job Change Quest is available.`
 
 ### 14.4 Quest list and QUEST INFO
 ```
@@ -758,7 +776,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 │        Excuse · Reschedule                    │
 └───────────────────────────────────────────────┘
 ```
-- **COMPLETE** (filled `systemBlue`). It stays disabled until the note is filled, when a note is required. A money-action quest opens its prefilled form first.
+- **COMPLETE** (filled `systemBlue`). It stays disabled until the note is filled, when a note is required. A money-action quest opens its prefilled form first. Morning DSA first asks for the number of easy, medium and hard problems, or *Revision only*.
 - **FAIL** (`danger` outline). It asks *"Mark Awaken as failed? ₹100 penalty."*, then fails the quest at once.
 - A resolved quest shows **UNDO** (until lock) in place of COMPLETE and FAIL.
 - Buttons are at least 48 dp tall, and COMPLETE and FAIL are spaced apart so a mis-tap is unlikely.
@@ -766,7 +784,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 
 ### 14.5 Motion and accessibility
 - Window open: fade + scale 0.96 → 1, 180 ms. Notifications slide in. Level-up glow under 1.2 s. Stat pulse. All skipped when Android *Remove animations* is on.
-- Touch targets ≥ 48 dp. Labels on every icon and status marker (for example "Awaken, completed"). System font scaling is respected. Screen-reader text such as "Level 12, 340 of 650 XP".
+- Touch targets ≥ 48 dp. Labels on every icon and status marker (for example "Awaken, completed"). System font scaling is respected. Screen-reader text such as "Level 12, 340 of 3,570 XP".
 
 ---
 
@@ -809,13 +827,13 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 ## 18. Testing
 
 **Engine unit tests (Vitest), all written before the engine counts as done:**
-- **Levels:** `xpToNext(1)=100, (2)=150, (5)=300`. Level boundaries (99 → L1, 100 → L2, 250 → L3).
+- **Levels:** `xpToNext(1)=1810, (2)=2720, (5)=3290, (99)=4570`, and each level costs more than the one before. Level boundaries (1,809 → L1, 1,810 → L2, 4,530 → L3, 396,610 → L100).
 - **Attribute XP:** 499 → stat 1, 500 → stat 2. A quest with no stat gives global XP only. STR and DET can't be a quest's stat.
 - **STR:** Epley e1RM (1 rep = weight; 100 kg × 5 = 116.67). The first entry is a baseline with no point. +2.5 kg qualifies and +2 kg doesn't. Reps +1, distance +50 m, time −1 s. At most 1 point per record type per week. A voided entry removes its point.
 - **DET:** reaching 3, 7, 10 and 21 gives 4 points. Break and restart does not re-pay 3/7/10/21. Passing the best streak pays the next milestones. Unscheduled and excused days skip. A failed day resets the streak.
 - **CHA:** Glow Up needs gym ≥ 3, swim ≥ 3 and every self-care instance done. A failed Sunday self-care quest blocks it. At most one per week.
 - **INT:** each skill unlock gives +1, once.
-- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots; one reschedule only; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; the Daily Quest clear needs 0 failed and ≥ 1 completed.
+- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots; one reschedule only; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
 - **Money actions:** COMPLETE records exactly one transaction (idempotency key). Undo reverses it.
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
@@ -938,6 +956,6 @@ Store with a game currency · Fatigue meter · title effects on stats · more jo
 | 4 | Streak milestones: once ever per habit, or re-earnable after a break? | Once ever (stops farming) |
 | 5 | Eggs: your budget says 5, the old timetable says 6 | 5, as in the budget |
 | 6 | Sleeping just before 00:00 and waking at 06:00 gives about 6 hours | Quest deadline is 00:00, reminder at 23:30 |
-| 7 | German class time and installment dates | D17 time TBD; installments added as urgent quests |
-| 8 | Target intake for Germany | TBD; sets the G06–G19 deadlines |
+| 7 | German class time and installment dates | Classes start in March 2027, exact date open. D17 time TBD; installments added as urgent quests. |
+| 8 | Target intake for Germany: summer or winter 2028 | Not chosen yet; G06 settles it, and it sets the G06–G19 deadlines |
 | 9 | Hair oil daily? Shampoo on a set day? | Daily at 22:45; shampoo any day of the week |
