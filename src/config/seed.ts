@@ -193,7 +193,7 @@ const GERMANY = build({ ...milestone, chain: 'germany' }, [
 const DEPARTURE = build({ ...milestone, chain: 'germany' }, [
   ['G20', 'Departure', 'Every Operation Germany milestone is complete.', 500, {
     achievement: 'GATEBREAKER',
-    rule: { kind: 'all_of', rules: GERMANY.map((quest) => count(quest.id, 1)) },
+    rule: { kind: 'chain_completed' },
   }],
 ]);
 

@@ -14,6 +14,10 @@ export function isDate(text: string): boolean {
   return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
 }
 
+/** 'HH:MM' on a 24-hour clock. */
+export const isTime = (text: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
+export const isStamp = (text: string) => isDate(text.slice(0, 10)) && text[10] === 'T' && isTime(text.slice(11));
+
 export const daysBetween = (from: LocalDate, to: LocalDate) => (toMs(to) - toMs(from)) / DAY_MS;
 
 /** Monday = 1 … Sunday = 7. */

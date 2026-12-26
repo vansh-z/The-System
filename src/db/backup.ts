@@ -70,10 +70,21 @@ function linksHold(state: State): boolean {
   );
 }
 
-/** Fills in what a migration added since the file was written. Each migration that changes a table needs a line here. */
+/** Fills in what a migration added since the file was written. Each migration needs its line here. */
 function upgrade(saved: Fields, schema: number): Fields {
-  if (schema >= 2 || !Array.isArray(saved.recordTypes)) return saved;
-  return { ...saved, recordTypes: saved.recordTypes.map((row) => ({ ...row, active: true })) };
+  /** Rewrites the rows of one table. A damaged file is left for the checks that follow. */
+  const each = (table: TableName, change: (row: Fields) => Fields) => {
+    const rows = next[table];
+    if (Array.isArray(rows)) next[table] = rows.map((row) => (isObject(row) ? change(row) : row));
+  };
+  const next = { ...saved };
+  if (schema < 2) each('recordTypes', (row) => ({ ...row, active: true }));
+  if (schema < 3) {
+    const rule = { kind: 'chain_completed' };
+    each('templates', (row) => (row.id === 'G20' ? { ...row, rule } : row));
+    each('instances', (row) => (row.templateId === 'G20' && row.status === 'PENDING' ? { ...row, rule } : row));
+  }
+  return next;
 }
 
 /** Reads a backup, or throws `not_a_backup`, `newer_backup` or `damaged_backup`. */

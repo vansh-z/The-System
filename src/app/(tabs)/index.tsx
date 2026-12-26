@@ -7,17 +7,19 @@ import { ATTRIBUTE_XP_PER_POINT, BACKUP_DUE_DAYS, JOURNEY_START } from '@/config
 import { daysSinceBackup, monthSummary, spentToday, wealthTrack } from '@/engine/budget';
 import { dateOf, monthOf } from '@/engine/dates';
 import { dailyTarget } from '@/engine/ledger';
-import { dayResults, questsOn } from '@/engine/quests';
+import { chainProgress, dayResults, questsOn, urgentSoon } from '@/engine/quests';
 import { paidRecords } from '@/engine/records';
 import { status } from '@/engine/status';
 import { daysToNextPoint } from '@/engine/streaks';
 import type { Stat, State } from '@/engine/types';
+import { formatDate } from '@/lib/clock';
 import { formatINR } from '@/lib/money';
 import { Bar } from '@/ui/Bar';
+import { kindText } from '@/ui/DaysOff';
 import { useGameState, useNotices } from '@/ui/GameProvider';
 import { JourneyCountdown } from '@/ui/JourneyCountdown';
 import { Panel } from '@/ui/Panel';
-import { QuestRow } from '@/ui/QuestRow';
+import { deadlineText, QuestRow } from '@/ui/QuestRow';
 import { Row } from '@/ui/Row';
 import { Screen } from '@/ui/Screen';
 import { SystemButton } from '@/ui/SystemButton';
@@ -90,6 +92,7 @@ export default function StatusScreen() {
         </View>
       </Panel>
       {started && <DailyQuest state={state} />}
+      {started && <MainQuests state={state} />}
       <Money state={state} />
     </Screen>
   );
@@ -128,7 +131,10 @@ function Alerts({ state }: { state: State }) {
   const open = (id: string) => state.instances.filter((quest) => quest.templateId === id && quest.status === 'PENDING');
   const zone = open('X02');
   const job = open('X04');
-  const backupDays = daysSinceBackup(state, dateOf(state.settings.lastTickAt!));
+  const today = dateOf(state.settings.lastTickAt!);
+  const backupDays = daysSinceBackup(state, today);
+  const urgent = urgentSoon(state.instances, today);
+  const dayOff = state.overrides.find(({ startDate, endDate }) => startDate <= today && endDate >= today);
   return (
     <>
       {zone.length > 0 && (
@@ -149,9 +155,23 @@ function Alerts({ state }: { state: State }) {
           />
         </Panel>
       )}
+      {urgent.length > 0 && (
+        <Panel title="Urgent" alert>
+          {urgent.map((quest) => (
+            <QuestRow key={quest.id} quest={quest} when={deadlineText(quest)} />
+          ))}
+        </Panel>
+      )}
+      {dayOff && (
+        <Panel title="Notification" alert>
+          <Text style={text.body}>
+            {kindText(dayOff.kind)} until {formatDate(dayOff.endDate)}. Mandatory quests are excused.
+          </Text>
+        </Panel>
+      )}
       {backupDays >= BACKUP_DUE_DAYS && (
         <Panel title="Notification" alert>
-          <Text style={text.body}>No backup for {backupDays} days. Your records exist only on this phone.</Text>
+          <Text style={text.body}>No backup for {backupDays} days. Export one, so a lost phone does not cost you your records.</Text>
           <SystemButton label="Back up" tone="quiet" onPress={() => router.push('/settings')} />
         </Panel>
       )}
@@ -167,15 +187,35 @@ function Alerts({ state }: { state: State }) {
   );
 }
 
+function MainQuests({ state }: { state: State }) {
+  return (
+    <Panel title="Main quests">
+      {chainProgress(state.instances).map(({ id, title, done, total, next }) => (
+        <View key={id} style={styles.chain}>
+          <Row label={title} value={`${done}/${total}`} />
+          <Bar label={`${title}, ${done} of ${total} milestones`} value={done} max={total} />
+          {next && (
+            <Text style={text.muted}>
+              Next: {next.name}
+              {next.dueDate ? ` · due ${formatDate(next.dueDate)}` : ''}
+            </Text>
+          )}
+        </View>
+      ))}
+    </Panel>
+  );
+}
+
 function DailyQuest({ state }: { state: State }) {
   const at = state.settings.lastTickAt!;
   const today = dateOf(at);
   const day = dayResults(state.instances).find((result) => result.date === today);
+  const total = day ? day.done + day.missed + day.open : 0;
   const next = questsOn(state.instances, today).find((quest) => quest.status === 'PENDING');
   const minutes = 24 * 60 - Number(at.slice(11, 13)) * 60 - Number(at.slice(14, 16));
   return (
     <Panel title="Daily Quest" alert>
-      <Row label="Done" value={day ? `[${day.done}/${day.done + day.missed + day.open}]` : 'No mandatory quests'} />
+      <Row label="Done" value={total > 0 ? `[${day!.done}/${total}]` : 'No mandatory quests'} />
       <Row label="Until midnight" value={`${Math.floor(minutes / 60)} h ${minutes % 60} min`} />
       {next ? (
         <>
@@ -192,6 +232,7 @@ function DailyQuest({ state }: { state: State }) {
 const styles = StyleSheet.create({
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   settings: { width: 48, height: 48, margin: -space.sm, alignItems: 'center', justifyContent: 'center' },
+  chain: { gap: space.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   statName: { flex: 1 },
   stat: {

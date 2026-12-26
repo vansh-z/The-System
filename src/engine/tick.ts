@@ -14,16 +14,17 @@ import { unlockEarned } from './achievements';
 import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
-import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, occurrence, questXp, type DayResult } from './quests';
+import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
 import { personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
 import { EngineError, Tx, type Reward } from './store';
 import { habitStreak, milestonesUpTo } from './streaks';
-import type { LocalDate, Notice, Now, QuestInstance, QuestTemplate, Result, Stamp, State, Stat } from './types';
+import type { DayOverride, LocalDate, Notice, Now, QuestInstance, QuestTemplate, Result, Stamp, State, Stat } from './types';
 
 const AUTO = 'auto';
-const NOT_NEEDED = 'not_needed';
+/** Links an excused quest to the days off behind it, so ending them can give it back. */
+export const overrideReason = ({ id }: DayOverride) => `override:${id}`;
 
 const pending = (state: State) => state.instances.filter((quest) => quest.status === 'PENDING');
 
@@ -58,7 +59,9 @@ function applyOverrides(tx: Tx, at: Stamp): void {
   for (const quest of pending(tx.state)) {
     const override = tx.state.overrides.find((o) => o.startDate <= quest.periodStart && o.endDate >= quest.periodEnd);
     if (!override || !(quest.mandatory || quest.category === 'system')) continue;
-    tx.update('instances', quest.id, { status: 'EXCUSED', statusReason: override.kind, resolvedAt: at });
+    // A real deadline doesn't wait for a day off, so the quest can still be done until then.
+    if (quest.category === 'urgent' && at < quest.lockAt!) continue;
+    tx.update('instances', quest.id, { status: 'EXCUSED', statusReason: overrideReason(override), resolvedAt: at });
   }
 }
 

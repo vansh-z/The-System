@@ -15,6 +15,13 @@
       "when": 1798298443725,
       "tag": "0001_record_types_active",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798304506569,
+      "tag": "0002_departure_chain",
+      "breakpoints": true
     }
   ]
 }

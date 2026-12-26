@@ -41,6 +41,7 @@ function Navigator() {
       <Stack.Protected guard={onboarded}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="quest/[id]" options={aboveButtons} />
+        <Stack.Screen name="template/[id]" options={aboveButtons} />
         <Stack.Screen name="settings" options={aboveButtons} />
       </Stack.Protected>
       <Stack.Protected guard={!onboarded}>

@@ -39,6 +39,30 @@ describe('personal records (plan §5.4)', () => {
     expect(prIds([base, big])).toEqual([big.id]);
   });
 
+  it('adds up small gains until they reach the step', () => {
+    const [base, small, enough] = [single('2027-01-04', 100), single('2027-01-11', 101.5), single('2027-01-18', 102.5)];
+    expect(prIds([base, small, enough])).toEqual([enough.id]);
+  });
+
+  it('measures the next step from the record that was paid', () => {
+    const paid = single('2027-01-11', 103);
+    const short = single('2027-01-18', 105);
+    const next = single('2027-01-25', 105.5);
+    expect(prIds([single('2027-01-04', 100), paid, short, next])).toEqual([paid.id, next.id]);
+  });
+
+  it('adds up small gains for times too', () => {
+    const swims = [5000, 4950, 4900].map((timeCs, i) => entry('free_50', `2027-01-${11 + 7 * i}`, { timeCs }));
+    expect(prIds(swims)).toEqual([swims[2].id]);
+  });
+
+  it('pays only a new best, not a repeat of a gain from a week that was already paid', () => {
+    const monday = single('2027-01-11', 105);
+    const repeat = single('2027-01-18', 110);
+    const better = single('2027-01-19', 111);
+    expect(prIds([single('2027-01-04', 100), monday, single('2027-01-13', 110), repeat, better])).toEqual([monday.id, better.id]);
+  });
+
   it.each([
     ['pull_up', { reps: 8 }, { reps: 9 }, true],
     ['pull_up', { reps: 8 }, { reps: 8 }, false],
@@ -79,14 +103,24 @@ describe('the next record', () => {
 
   it('is one step past the best', () => {
     const entries = [single('2027-01-04', 100), single('2027-01-05', 90)];
-    expect(nextRecord(deadlift, entries, '2027-01-06')).toEqual({ value: 102_500, paidThisWeek: false });
+    expect(nextRecord(deadlift, entries, '2027-01-06')).toEqual({ value: 102_500, above: false, paidThisWeek: false });
     const swims = [entry('free_50', '2027-01-04', { timeCs: 5000 })];
-    expect(nextRecord(free50, swims, '2027-01-06')).toEqual({ value: 4900, paidThisWeek: false });
+    expect(nextRecord(free50, swims, '2027-01-06')).toEqual({ value: 4900, above: false, paidThisWeek: false });
   });
 
   it('says when this week already gave its point', () => {
     const entries = [single('2027-01-04', 100), single('2027-01-12', 105)];
-    expect(nextRecord(deadlift, entries, '2027-01-17')).toEqual({ value: 107_500, paidThisWeek: true });
-    expect(nextRecord(deadlift, entries, '2027-01-18')).toEqual({ value: 107_500, paidThisWeek: false });
+    expect(nextRecord(deadlift, entries, '2027-01-17')).toEqual({ value: 107_500, above: false, paidThisWeek: true });
+    expect(nextRecord(deadlift, entries, '2027-01-18')).toEqual({ value: 107_500, above: false, paidThisWeek: false });
+  });
+
+  it('stays where it was after a gain too small to pay', () => {
+    const entries = [single('2027-01-04', 100), single('2027-01-11', 102)];
+    expect(nextRecord(deadlift, entries, '2027-01-12')).toEqual({ value: 102_500, above: false, paidThisWeek: false });
+  });
+
+  it('is anything above the best once that already passed the step', () => {
+    const entries = [single('2027-01-04', 100), single('2027-01-11', 105), single('2027-01-13', 110)];
+    expect(nextRecord(deadlift, entries, '2027-01-18')).toEqual({ value: 110_000, above: true, paidThisWeek: false });
   });
 });

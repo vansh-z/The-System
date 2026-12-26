@@ -39,7 +39,9 @@ export type Rule =
   | { kind: 'run_at_least'; templateId: string; count: number }
   | { kind: 'records_at_least'; count: number }
   | { kind: 'best_at_least'; recordTypeId: string; value: number }
-  | { kind: 'all_baselines' };
+  | { kind: 'all_baselines' }
+  /** Every other milestone of the quest's own chain. */
+  | { kind: 'chain_completed' };
 
 export type XpTiers = { easy: number; medium: number; hard: number };
 

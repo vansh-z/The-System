@@ -1,21 +1,20 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
 import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
-import { addDays, dateOf, daysBetween, eachDay, isDate, monthOf, noonAfter } from './dates';
+import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
+import { saveTemplate } from './manage';
 import { reverse, voidPenalty } from './penalties';
-import { BLANK_TEMPLATE, isRestDay, isSingleDay, tierXp } from './quests';
+import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, tierXp } from './quests';
 import { recordValue } from './records';
-import { EngineError, type Tx } from './store';
+import { EngineError, need, type Tx } from './store';
 import { act, complete, fail, reopen, undoUntil } from './tick';
 import type {
-  DayOverride,
   LocalDate,
   MoneyAction,
   Now,
   Penalty,
   QuestInstance,
   QuestStat,
-  QuestTemplate,
   RecordType,
   Result,
   Stamp,
@@ -25,10 +24,6 @@ import type {
   WaiveReason,
   XpTiers,
 } from './types';
-
-const need = (ok: boolean, code: string): void => {
-  if (!ok) throw new EngineError(code);
-};
 
 function questById(tx: Tx, id: string): QuestInstance {
   const quest = tx.get('instances', id);
@@ -75,7 +70,7 @@ function switchTemplates(tx: Tx, quest: QuestInstance, today: LocalDate, on: boo
     if (on) continue;
     // Undone the next morning: today's quest already exists and must not turn into a penalty.
     for (const open of tx.state.instances.filter((q) => q.templateId === id && q.status === 'PENDING')) {
-      tx.update('instances', open.id, { status: 'EXCUSED', statusReason: 'not_needed' });
+      tx.update('instances', open.id, { status: 'EXCUSED', statusReason: NOT_NEEDED });
     }
   }
   for (const id of template?.retires ?? []) tx.update('templates', id, { endDate: on ? today : null });
@@ -171,13 +166,19 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
 
 export type Correction = CompleteInput & { to: 'COMPLETED' | 'EXCUSED'; reason: string };
 
+/** Why this quest can't be corrected now, or null when it can. */
+export function correctionProblem(quest: QuestInstance, at: Stamp): string | null {
+  if (quest.status !== 'FAILED') return 'not_failed';
+  if (quest.lockAt === null || at < quest.lockAt) return 'not_locked';
+  return daysBetween(dateOf(quest.lockAt), dateOf(at)) <= CORRECTION_MAX_DAYS ? null : 'too_late';
+}
+
 /** Fixes a quest that failed at its lock, for example because the player forgot to tap. */
 export function correctQuest(state: State, now: Now, id: string, input: Correction): Result {
   return act(state, now, (tx, at) => {
     const quest = questById(tx, id);
-    need(quest.status === 'FAILED', 'not_failed');
-    need(quest.lockAt !== null && at >= quest.lockAt, 'not_locked');
-    need(daysBetween(dateOf(quest.lockAt!), dateOf(at)) <= CORRECTION_MAX_DAYS, 'too_late');
+    const problem = correctionProblem(quest, at);
+    if (problem) throw new EngineError(problem);
     const reason = text(input.reason);
     need(reason !== null, 'reason_required');
     voidPenalty(tx, id, at);
@@ -192,43 +193,23 @@ export function correctQuest(state: State, now: Now, id: string, input: Correcti
   });
 }
 
-// ── Templates and to-dos ────────────────────────────────────────────────────
-
-export function saveTemplate(state: State, now: Now, template: QuestTemplate): Result {
-  return act(state, now, (tx, at) => {
-    need(template.stat === null || ['HP', 'INT', 'CHA'].includes(template.stat), 'bad_stat');
-    need(text(template.name) !== null, 'name_required');
-    need(Number.isSafeInteger(template.xp) && template.xp >= 0, 'bad_xp');
-    need(Number.isSafeInteger(template.penaltyPaise) && template.penaltyPaise >= 0, 'bad_amount');
-    if (!tx.insert('templates', template)) {
-      tx.update('templates', template.id, template);
-      tx.audit(at, 'template', template.id, 'edit', null);
-    }
-  });
-}
+// ── To-dos ────────────────────────────────────────────────────
 
 export type TodoInput = { id: string; title: string; date: LocalDate; stat: QuestStat | null; time?: string };
 
 export function addTodo(state: State, now: Now, todo: TodoInput): Result {
   need(todo.date >= now.date, 'bad_date');
   need(todo.date >= JOURNEY_START, 'before_start');
-  need(todo.time === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(todo.time), 'bad_time');
+  need(todo.time === undefined || isTime(todo.time), 'bad_time');
   return saveTemplate(state, now, {
     ...BLANK_TEMPLATE,
     id: todo.id,
-    name: todo.title.trim(),
+    name: todo.title,
     category: 'todo',
     recurrence: { kind: 'once', date: todo.date },
     timeStart: todo.time ?? null,
     xp: XP.easy,
     stat: todo.stat,
-  });
-}
-
-export function addOverride(state: State, now: Now, override: DayOverride): Result {
-  return act(state, now, (tx, at) => {
-    need(override.startDate <= override.endDate, 'bad_date');
-    if (tx.insert('overrides', override)) tx.audit(at, 'override', override.id, 'add', override.kind);
   });
 }
 
