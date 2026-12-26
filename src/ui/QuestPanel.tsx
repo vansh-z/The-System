@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   completeQuest,
-  correctionProblem,
   correctQuest,
   excuseQuest,
   failQuest,
@@ -16,9 +15,10 @@ import {
 import { RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
+import { penaltyAmount } from '@/engine/penalties';
 import { NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
-import { overrideReason } from '@/engine/tick';
+import { correctionProblem, overrideReason } from '@/engine/tick';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
 import type { QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
@@ -63,7 +63,10 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
   const streak = habit && habitStreak(habit, state.instances);
   const time = [quest.timeStart, quest.timeEnd].filter(Boolean).join('–');
   const pending = quest.status === 'PENDING';
-  const penalty = costsMoney(quest) ? `${formatINR(quest.penaltyPaise)} penalty` : null;
+  // The caps can lower it, so this shows what a miss really costs now, or what it did cost.
+  const charged = state.penalties.find((row) => row.instanceId === quest.id && row.status !== 'voided');
+  const cost = costsMoney(quest) ? (charged?.amountPaise ?? penaltyAmount(state, quest.penaltyPaise, quest.scheduledDate)) : 0;
+  const penalty = cost > 0 ? `${formatINR(cost)} penalty` : null;
   const goals = quest.rule ? ruleProgress(quest.rule, quest, state) : [];
   const nameOf = (id: string) => state.templates.find((template) => template.id === id)?.name ?? id;
   const measures = RECORD_QUESTS[quest.templateId];
@@ -87,7 +90,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
           value={`${habit.name} · ${streak.current} ${streak.current === 1 ? 'day' : 'days'} · ${nextMilestone(streak.best)} = DET +1`}
         />
       )}
-      {quest.lockAt !== null && (
+      {quest.lockAt !== null && quest.category !== 'side' && (
         <Row
           label="On fail"
           value={[penalty, habit && 'streak resets'].filter(Boolean).join(' · ') || 'No penalty'}
@@ -108,7 +111,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       {measures && logging && <RecordForm state={state} measures={measures} />}
       {measures && !logging && <SystemButton label="Log a record" tone="quiet" onPress={() => setLogging(true)} />}
 
-      {pending && <Answer quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} />}
+      {pending && <Answer quest={quest} penalty={penalty} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} />}
       {undoProblem(quest, at) === null && <Undo quest={quest} />}
       {correctionProblem(quest, at) === null && (
         <Correct quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} />
@@ -117,7 +120,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
         <SystemButton
           label="Edit quest"
           tone="quiet"
-          onPress={() => router.push({ pathname: '/template/[id]', params: { id: quest.templateId } })}
+          onPress={() => router.navigate({ pathname: '/template/[id]', params: { id: quest.templateId } })}
         />
       )}
       <SystemButton label="Close" tone="quiet" onPress={close} />
@@ -140,7 +143,7 @@ function Undo({ quest }: { quest: QuestInstance }) {
 
 type AnswerProps = { quest: QuestInstance; today: string; leftoverPaise: number };
 
-function Answer({ quest, today, leftoverPaise }: AnswerProps) {
+function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalty: string | null }) {
   const { act, problem } = useAction();
   const [step, setStep] = useState<'answer' | 'fail' | 'excuse' | 'move'>('answer');
   const [reason, setReason] = useState('');
@@ -155,7 +158,7 @@ function Answer({ quest, today, leftoverPaise }: AnswerProps) {
     return (
       <>
         <Text style={text.body}>
-          Mark {quest.name} as failed?{costsMoney(quest) ? ` ${formatINR(quest.penaltyPaise)} penalty.` : ''}
+          Mark {quest.name} as failed?{penalty ? ` ${penalty}.` : ''}
         </Text>
         <View style={styles.buttons}>
           {back}
@@ -208,7 +211,7 @@ function Answer({ quest, today, leftoverPaise }: AnswerProps) {
       {!automatic && (
         <View style={styles.buttons}>
           <SystemButton label="Complete" disabled={!ready} onPress={() => run((state, now) => completeQuest(state, now, quest.id, input))} />
-          {quest.lockAt !== null && <SystemButton label="Fail" tone="danger" onPress={() => setStep('fail')} />}
+          {quest.lockAt !== null && quest.category !== 'side' && <SystemButton label="Fail" tone="danger" onPress={() => setStep('fail')} />}
         </View>
       )}
       <Problem text={problem} />
@@ -260,5 +263,5 @@ function Correct({ quest, today, leftoverPaise }: AnswerProps) {
 }
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.sm },
 });

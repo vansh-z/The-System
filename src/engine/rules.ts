@@ -3,7 +3,7 @@ import { MAX_TRANSACTION_PAISE } from '../config/rules';
 import { addDays, dateOf } from './dates';
 import { savedBetween, spent, wealth } from './ledger';
 import { adherence, clearRun, dayResults, isClear } from './quests';
-import { bestRecord, personalRecords } from './records';
+import { bestRecord, paidRecords } from './records';
 import { questRun, towards } from './streaks';
 import type { QuestInstance, Rule, Stamp, State } from './types';
 
@@ -20,7 +20,8 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       return inPeriod(rule.templateIds).filter((q) => q.status === 'COMPLETED').length >= rule.min;
     case 'all_completed': {
       const quests = inPeriod(rule.templateIds);
-      return dateOf(at) >= to && quests.length > 0 && quests.every((q) => q.status === 'COMPLETED');
+      const allDone = quests.length > 0 && quests.every((q) => q.status === 'COMPLETED');
+      return dateOf(at) >= to && allDone && movedOut(quest, rule.templateIds, state) === 0;
     }
     case 'all_of':
       return rule.rules.every((part) => isMet(part, quest, state, at, closing));
@@ -71,7 +72,7 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
     case 'run_at_least':
       return questRun([rule.templateId], state.instances).best >= rule.count;
     case 'records_at_least':
-      return personalRecords(state.recordTypes, state.recordEntries).length >= rule.count;
+      return paidRecords(state).size >= rule.count;
     case 'best_at_least': {
       const type = state.recordTypes.find((t) => t.id === rule.recordTypeId);
       const best = type ? bestRecord(type, state.recordEntries) : null;
@@ -106,6 +107,17 @@ const questsIn = ({ periodStart, periodEnd }: QuestInstance, templateIds: string
       q.status !== 'RESCHEDULED',
   );
 
+/** Quests of the period that were moved past its end. They are missing from it. */
+const movedOut = ({ periodStart, periodEnd }: QuestInstance, templateIds: string[], state: State) =>
+  state.instances.filter(
+    (q) =>
+      q.status === 'RESCHEDULED' &&
+      templateIds.includes(q.templateId) &&
+      q.scheduledDate >= periodStart &&
+      q.scheduledDate <= periodEnd &&
+      q.statusReason! > periodEnd,
+  ).length;
+
 /** How far each counted part of a goal is, for QUEST INFO. Empty for goals that are not a count. No template ids means days with a clear. */
 export function ruleProgress(
   rule: Rule,
@@ -127,7 +139,7 @@ export function ruleProgress(
   const { templateIds } = rule;
   const quests = questsIn(quest, templateIds, state);
   const done = quests.filter((q) => q.status === 'COMPLETED').length;
-  return [{ templateIds, done, goal: rule.kind === 'count_completed' ? rule.min : quests.length }];
+  return [{ templateIds, done, goal: rule.kind === 'count_completed' ? rule.min : quests.length + movedOut(quest, templateIds, state) }];
 }
 
 /** True when the goal counts this quest. */

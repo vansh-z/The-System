@@ -52,7 +52,7 @@ function RecordCard({ type, state, today, paid }: CardProps) {
   const entries = state.recordEntries.filter((entry) => entry.recordTypeId === type.id && !entry.voided);
   const values = entries.map((entry) => recordValue(type, entry)).filter((value) => value !== null);
   const best = bestRecord(type, entries);
-  const next = nextRecord(type, entries, today);
+  const next = nextRecord(type, entries, today, paid);
   const last = entries.at(-1);
   const isRecord = last !== undefined && paid.has(last.id);
   const summary = best === null ? (last ? 'No best yet' : 'No entry') : formatMeasure(type.measure, best);
@@ -138,5 +138,5 @@ const styles = StyleSheet.create({
     borderColor: colors.systemBlue,
     paddingHorizontal: space.xs,
   },
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

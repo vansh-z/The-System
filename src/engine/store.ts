@@ -31,8 +31,15 @@ type Paid = Map<Channel, { net: number; events: number; at: Stamp }>;
 export class Tx {
   readonly effects: Effect[] = [];
   readonly state: State;
-  /** Set when a quest was reopened or a record voided: only then may streak and record rewards be taken back. */
-  undoing = false;
+  /**
+   * Set by `startUndo` when a quest is reopened, a record voided or a payment reversed: only then may rewards be
+   * taken back. Holds the completed milestones that were still met at that moment, so the undo is what ends them.
+   */
+  undoing: Set<string> | null = null;
+  /** Days with a reopened quest. Only their Daily Quest clear may be taken back. */
+  readonly reopened = new Set<string>();
+  /** The record type of a voided entry. Only its STR may be taken back. */
+  voidedType: string | null = null;
   private readonly rows = new Map<TableName, Map<string, number>>();
   /** What each source has paid out so far, per channel. */
   private readonly paid = new Map<string, Paid>();
@@ -107,6 +114,11 @@ export class Tx {
       this.countPaid(source, channel, amount, at);
     }
     return changed;
+  }
+
+  /** XP that a source has paid so far, minus what was taken back. */
+  paidXp(source: string): number {
+    return this.paid.get(source)?.get('xp')?.net ?? 0;
   }
 
   /**

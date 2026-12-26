@@ -15,12 +15,16 @@ const createChannel = () =>
 
 export type Planned = { at: string; title: string; body: string; url: string };
 
+/** The phone's list outlives its alarms: a force stop removes only the alarms. So each launch sets them all again. */
+let armed = false;
+
 async function plan(wanted: Planned[]): Promise<void> {
   await createChannel();
   // The id holds the whole content, so the same id is the same notification.
   const missing = new Map(wanted.map((item) => [JSON.stringify(item), item]));
   for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
-    if (!missing.delete(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+    if (!missing.has(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+    else if (armed) missing.delete(identifier);
   }
   for (const [identifier, { at, title, body, url }] of missing) {
     await Notifications.scheduleNotificationAsync({
@@ -29,6 +33,7 @@ async function plan(wanted: Planned[]): Promise<void> {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: instantOf(at), channelId: CHANNEL },
     });
   }
+  armed = true;
 }
 
 let last = '';

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { CHAINS } from '@/config/rules';
@@ -40,9 +40,12 @@ export default function QuestEditorScreen() {
   useSoundOnOpen('panel');
   // Kept as it was when the editor opened, so a change elsewhere can't swap the form while typing.
   const [quest] = useState(
-    () => state.templates.find((template) => template.id === id) ?? blankQuest(category ?? 'daily', state.settings.penaltyPerQuestPaise),
+    () =>
+      state.templates.find((template) => template.id === id) ??
+      (id === 'new' ? blankQuest(category ?? 'daily', state.settings.penaltyPerQuestPaise) : null),
   );
   const close = () => (router.canGoBack() ? router.back() : router.replace('/quests'));
+  if (!quest) return <Redirect href="/quests" />;
   return (
     <Screen>
       <QuestForm quest={quest} state={state} today={dateOf(state.settings.lastTickAt!)} onDone={close} />

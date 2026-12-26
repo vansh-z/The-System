@@ -1,6 +1,7 @@
 /** What the phone should remind the player of, worked out ahead (plan §15). Nothing here is stored. */
-import { JOURNEY_START, LIGHTS_OUT, REMINDERS, WEEKLY_BACKUP, WEEKLY_REVIEW } from '../config/rules';
-import { addDays, eachDay, hoursBefore, monthEnd, stamp, weekStart } from './dates';
+import { JOURNEY_START, LIGHTS_OUT, REMINDERS, WEEKLY_REVIEW } from '../config/rules';
+import { addDays, dateOf, eachDay, hoursBefore, stamp, weekStart } from './dates';
+import { isSweep } from './budget';
 import { isTrial, newJourney } from './onboarding';
 import { scheduleOn } from './quests';
 import type { LocalDate, Now, QuestInstance, Stamp, State } from './types';
@@ -22,14 +23,16 @@ const isMoney = ({ category, moneyAction, rule }: QuestInstance) =>
   category === 'monthly' && (moneyAction !== null || rule?.kind === 'reconcile_done');
 
 function onDay(state: State, date: LocalDate): Reminder[] {
-  const { settings, overrides, instances } = state;
+  const { settings, overrides, auditLog } = state;
   const open = scheduleOn(state, date).filter((quest) => quest.status === 'PENDING');
   const found: Reminder[] = [];
 
-  const money = names(open.filter(isMoney));
-  if (money.length > 0) {
-    const time = date === monthEnd(date) ? REMINDERS.monthEnd : REMINDERS.money;
-    found.push({ at: `${date}T${time}`, kind: 'money', names: money });
+  const closing = (quest: QuestInstance) => quest.moneyAction === null || isSweep(quest.moneyAction);
+  for (const [time, quests] of [
+    [REMINDERS.money, open.filter((quest) => isMoney(quest) && !closing(quest))],
+    [REMINDERS.monthEnd, open.filter((quest) => isMoney(quest) && closing(quest))],
+  ] as const) {
+    if (quests.length > 0) found.push({ at: `${date}T${time}`, kind: 'money', names: names(quests) });
   }
   // Bills don't wait for a day off. The rest does.
   if (overrides.some(({ startDate, endDate }) => startDate <= date && date <= endDate)) return found;
@@ -47,8 +50,8 @@ function onDay(state: State, date: LocalDate): Reminder[] {
     if (templateId === LIGHTS_OUT) {
       found.push({ at, kind: 'lights_out', minutes: 24 * 60 - Number(timeStart.slice(0, 2)) * 60 - Number(timeStart.slice(3)) });
     } else if (templateId === WEEKLY_REVIEW) {
-      const backup = instances.find(({ id }) => id === `${WEEKLY_BACKUP}:week-${weekStart(date)}`);
-      found.push({ at, kind: 'review', backup: backup?.status !== 'COMPLETED' });
+      const backedUp = auditLog.some((entry) => entry.action === 'export' && weekStart(dateOf(entry.at)) === weekStart(date));
+      found.push({ at, kind: 'review', backup: !backedUp });
     } else starts.set(at, [...(starts.get(at) ?? []), quest]);
   }
   for (const [at, quests] of starts) found.push({ at, kind: 'start', names: names(quests) });

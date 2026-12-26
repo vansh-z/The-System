@@ -24,7 +24,7 @@ export function parseMeasure(measure: RecordMeasure, input: string): number | nu
 
 /** 102500 → "102.5 kg" · 45210 → "7:32.10" · 4805 → "48.05 s". */
 export function formatMeasure(measure: RecordMeasure, value: number): string {
-  if (measure === 'e1rm') return `${Math.round(value / 100) / 10} kg`;
+  if (measure === 'e1rm') return `${Math.round(value / 10) / 100} kg`;
   if (measure === 'reps') return `${value} ${value === 1 ? 'rep' : 'reps'}`;
   if (measure === 'distance') return `${value} m`;
   if (value < 6_000) return `${value / 100} s`;

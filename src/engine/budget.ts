@@ -2,13 +2,14 @@
 import { JOURNEY_START, WEALTH_GOALS, WEALTH_GOAL_END } from '../config/rules';
 import { dateOf, daysBetween, monthEnd, monthOf, monthStart } from './dates';
 import { effective, limitFor, spendingBudget, spent, sumLimits, wealth } from './ledger';
-import type { LocalDate, State } from './types';
+import type { LocalDate, MoneyAction, State } from './types';
 
 export type CategoryBudget = {
   id: string;
   name: string;
   spentPaise: number;
-  /** 0 when the category has no budget. */
+  /** False for a category that never has a budget. A budget can also be ₹0. */
+  budgeted: boolean;
   limitPaise: number;
   /** What the budget allows by today, spread evenly over the month. */
   pacePaise: number;
@@ -51,7 +52,7 @@ export function monthSummary(state: State, date: LocalDate): MonthSummary {
     .reduce((sum, category) => sum + category.pacePaise - category.spentPaise, 0);
 
   return {
-    categories: categories.map(({ kind, ...category }) => category),
+    categories: categories.map(({ kind, ...category }) => ({ ...category, budgeted: kind !== 'unbudgeted' })),
     leftPaise: spendingBudget(state, month) - paid,
     projectedSavingsPaise: survival ? null : planned + underPace,
   };
@@ -60,12 +61,15 @@ export function monthSummary(state: State, date: LocalDate): MonthSummary {
 /** Diet + Misc on one day, for the daily target. */
 export const spentToday = (state: State, date: LocalDate) => spent(state, dailyKeys(state), date, date);
 
-/** Unspent Diet + Misc this month, for Sweep the Leftovers. */
-export const leftover = (state: State, date: LocalDate) =>
-  Math.max(
-    0,
-    sumLimits(state, monthOf(date), ['daily']) - spent(state, dailyKeys(state), monthStart(date), monthEnd(date)),
-  );
+/** The month-end sweep has no usual amount and no category: it moves what is left. */
+export const isSweep = ({ type, categoryKey }: MoneyAction) => type === 'transfer' && categoryKey === null;
+
+/** Unspent Diet + Misc this month, for Sweep the Leftovers. A survival month has one budget for everything. */
+export function leftover(state: State, date: LocalDate): number {
+  const { projectedSavingsPaise, leftPaise } = monthSummary(state, date);
+  if (projectedSavingsPaise === null) return Math.max(0, leftPaise);
+  return Math.max(0, sumLimits(state, monthOf(date), ['daily']) - spent(state, dailyKeys(state), monthStart(date), monthEnd(date)));
+}
 
 export type GoalTrack = { name: string; goalPaise: number; expectedPaise: number; aheadPaise: number };
 

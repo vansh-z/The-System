@@ -62,6 +62,7 @@ export function MoneyForm({ state, today }: { state: State; today: string }) {
     };
 
   const add = () => {
+    if (saved !== null) return; // the second half of a double tap
     if (lowersWealth && !confirming && amountPaise > 0 && note.trim() !== '') return setConfirming(true);
     const parts: Record<Kind, Pick<TransactionInput, 'type' | 'fromWalletId' | 'toWalletId' | 'categoryKey'>> = {
       expense: { type: 'expense', fromWalletId: wallet, toWalletId: null, categoryKey: category },

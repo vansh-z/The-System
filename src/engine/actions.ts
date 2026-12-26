@@ -1,13 +1,13 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
 import { reverse, voidPenalty } from './penalties';
-import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, tierXp } from './quests';
+import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, startDay, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
-import { act, complete, fail, reopen, undoUntil } from './tick';
+import { act, complete, correctionProblem, fail, reopen, startUndo, undoUntil } from './tick';
 import type {
   LocalDate,
   MoneyAction,
@@ -67,6 +67,10 @@ function payFor(tx: Tx, quest: QuestInstance, action: MoneyAction, input: Comple
 function switchTemplates(tx: Tx, quest: QuestInstance, today: LocalDate, on: boolean): void {
   const template = tx.get('templates', quest.templateId);
   for (const id of template?.activates ?? []) {
+    // One that the player had switched on before stays as it was, now and after an undo.
+    const target = tx.get('templates', id);
+    const switchedOn = quest.resolvedAt !== null && target?.startDate === addDays(dateOf(quest.resolvedAt), 1);
+    if (on ? target?.status === 'active' : !switchedOn) continue;
     tx.update('templates', id, on ? { status: 'active', startDate: addDays(today, 1) } : { status: 'paused' });
     if (on) continue;
     // Undone the next morning: today's quest already exists and must not turn into a penalty.
@@ -114,6 +118,7 @@ export function undoQuest(state: State, now: Now, id: string): Result {
     const quest = questById(tx, id);
     const problem = undoProblem(quest, at);
     if (problem) throw new EngineError(problem);
+    startUndo(tx, at);
     if (quest.transactionId) {
       reverse(tx, quest.transactionId, at);
       tx.update('instances', id, { transactionId: null });
@@ -151,10 +156,13 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
     need(dates.length > 0, 'cannot_reschedule');
     need(dates.includes(to), 'bad_date');
     tx.update('instances', id, { status: 'RESCHEDULED', statusReason: to, resolvedAt: at });
+    // Another day of the same quest may have moved there before.
+    const taken = tx.get('instances', `${quest.templateId}:${to}-moved`) !== undefined;
+    const periodKey = taken ? `${to}-moved-${quest.scheduledDate}` : `${to}-moved`;
     tx.insert('instances', {
       ...quest,
-      id: `${quest.templateId}:${to}-moved`,
-      periodKey: `${to}-moved`,
+      id: `${quest.templateId}:${periodKey}`,
+      periodKey,
       periodStart: to,
       periodEnd: to,
       scheduledDate: to,
@@ -166,13 +174,6 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
 }
 
 export type Correction = CompleteInput & { to: 'COMPLETED' | 'EXCUSED'; reason: string };
-
-/** Why this quest can't be corrected now, or null when it can. */
-export function correctionProblem(quest: QuestInstance, at: Stamp): string | null {
-  if (quest.status !== 'FAILED') return 'not_failed';
-  if (quest.lockAt === null || at < quest.lockAt) return 'not_locked';
-  return daysBetween(dateOf(quest.lockAt), dateOf(at)) <= CORRECTION_MAX_DAYS ? null : 'too_late';
-}
 
 /** Fixes a quest that failed at its lock, for example because the player forgot to tap. */
 export function correctQuest(state: State, now: Now, id: string, input: Correction): Result {
@@ -257,6 +258,8 @@ function addMoney(tx: Tx, at: Stamp, input: TransactionInput, links: Links = {})
   const occurredOn = input.occurredOn ?? dateOf(at);
   need(isDate(occurredOn), 'bad_date');
   need(daysBetween(occurredOn, dateOf(at)) >= 0 || input.futureConfirmed === true, 'future_date');
+  // The opening balance already holds everything from before, and no month shows it.
+  need(occurredOn >= startDay(tx.state.settings), 'before_start');
 
   const isSavings = (id: string | null) => id !== null && tx.get('wallets', id)?.kind === 'savings';
   const note = text(input.note);
@@ -283,11 +286,19 @@ export function addTransaction(state: State, now: Now, input: TransactionInput):
   return act(state, now, (tx, at) => addMoney(tx, at, input));
 }
 
+/** An entry of a quest or a penalty goes back with an undo. Once a quest is final, its payment can be reversed alone. */
+export function isLinked(state: State, { id, instanceId, penaltyId }: Transaction, at: Stamp): boolean {
+  if (instanceId === null) return penaltyId !== null;
+  const quest = state.instances.find((instance) => instance.id === instanceId);
+  return quest?.transactionId !== id || undoProblem(quest, at) !== 'locked';
+}
+
 export function reverseTransaction(state: State, now: Now, id: string): Result {
   return act(state, now, (tx, at) => {
     const original = tx.get('transactions', id);
     need(original !== undefined && original.type !== 'reversal', 'not_found');
-    need(!original!.instanceId && !original!.penaltyId, 'linked_transaction');
+    need(!isLinked(tx.state, original!, at), 'linked_transaction');
+    startUndo(tx, at);
     reverse(tx, id, at);
   });
 }
@@ -406,7 +417,8 @@ export function voidRecord(state: State, now: Now, id: string): Result {
     if (!entry) throw new EngineError('not_found');
     need(entry.date === dateOf(at), 'too_late');
     if (entry.voided) return;
-    tx.undoing = true;
+    startUndo(tx, at);
+    tx.voidedType = entry.recordTypeId;
     tx.update('recordEntries', id, { voided: true });
     tx.audit(at, 'record', id, 'void', null);
   });

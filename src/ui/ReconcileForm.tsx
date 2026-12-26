@@ -19,14 +19,15 @@ export function ReconcileForm({ state }: { state: State }) {
   const { act, problem } = useAction();
   const [id, setId] = useState(() => newId('count'));
   const [done, setDone] = useState(false);
-  const [real, setReal] = useState<Record<string, string>>(() =>
-    Object.fromEntries(state.wallets.map((wallet) => [wallet.id, String(Math.max(0, walletBalance(state, wallet.id)) / 100)])),
-  );
+  // Only what was typed. The rest follows the records, which can change while this tab stays open.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const real = (id: string) => typed[id] ?? String(Math.max(0, walletBalance(state, id)) / 100);
 
   const save = () => {
-    const balances = Object.fromEntries(state.wallets.map((wallet) => [wallet.id, parseBalance(real[wallet.id])]));
+    const balances = Object.fromEntries(state.wallets.map((wallet) => [wallet.id, parseBalance(real(wallet.id))]));
     if (!act((s, now) => reconcile(s, now, { id, balances }))) return;
     setId(newId('count'));
+    setTyped({});
     setDone(true);
   };
   return (
@@ -34,16 +35,17 @@ export function ReconcileForm({ state }: { state: State }) {
       <Text style={text.body}>Enter what you really have. Each difference is recorded as an adjustment.</Text>
       {state.wallets.map((wallet) => {
         const recorded = walletBalance(state, wallet.id);
-        const difference = parseBalance(real[wallet.id]) - recorded;
+        const difference = parseBalance(real(wallet.id)) - recorded;
         const change = Number.isNaN(difference) || difference === 0 ? '' : ` · ${difference > 0 ? '+' : ''}${formatINR(difference)}`;
         return (
           <Field
             key={wallet.id}
             label={`${wallet.name} (₹)`}
             hint={`Recorded: ${formatINR(recorded)}${change}`}
-            value={real[wallet.id]}
+            value={real(wallet.id)}
+            maxLength={14}
             onChange={(value) => {
-              setReal({ ...real, [wallet.id]: value });
+              setTyped({ ...typed, [wallet.id]: value });
               setDone(false);
             }}
             numeric

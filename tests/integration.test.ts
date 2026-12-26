@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { backupText, parseBackup } from '../src/db/backup';
+import { backupText, isFromAhead, parseBackup } from '../src/db/backup';
 import { createGame } from '../src/db/game';
 import { copyBeforeMigration } from '../src/db/migrate';
 import { loadState, writeEffects } from '../src/db/repo';
@@ -15,7 +15,7 @@ import { addTodo, addTransaction, completeQuest, confirmPenalty, failQuest, logR
 import { walletBalance } from '../src/engine/ledger';
 import { onboard } from '../src/engine/onboarding';
 import { status } from '../src/engine/status';
-import type { Now } from '../src/engine/types';
+import type { Now, State } from '../src/engine/types';
 
 const MON = '2027-01-04';
 const journal = JSON.parse(readFileSync('src/db/migrations/meta/_journal.json', 'utf8'));
@@ -27,12 +27,12 @@ let now: Now;
 const open: Sqlite.Database[] = [];
 
 /** Opens the database the way the app does at launch. */
-function launch() {
+function launch(keep?: (state: State) => void) {
   const file = new Sqlite(join(folder, 'game.db'));
   open.push(file);
   const db = drizzle(file, { casing: 'snake_case' });
   migrate(db, { migrationsFolder: 'src/db/migrations' });
-  return { db, file, game: createGame(db, () => now) };
+  return { db, file, game: createGame(db, () => now, keep) };
 }
 
 beforeEach(() => {
@@ -105,6 +105,44 @@ function play() {
   );
   return app;
 }
+
+describe('a phone clock that was ahead (plan §16)', () => {
+  it('keeps a copy of the game before a long gap, and that copy plays on', () => {
+    const kept: State[] = [];
+    const { game } = launch((state) => kept.push(state));
+    game.run((s, at) => onboard(s, at, ANSWERS));
+    now = { date: '2027-01-05', time: '09:00' };
+    game.tick();
+    expect(kept).toEqual([]);
+
+    const before = game.getState();
+    now = { date: '2027-02-03', time: '09:00' };
+    game.tick();
+    now = { date: '2027-01-06', time: '09:00' };
+    game.tick();
+    expect(kept).toEqual([before]);
+    expect(isFromAhead(backupText(kept[0], { date: '2027-02-03', time: '09:00' }), now)).toBe(true);
+    // The copy from an old holiday is no way back.
+    expect(isFromAhead(backupText(kept[0], { date: '2027-01-05', time: '09:00' }), now)).toBe(false);
+    expect(isFromAhead('{"exp', now)).toBe(false);
+    expect(game.getState().settings.lastTickAt).toBe('2027-02-03T09:00');
+
+    game.restore(parseBackup(backupText(kept[0], now), now));
+    expect(game.getState().settings.lastTickAt).toBe('2027-01-06T09:00');
+    expect(game.getState().instances.find((q) => q.id === 'D02:2027-01-06')?.status).toBe('PENDING');
+  });
+
+  it('keeps the trial before the new game replaces it', () => {
+    const kept: State[] = [];
+    now = { date: '2026-12-31', time: '09:00' };
+    const { game } = launch((state) => kept.push(state));
+    game.run((s, at) => onboard(s, at, ANSWERS));
+    const trial = game.getState();
+    now = { date: '2027-01-01', time: '09:00' };
+    game.tick();
+    expect(kept).toEqual([trial]);
+  });
+});
 
 describe('a played day', () => {
   it('reads back exactly as it was in memory', () => {
@@ -286,6 +324,16 @@ describe('backup (plan §16)', () => {
     expect(loadState(db)).toEqual(before);
   });
 
+  it('changes nothing when the import can not be logged', () => {
+    const { file, game, db } = play();
+    const before = game.getState();
+    const next = { ...before, settings: { ...before.settings, playerName: 'Other' } };
+    file.exec(`create trigger broken before insert on audit_log when new.action = 'import' begin select raise(abort, 'disk full'); end`);
+    expect(() => game.restore(next)).toThrow();
+    expect(game.getState()).toEqual(before);
+    expect(loadState(db)).toEqual(before);
+  });
+
   it('refuses files that are not a complete backup', () => {
     const good = backupText(play().game.getState(), now);
     /** The same backup with one thing changed. */
@@ -311,6 +359,13 @@ describe('backup (plan §16)', () => {
     expect(problem(altered((f) => (f.settings.penaltyPerDayPaise = '500')))).toBe('damaged_backup');
     expect(problem(altered((f) => (f.settings.restDays = 7)))).toBe('damaged_backup');
     expect(problem(altered((f) => (f.settings.lastTickAt = 5)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.transactions[0].amountPaise = -500)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.transactions[0].amountPaise = 9e15)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.penaltyPerDayPaise = 0.5)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.penaltyPerDayPaise = -1)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.lastTickAt = 'yesterday')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.lastTickAt = '0001-01-01T00:00')))).toBe('damaged_backup');
+    expect(problem(altered((f) => f.tables.penalties.push({ ...f.tables.penalties[0], id: 'twice' })))).toBe('damaged_backup');
     expect(problem(altered(() => {}))).toBeNull();
   });
 });

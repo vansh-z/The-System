@@ -40,7 +40,7 @@ function gains(state: State): Gain[] {
     if (from === to) continue;
     const { stats } = gainOf(event.source, event.at, event.reason);
     const earlier = stats.find(({ stat }) => stat === event.stat);
-    if (earlier) earlier.to = to;
+    if (earlier) earlier.to += to - from; // another source can have changed it in between
     else stats.push({ stat: event.stat, from, to });
   }
   return [...found.values()]

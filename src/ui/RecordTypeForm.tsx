@@ -67,5 +67,5 @@ export function RecordTypeForm({ type, onDone }: { type?: RecordType; onDone: ()
 }
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

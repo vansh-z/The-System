@@ -113,5 +113,5 @@ const styles = StyleSheet.create({
   head: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.sm },
   name: { flex: 1 },
   off: { color: colors.muted },
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });

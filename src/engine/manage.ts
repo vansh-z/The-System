@@ -1,10 +1,11 @@
 /** Changing the quests themselves: the editor, pause and archive, and days off (plan §7.6, §7.10). */
 import { CHAINS, MAX_QUEST_XP, MAX_TRANSACTION_PAISE } from '../config/rules';
 import { addDays, dateOf, isDate, isStamp, isTime } from './dates';
+import { voidPenalty } from './penalties';
 import { createInstance, firstDay, isSingleDay, NOT_NEEDED, occurrence } from './quests';
 import { mentions, ruleLimits } from './rules';
 import { EngineError, need, type Tx } from './store';
-import { act, overrideReason } from './tick';
+import { act, correctionProblem, overrideReason } from './tick';
 import type { Category, DayOverride, LocalDate, Now, QuestTemplate, Recurrence, Result, Stamp, State } from './types';
 
 const KINDS: Record<Category, Recurrence['kind'][]> = {
@@ -129,8 +130,18 @@ export const goalsCounting = (templates: QuestTemplate[], id: string, status: Qu
 export function addOverride(state: State, now: Now, override: DayOverride): Result {
   return act(state, now, (tx, at) => {
     const { startDate, endDate } = override;
-    need(isDate(startDate) && isDate(endDate) && startDate <= endDate, 'bad_date');
-    if (tx.insert('overrides', override)) tx.audit(at, 'override', override.id, 'add', override.kind);
+    need(isDate(startDate) && isDate(endDate), 'bad_date');
+    need(startDate <= endDate, 'bad_range');
+    if (!tx.insert('overrides', override)) return;
+    tx.audit(at, 'override', override.id, 'add', override.kind);
+    // Someone who was ill enters the days afterwards. What failed by itself then can still be corrected, so it is excused.
+    for (const quest of tx.state.instances) {
+      const covered = startDate <= quest.periodStart && endDate >= quest.periodEnd;
+      const mandatory = quest.mandatory || quest.category === 'system';
+      if (!covered || !mandatory || quest.statusReason !== 'locked' || correctionProblem(quest, at) !== null) continue;
+      voidPenalty(tx, quest.id, at);
+      tx.update('instances', quest.id, { status: 'EXCUSED', statusReason: overrideReason(override), resolvedAt: at });
+    }
   });
 }
 
@@ -147,6 +158,7 @@ export function endOverride(state: State, now: Now, id: string): Result {
       if (quest.status !== 'EXCUSED' || quest.statusReason !== overrideReason(override)) continue;
       if (quest.periodEnd <= yesterday || !(cancelled || isSingleDay(quest))) continue;
       tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null });
+      tx.reopened.add(quest.scheduledDate);
     }
     tx.audit(at, 'override', id, 'end', override.kind);
   });

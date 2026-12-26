@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { QUEST_TEMPLATES } from '../config/seed';
-import { completeQuest, correctQuest, correctionProblem, failQuest, undoQuest } from './actions';
+import { completeQuest, correctQuest, failQuest, undoQuest } from './actions';
 import { addOverride, endOverride, goalsCounting, saveTemplate, setTemplateStatus } from './manage';
 import { BLANK_TEMPLATE, chainProgress, questsIn, scheduleOn, urgentSoon } from './quests';
 import { isMet, ruleLimits, ruleProgress, withLimits } from './rules';
 import { Game, QUESTS, at, state, template } from './testkit';
+import { correctionProblem } from './tick';
 import type { DayOverride, QuestTemplate, Rule, State } from './types';
 
 const MON = '2027-01-04';
@@ -249,7 +250,7 @@ describe('days off', () => {
   const end = (date: string) => (s: State) => endOverride(s, at(date, '09:30'), 'o');
 
   it('refuse dates that are not real or run backwards', () => {
-    expect(() => add({ endDate: '2027-01-03' })(state())).toThrow('bad_date');
+    expect(() => add({ endDate: '2027-01-03' })(state())).toThrow('bad_range');
     expect(() => add({ startDate: '2027-1-4' })(state())).toThrow('bad_date');
     expect(() => add({ endDate: '2027-02-30' })(state())).toThrow('bad_date');
   });

@@ -2,7 +2,7 @@
   "expo": {
     "name": "The System",
     "slug": "the-system",
-    "version": "0.9.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "thesystem",
@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.vanshz.thesystem",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": true,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
@@ -33,7 +33,12 @@
       ]
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "sitemap": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -65,7 +70,9 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#2F80FF",
-          "sounds": ["./assets/sounds/notice.wav"]
+          "sounds": [
+            "./assets/sounds/notice.wav"
+          ]
         }
       ]
     ],

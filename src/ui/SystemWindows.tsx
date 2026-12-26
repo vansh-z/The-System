@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   solid: { backgroundColor: colors.navy },
   middle: { textAlign: 'center' },
   danger: { color: colors.danger },
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   banner: {
     pointerEvents: 'none',
     position: 'absolute',

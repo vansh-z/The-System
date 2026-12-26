@@ -1,7 +1,7 @@
 /** Fixed game rules (plan §5, §6, §10, §11.6). Player-editable values live in the database instead. */
 import type { RecordMeasure, Settings, XpTiers } from '@/engine/types';
 
-/** Day 1. Installing earlier is fine: no quest is listed before this date. */
+/** Day 1. A game begun earlier is a trial, and starts again on this date (plan §13). */
 export const JOURNEY_START = '2027-01-01';
 
 export const ATTRIBUTE_XP_PER_POINT = 500;
@@ -46,6 +46,8 @@ export const URGENT_SOON_DAYS = 3;
 
 /** ₹1,00,00,000. */
 export const MAX_TRANSACTION_PAISE = 1_000_000_000;
+/** An opening balance is no typing mistake below this, and sums stay exact. 0.9 set no limit, so saved ones can be high. */
+export const MAX_OPENING_PAISE = 10_000_000_000_000;
 
 export const WEALTH_LADDER = [
   { paise: 2_500_000, xp: 100, title: 'First Reserve' },
@@ -81,7 +83,6 @@ export const REMINDERS = {
 } as const;
 export const LIGHTS_OUT = 'D16';
 export const WEEKLY_REVIEW = 'D20';
-export const WEEKLY_BACKUP = 'W11';
 
 export const DEFAULT_SETTINGS: Settings = {
   playerName: '',

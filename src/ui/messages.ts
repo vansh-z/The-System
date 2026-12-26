@@ -11,6 +11,8 @@ const PROBLEMS: Record<string, string> = {
   bad_amount: 'Enter the amount in rupees, for example 2500 or 2500.50.',
   bad_date: 'Enter a real date as year-month-day, for example 2027-01-15.',
   future_date: 'That date is in the future.',
+  before_start: 'That date is before your first day. Your opening balance already includes it.',
+  bad_range: 'The last day is before the first day.',
   bad_day: 'Enter each pay date as a day from 1 to 31.',
   bad_time: 'Enter the time as 24-hour HH:MM, for example 18:30.',
   note_required: 'Write the note first.',

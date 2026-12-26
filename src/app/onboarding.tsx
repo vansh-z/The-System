@@ -52,7 +52,7 @@ export default function Onboarding() {
   return (
     <Screen>
       <Panel title="Player">
-        <Field label="Name" value={name} onChange={setName} />
+        <Field label="Name" value={name} onChange={setName} maxLength={40} />
       </Panel>
       <Panel title="Opening balances">
         <Field label="Savings (₹)" hint="This is your Wealth." value={savings} onChange={setSavings} numeric />

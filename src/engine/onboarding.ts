@@ -1,11 +1,13 @@
 /** First launch: turns the player's answers and the seed data into a playable state (plan §13). */
-import { DEFAULT_SETTINGS, JOURNEY_START } from '../config/rules';
+import { DEFAULT_SETTINGS, JOURNEY_START, MAX_OPENING_PAISE } from '../config/rules';
 import { BUDGET_CATEGORIES, QUEST_TEMPLATES, RECORD_TYPES, STREAK_HABITS, WALLETS } from '../config/seed';
 import { addDays, dateOf, monthOf, stamp } from './dates';
 import { firstDay, startDay } from './quests';
 import { applyEffects, EngineError } from './store';
 import { act } from './tick';
-import type { Now, Result, Settings, State } from './types';
+import type { Now, Recurrence, Result, Settings, State } from './types';
+
+type MonthDay = Extract<Recurrence, { kind: 'monthly' }>['day'];
 
 export type OnboardingInput = {
   name: string;
@@ -13,9 +15,9 @@ export type OnboardingInput = {
   savingsPaise: number;
   /** What is left to live on until the next payday. */
   spendingPaise: number;
-  /** Days of the month, 1–31. */
-  salaryDay: number;
-  startupDay: number;
+  /** Days of the month, 1–31. The quest editor also offers the last day and the last Sunday. */
+  salaryDay: MonthDay;
+  startupDay: MonthDay;
 };
 
 export const newGame = (): State => ({
@@ -37,8 +39,8 @@ export const newGame = (): State => ({
   auditLog: [],
 });
 
-const isAmount = (paise: number) => Number.isSafeInteger(paise) && paise >= 0;
-const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
+const isAmount = (paise: number) => Number.isSafeInteger(paise) && paise >= 0 && paise <= MAX_OPENING_PAISE;
+const isDay = (day: MonthDay) => typeof day === 'string' || (Number.isInteger(day) && day >= 1 && day <= 31);
 
 export function onboard(state: State, now: Now, input: OnboardingInput): Result {
   const fail = (code: string) => {
@@ -49,7 +51,7 @@ export function onboard(state: State, now: Now, input: OnboardingInput): Result 
   if (!isAmount(input.savingsPaise) || !isAmount(input.spendingPaise)) fail('bad_amount');
   if (!isDay(input.salaryDay) || !isDay(input.startupDay)) fail('bad_day');
 
-  const payday: Record<string, number> = { M01: input.salaryDay, M02: input.startupDay, M03: input.salaryDay };
+  const payday: Record<string, MonthDay> = { M01: input.salaryDay, M02: input.startupDay, M03: input.salaryDay };
 
   return act(state, now, (tx, at) => {
     tx.setSettings({ playerName: input.name.trim(), onboardedAt: at });
@@ -84,7 +86,7 @@ export function onboard(state: State, now: Now, input: OnboardingInput): Result 
     }
 
     // Payday has passed, so what is left is the whole budget until the next one (plan §11.2).
-    if (Number(now.date.slice(8)) > input.salaryDay) {
+    if (typeof input.salaryDay === 'number' && Number(now.date.slice(8)) > input.salaryDay) {
       const month = monthOf(now.date);
       tx.insert('budgets', { id: `${month}:all`, month, categoryKey: 'all', limitPaise: input.spendingPaise });
     }
@@ -100,7 +102,7 @@ export function newJourney({ settings, templates, transactions }: State): State 
   const opening = (walletId: string) => transactions.find(({ id }) => id === `opening:${walletId}`)?.amountPaise ?? 0;
   const payday = (id: string) => {
     const recurrence = templates.find((quest) => quest.id === id)?.recurrence;
-    return recurrence?.kind === 'monthly' && typeof recurrence.day === 'number' ? recurrence.day : 1;
+    return recurrence?.kind === 'monthly' ? recurrence.day : 1;
   };
   const { sounds, notifications, appLock } = settings;
   const blank = { ...newGame(), settings: { ...DEFAULT_SETTINGS, sounds, notifications, appLock } };

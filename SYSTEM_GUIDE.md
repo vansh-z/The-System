@@ -453,7 +453,7 @@ For illness, travel or holidays, open **Quests → Week → Plan days off**. Man
 | Reach a Wealth step | 100–1,000 | Title |
 | Survive the Penalty Zone | 40 | First time: title *Comeback* |
 
-**Daily Quest clear** means every mandatory quest that day is done. Excused quests are allowed, but none may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start).
+**Daily Quest clear** means every mandatory **daily** quest that day is done. Bills, reviews and goals don't count towards it. Excused quests are allowed, but none may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start).
 
 **A perfect weekday** with one medium DSA problem is worth 310 XP on Monday, Wednesday and Friday, and 290 XP on Tuesday and Thursday, plus the 20 XP clear bonus. Once German Practice replaces Duolingo, add 35.
 
@@ -510,7 +510,7 @@ Example: failing Awaken and Lights Out on the same day costs ₹100, not ₹200.
 ### 7.3 What happens
 1. The red **[PENALTY]** window appears: ₹100, Spending → Savings.
 2. **CONFIRM** records the transfer. Spending drops by ₹100 and Wealth rises by ₹100. The money is not lost, but you can't spend it.
-3. **WAIVE** needs a reason (emergency, illness, wrong status or other) and shows up in your Monthly Review.
+3. **WAIVE** needs a reason (emergency, illness, wrong status or other) and is listed in the Log.
 4. If Spending is too low, CONFIRM stays disabled until payday.
 
 ### 7.4 Penalty Zone
@@ -572,6 +572,8 @@ Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and p
 ### Backup
 **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
 
+**Don't set the phone's date ahead to try things.** The System believes it: missed quests fail, and in the trial the new game starts early. If it happens, correct the date. STATUS then tells you, and *Settings → Restore → Go back to before the clock change* brings your game back.
+
 Android also makes its own copy as a second safety net, about once a day, in a private folder of your Google Drive. It needs *Backup* switched on in your phone's settings, a Google account and Wi-Fi. Set a screen lock, because the copy is encrypted with it. After a reinstall or on a new phone, Android puts the latest copy back by itself. You can't open or check this copy, so keep exporting.
 
 To restore, open the same screen, or use **Choose a file** on the first screen of a new install. The app checks the file and shows what is inside before it replaces anything.
@@ -592,7 +594,7 @@ To restore, open the same screen, or use **Choose a file** on the first screen o
 
 Your daily target for Diet + Misc is **₹239.33**.
 
-Until your next salary you are in a **survival month**: one ₹2,500 budget that covers everything.
+If you begin after this month's payday, you are in a **survival month** until the next one: one ₹2,500 budget that covers everything.
 
 ### Wealth ladder
 

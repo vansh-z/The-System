@@ -10,7 +10,7 @@ import { formatDate, localTime } from '@/lib/clock';
 import { keepBeforeImport, pickText, readBeforeImport, shareText } from '@/lib/files';
 import { formatINR } from '@/lib/money';
 
-import { useGame, useGameState } from './GameProvider';
+import { useGame, useGameState, useNotices } from './GameProvider';
 import { problemText } from './messages';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
@@ -53,14 +53,18 @@ export function ImportPanel() {
   const { settings } = useGameState();
   const [backup, setBackup] = useState<State | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [previous] = useState(readBeforeImport);
+  const [today, setToday] = useState('');
+  const [previous, setPrevious] = useState(readBeforeImport);
+  const { beforeGap } = useNotices();
   const hasData = settings.onboardedAt !== null;
 
   const open = async (read: () => Promise<string | null> | string | null) => {
     try {
       const content = await read();
       if (content === null) return;
-      setBackup(parseBackup(content, localTime(new Date())));
+      const now = localTime(new Date());
+      setBackup(parseBackup(content, now));
+      setToday(now.date);
       setMessage(null);
     } catch (error) {
       setMessage(problemText(error));
@@ -68,7 +72,11 @@ export function ImportPanel() {
   };
   const replace = (next: State) => {
     try {
-      if (hasData) keepBeforeImport(backupText(game.getState(), localTime(new Date())));
+      if (hasData) {
+        const current = backupText(game.getState(), localTime(new Date()));
+        keepBeforeImport(current);
+        setPrevious(current);
+      }
       game.restore(next);
       setBackup(null);
       setMessage('The backup is in place.');
@@ -79,13 +87,17 @@ export function ImportPanel() {
 
   if (backup) {
     const { level, wealthPaise } = status(backup);
+    const lastUsed = backup.settings.lastTickAt ?? backup.settings.onboardedAt!;
     return (
       <Panel title="Restore this backup?" alert>
         <Row label="Player" value={backup.settings.playerName} />
-        <Row label="Last used" value={day(backup.settings.lastTickAt ?? backup.settings.onboardedAt!)} />
+        <Row label="Last used" value={day(lastUsed)} />
         <Row label="Level" value={String(level)} />
         <Row label="Wealth" value={formatINR(wealthPaise)} />
         <Row label="Transactions" value={String(backup.transactions.length)} />
+        {dateOf(lastUsed) > today && (
+          <Text style={text.body}>This backup is ahead of the phone’s date. The System would stay on its last day until then.</Text>
+        )}
         {hasData && <Text style={text.body}>It replaces everything on this phone. A copy of the current data is kept.</Text>}
         <View style={{ flexDirection: 'row', gap: space.md }}>
           <SystemButton label="Cancel" tone="quiet" onPress={() => setBackup(null)} />
@@ -99,6 +111,9 @@ export function ImportPanel() {
     <Panel title="Restore">
       <Text style={text.body}>Bring back a backup file made by The System.</Text>
       <SystemButton label="Choose a file" tone="quiet" onPress={() => open(pickText)} />
+      {hasData && beforeGap !== null && (
+        <SystemButton label="Go back to before the clock change" tone="quiet" onPress={() => open(() => beforeGap)} />
+      )}
       {hasData && previous !== null && (
         <SystemButton label="Undo the last restore" tone="quiet" onPress={() => open(() => previous)} />
       )}
