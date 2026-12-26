@@ -92,6 +92,7 @@ export const recordTypes = sqliteTable('record_types', {
   name: text().notNull(),
   measure: text().$type<RecordMeasure>().notNull(),
   minStep: integer().notNull(),
+  active: bool().default(true),
 });
 
 export const recordEntries = sqliteTable('record_entries', {

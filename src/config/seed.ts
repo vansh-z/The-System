@@ -22,12 +22,13 @@ export const BUDGET_CATEGORIES: BudgetCategory[] = [
   { id: 'other', name: 'Other', kind: 'unbudgeted', defaultPaise: 0 },
 ];
 
-const lift = (id: string, name: string): RecordType => ({ id, name, measure: 'e1rm', minStep: 2_500 });
+const lift = (id: string, name: string): RecordType => ({ id, name, measure: 'e1rm', minStep: 2_500, active: true });
 const sprint = (metres: number): RecordType => ({
   id: `free_${metres}`,
   name: `${metres} m freestyle`,
   measure: 'time',
   minStep: 100,
+  active: true,
 });
 
 export const RECORD_TYPES: RecordType[] = [
@@ -36,8 +37,8 @@ export const RECORD_TYPES: RecordType[] = [
   lift('deadlift', 'Deadlift'),
   lift('overhead', 'Overhead Press'),
   lift('row', 'Barbell Row'),
-  { id: 'pull_up', name: 'Pull-up', measure: 'reps', minStep: 1 },
-  { id: 'long_swim', name: 'Longest continuous swim', measure: 'distance', minStep: 50 },
+  { id: 'pull_up', name: 'Pull-up', measure: 'reps', minStep: 1, active: true },
+  { id: 'long_swim', name: 'Longest continuous swim', measure: 'distance', minStep: 50, active: true },
   sprint(50),
   sprint(100),
   sprint(400),

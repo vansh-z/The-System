@@ -121,7 +121,8 @@ export type StreakHabit = { id: string; name: string; templateIds: string[]; act
 
 export type RecordMeasure = 'e1rm' | 'reps' | 'distance' | 'time';
 /** Values are integers: grams, reps, metres or centiseconds. */
-export type RecordType = { id: string; name: string; measure: RecordMeasure; minStep: number };
+/** An inactive type is archived: its history counts, but it takes no new entries. */
+export type RecordType = { id: string; name: string; measure: RecordMeasure; minStep: number; active: boolean };
 export type RecordEntry = {
   id: string;
   recordTypeId: string;
@@ -241,6 +242,10 @@ export type Notice =
   | { kind: 'quest_complete'; name: string; xp: number }
   | { kind: 'level_up'; from: number; to: number }
   | { kind: 'stat_up'; stat: Stat; from: number; to: number }
+  /** A new personal record, which gave STR +1. */
+  | { kind: 'record'; name: string; measure: RecordMeasure; value: number }
+  /** A streak milestone, which gave DET +1. */
+  | { kind: 'streak'; name: string; days: number }
   | { kind: 'unlock'; id: string }
   | { kind: 'penalty'; penaltyId: string; amountPaise: number }
   | { kind: 'daily_clear'; date: LocalDate }

@@ -1,5 +1,5 @@
 /** Fixed game rules (plan §5, §6, §10, §11.6). Player-editable values live in the database instead. */
-import type { Settings, XpTiers } from '@/engine/types';
+import type { RecordMeasure, Settings, XpTiers } from '@/engine/types';
 
 /** Day 1. Installing earlier is fine: no quest is listed before this date. */
 export const JOURNEY_START = '2027-01-01';
@@ -15,6 +15,11 @@ export const DAILY_CLEAR_XP = 20;
 export const RECORD_XP = 20;
 export const STREAK_XP = 20;
 export const TODO_XP_PER_DAY = 5;
+
+/** The most an entry can hold: 500 kg, 500 reps, 50 km, 4 hours. Above it is a typing mistake. */
+export const RECORD_LIMITS = { weightG: 500_000, reps: 500, distanceM: 50_000, timeCs: 1_440_000 } as const;
+/** Which record types each training quest offers: lifts at the gym, distance and time at the pool. */
+export const RECORD_QUESTS: Record<string, RecordMeasure[]> = { D09: ['e1rm', 'reps'], D03: ['distance', 'time'] };
 
 /** After 90 days, one milestone every 30 days. */
 export const STREAK_MILESTONES = [3, 7, 10, 21, 30, 45, 60, 90];

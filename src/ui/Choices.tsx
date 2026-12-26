@@ -6,20 +6,22 @@ type Props<T> = {
   /** Read out by screen readers before the options. */
   label: string;
   options: readonly { value: T; label: string }[];
-  value: T | null;
+  /** A list when several can be chosen at once. */
+  value: T | null | readonly T[];
   onChange: (value: T) => void;
 };
 
-/** A row of options where one is chosen. */
+/** A row of options where one is chosen, or several when `value` is a list. */
 export function Choices<T extends string>({ label, options, value, onChange }: Props<T>) {
+  const several = Array.isArray(value);
   return (
-    <View accessibilityLabel={label} accessibilityRole="radiogroup" style={styles.row}>
+    <View accessibilityLabel={label} accessibilityRole={several ? undefined : 'radiogroup'} style={styles.row}>
       {options.map((option) => {
-        const selected = option.value === value;
+        const selected = several ? value.includes(option.value) : option.value === value;
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="radio"
+            accessibilityRole={several ? 'checkbox' : 'radio'}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             style={[styles.option, selected && styles.selected]}>

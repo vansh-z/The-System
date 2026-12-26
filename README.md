@@ -15,8 +15,9 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 | 2. SQLite storage, seed data, onboarding | Done |
 | 3. Quest screens: complete, fail, level up | Done |
 | 4. Wallet, backup, first APK | Done |
-| 5. Personal records and streaks | Next |
-| 6 to 9. Quest editor, history, notifications, release | Planned |
+| 5. Personal records and streaks | Done |
+| 6. Quest editor and urgent quests | Next |
+| 7 to 9. History, notifications, release | Planned |
 
 ## How it works
 

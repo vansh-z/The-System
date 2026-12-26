@@ -3,6 +3,7 @@ import { ACHIEVEMENTS } from '../config/achievements';
 import { DAILY_CLEAR_XP, WEALTH_LADDER } from '../config/rules';
 import { EngineError } from '../engine/store';
 import type { Notice } from '../engine/types';
+import { formatMeasure } from '../lib/measures';
 
 const PROBLEMS: Record<string, string> = {
   name_required: 'Enter a name.',
@@ -20,6 +21,11 @@ const PROBLEMS: Record<string, string> = {
   not_a_backup: 'This is not a backup from The System.',
   newer_backup: 'This backup comes from a newer version. Update the app first.',
   damaged_backup: 'This backup is damaged. Nothing was changed.',
+  bad_record: 'That value can not be right. Check it and try again.',
+  too_late: 'An entry can only be removed on the day it was logged.',
+  bad_step: 'Enter the smallest step that counts as a record.',
+  bad_quests: 'Choose at least one quest.',
+  already_tracked: 'One of these quests already belongs to a streak.',
   insufficient_spending: 'Spending does not have enough money for this transfer.',
 };
 
@@ -44,6 +50,10 @@ export function bannerText(notice: Notice): string | null {
       return `[QUEST COMPLETE] ${notice.name}. +${notice.xp} XP`;
     case 'stat_up':
       return `[NOTIFICATION] ${notice.stat} ${notice.from} → ${notice.to}`;
+    case 'record':
+      return `[NOTIFICATION] New record: ${notice.name} ${formatMeasure(notice.measure, notice.value)}. STR +1`;
+    case 'streak':
+      return `[NOTIFICATION] ${notice.name}: ${notice.days} days. DET +1`;
     case 'unlock':
       return `[NOTIFICATION] ${unlockText(notice.id)}`;
     case 'daily_clear':

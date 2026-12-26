@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -18,6 +18,8 @@ import { status } from '../src/engine/status';
 import type { Now } from '../src/engine/types';
 
 const MON = '2027-01-04';
+const journal = JSON.parse(readFileSync('src/db/migrations/meta/_journal.json', 'utf8'));
+const MIGRATIONS: number = journal.entries.length;
 const ANSWERS = { name: 'Player', savingsPaise: 100_000, spendingPaise: 250_000, salaryDay: 1, startupDay: 1 };
 
 let folder: string;
@@ -155,14 +157,30 @@ describe('copy before a migration (plan §16)', () => {
     const { db, game } = launch();
     game.run((s, at) => onboard(s, at, ANSWERS));
     const target = (applied: number) => join(folder, `copy-${applied}.db`);
-    copyBeforeMigration(db, 1, target);
-    expect(existsSync(target(1))).toBe(false);
+    copyBeforeMigration(db, MIGRATIONS, target);
+    expect(existsSync(target(MIGRATIONS))).toBe(false);
 
-    copyBeforeMigration(db, 2, target);
-    copyBeforeMigration(db, 2, target); // a second attempt keeps the first copy
-    const copy = new Sqlite(target(1), { readonly: true });
+    copyBeforeMigration(db, MIGRATIONS + 1, target);
+    copyBeforeMigration(db, MIGRATIONS + 1, target); // a second attempt keeps the first copy
+    const copy = new Sqlite(target(MIGRATIONS), { readonly: true });
     open.push(copy);
     expect(copy.prepare('select count(*) n from quest_templates').get()).toEqual({ n: game.getState().templates.length });
+  });
+
+  it('keeps every row of version 0.4.0, and leaves its record types in use', () => {
+    // The first migration alone, as version 0.4.0 shipped it.
+    const first = join(folder, 'first');
+    mkdirSync(join(first, 'meta'), { recursive: true });
+    cpSync('src/db/migrations/0000_init.sql', join(first, '0000_init.sql'));
+    writeFileSync(join(first, 'meta/_journal.json'), JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }));
+    const file = new Sqlite(join(folder, 'game.db'));
+    open.push(file);
+    migrate(drizzle(file), { migrationsFolder: first });
+    file.exec(`insert into record_types (id, name, measure, min_step) values ('squat', 'Squat', 'e1rm', 2500)`);
+
+    expect(launch().game.getState().recordTypes).toEqual([
+      { id: 'squat', name: 'Squat', measure: 'e1rm', minStep: 2_500, active: true },
+    ]);
   });
 
   it('has nothing to copy on a fresh install', () => {
@@ -196,6 +214,14 @@ describe('backup (plan §16)', () => {
     expect(auditLog.at(-1)).toMatchObject({ entity: 'backup', action: 'import' });
     expect(status(game.getState())).toEqual(status(old));
     expect(loadState(db)).toEqual(game.getState());
+  });
+
+  it('restores a backup from version 0.4.0, which had no archived record types', () => {
+    const state = play().game.getState();
+    const file = JSON.parse(backupText(state, now));
+    file.schema = 1;
+    file.tables.recordTypes.forEach((type: { active?: boolean }) => delete type.active);
+    expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
   });
 
   it('replaces what is there, and catches up from the time of the backup', () => {

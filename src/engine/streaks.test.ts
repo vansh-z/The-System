@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { addDays } from './dates';
-import { habitStreak, milestonesUpTo, nextMilestone, runs, type Outcome } from './streaks';
+import { habitStreak, milestonesUpTo, daysToNextPoint, nextMilestone, runs, type Outcome } from './streaks';
 import { instance } from './testkit';
 import type { QuestInstance, StreakHabit } from './types';
 
@@ -68,4 +68,19 @@ describe('habit streak', () => {
 
 it('names the next milestone that still pays', () => {
   expect([0, 2, 3, 21, 90, 119, 120].map(nextMilestone)).toEqual([3, 3, 7, 30, 120, 120, 150]);
+});
+
+it('finds the closest point, counting from the current run and not the best one', () => {
+  const instances = [
+    ...['2027-01-04', '2027-01-05'].map((date) => instance('D01', date)),
+    ...['2027-01-04', '2027-01-05', '2027-01-06'].map((date) => instance('D16', date)),
+    instance('D16', '2027-01-07', { status: 'FAILED' }),
+  ];
+  const [wake, sleep] = [
+    { id: 'wake', name: 'Wake', templateIds: ['D01'], active: true },
+    { id: 'sleep', name: 'Sleep', templateIds: ['D16'], active: true },
+  ];
+  expect(daysToNextPoint([wake, sleep], instances)).toBe(1);
+  expect(daysToNextPoint([sleep], instances)).toBe(7);
+  expect(daysToNextPoint([{ ...wake, active: false }], instances)).toBeNull();
 });

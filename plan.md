@@ -176,6 +176,8 @@ Log your **best set or time** for a session from the gym or swim quest window, o
 - Each qualifying PR gives **+1 STR** and **+20 XP**, at most **once per record type per week**, so bursts of tiny increments can't be farmed.
 - You can add, rename or archive record types, and change their minimum steps (for example cable rows, or 200 m times).
 - A wrong entry can be voided the same day, which also removes its STR point.
+- An entry above 500 kg, 500 reps, 50 km or 4 hours is refused as a typing mistake.
+- An archived type keeps its history and takes no new entries. What a type measures never changes.
 
 ### 5.5 DET: consistency streaks
 **Streak milestones:** 3 · 7 · 10 · 21 · 30 · 45 · 60 · 90 days, then every 30 days (120, 150, 180, …).
@@ -191,7 +193,7 @@ Each milestone on each habit gives **+1 DET** and **+20 XP**, and pays **once ev
 | **Expense log** | D14 completed | Daily |
 
 - A streak counts **scheduled days only**. An unscheduled day (for example Sunday for Wake at 06:00) skips without breaking it. EXCUSED and RESCHEDULED days skip. FAILED resets it to 0.
-- You can turn any quest, or set of quests, into a tracked habit in the app.
+- You can turn any daily quest, or set of daily quests, into a tracked habit in the app. Past days count. A quest belongs to one habit only, also when that habit is switched off, so the same days never pay DET twice. The quests of a habit don't change afterwards.
 
 Example: wake at 06:00 for 21 days in a row gives +4 DET (at 3, 7, 10 and 21 days).
 
@@ -691,9 +693,9 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 | `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ6 |
 | `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, xp_tiers JSON NULL, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
 | `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
-| `streak_habits` | id, key, name, template_keys JSON, active | Seed data from §5.5 |
-| `record_types` | id, key, name, discipline (gym/swim), measure (e1rm/reps/distance/time), min_step, unit, sort_order, archived | Seed data from §5.4 |
-| `record_entries` | id, record_type_id, date, weight_g, reps, distance_m, time_cs, note, instance_id, voided, created_at | Append-only. A PR is calculated, not stored. |
+| `streak_habits` | id, name, template_ids JSON, active | Seed data from §5.5 |
+| `record_types` | id, name, measure (e1rm/reps/distance/time), min_step, active | Seed data from §5.4 |
+| `record_entries` | id, record_type_id, date, weight_g, reps, distance_m, time_cs, voided, created_at | Append-only. A PR is calculated, not stored. |
 | `xp_events` | id, at, day, amount, source_type, source_id, **idem_key UNIQUE**, reason | Append-only |
 | `stat_events` | id, at, day, stat (HP/INT/CHA/STR/DET), kind (`attr_xp` · `point`), amount, source_type, source_id, **idem_key UNIQUE**, reason | Points come from PRs, streak milestones, Glow Up and skills |
 | `wallets` | id, key, name, kind (`spending` · `savings`), locked, target_paise, sort_order, archived | Seed data: Spending, Savings |
@@ -749,6 +751,8 @@ New windows open one at a time (morning report, LEVEL UP, PENALTY). Smaller news
 - **Streaks:** each habit with its current streak, best streak and next DET milestone.
 - **Achievements, titles** (equip one) and **skills**. Hidden achievements show as "???".
 - **Rank and Job:** trial progress.
+
+**As built in P5:** the tab has two views, *Records* and *Streaks*. Record types and habits are edited there, not in Settings. The gym quest offers the lifts and the pool quest offers distances and times (`RECORD_QUESTS`). QUEST INFO shows the count of a weekly goal such as Glow Up. Achievements, titles, skills, rank and job arrive in P7.
 
 **LOG** (System history)
 - A filterable timeline of everything: quests, XP, level-ups, stat changes with their reasons, PRs, streak milestones, penalties, transactions, achievements, corrections.
@@ -834,7 +838,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
-5. Android Auto Backup is only a secondary net. Test it, and never rely on it.
+5. Android Auto Backup is **off** (`allowBackup: false`) since P4, so exported files are the only copies outside the phone.
 6. **CSV export** of transactions.
 7. **Never uninstall the app, or install a build signed with a different key, without a fresh export.** Uninstalling deletes all data.
 
@@ -907,7 +911,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P2 Storage + seed** ✅ | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
 | **P3 Quest loop UI** ✅ | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** ✅ | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
-| **P5 Records** | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
+| **P5 Records** ✅ | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
 | **P6 Quest management** | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
 | **P7 Progression and Log** | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
 | **P8 Notifications + release** | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
@@ -926,8 +930,7 @@ The-System/
 │   │   ├── _layout.tsx  onboarding.tsx  settings.tsx
 │   │   ├── (tabs)/ _layout.tsx index.tsx(status) quests.tsx wallet.tsx records.tsx log.tsx
 │   │   ├── quest/[id].tsx      # QUEST INFO
-│   │   ├── template/[id].tsx   # template editor
-│   │   └── record/new.tsx
+│   │   └── template/[id].tsx   # template editor (P6)
 │   ├── engine/                 # PURE: no React/Expo/DB/Date.now
 │   │   ├── progression.ts      # XP curve, levels, ranks
 │   │   ├── quests.ts           # recurrence, generation, locking, statuses, to-dos
@@ -947,8 +950,8 @@ The-System/
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
-│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
-│   └── lib/     clock.ts  money.ts  csv.ts  files.ts  id.ts  notifications.ts (P8)
+│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
+│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts (P8)
 ├── scripts/build-apk.sh
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts

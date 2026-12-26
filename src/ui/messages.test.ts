@@ -16,6 +16,13 @@ describe('banner lines', () => {
     expect(bannerText({ kind: 'level_up', from: 1, to: 2 })).toBeNull();
     expect(bannerText({ kind: 'quest_complete', name: 'Swim', xp: 20 })).toBe('[QUEST COMPLETE] Swim. +20 XP');
   });
+
+  it('says what a STR or DET point was for', () => {
+    expect(bannerText({ kind: 'record', name: 'Deadlift', measure: 'e1rm', value: 102_500 })).toBe(
+      '[NOTIFICATION] New record: Deadlift 102.5 kg. STR +1',
+    );
+    expect(bannerText({ kind: 'streak', name: 'Wake at 06:00', days: 7 })).toBe('[NOTIFICATION] Wake at 06:00: 7 days. DET +1');
+  });
 });
 
 it('explains a refused action, and never shows a raw error', () => {

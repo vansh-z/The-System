@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as act from './actions';
 import { eachDay } from './dates';
+import { paidRecords } from './records';
 import { status } from './status';
 import { OPENING, QUESTS, Game, at, state, template, tx } from './testkit';
 import type { QuestTemplate, State } from './types';
@@ -378,6 +379,85 @@ describe('personal records → STR', () => {
   it('rejects an entry without its measure', () => {
     const bad = { id: 'x', recordTypeId: 'deadlift', weightG: 100_000 };
     expect(() => act.logRecord(state(), at(MON), bad)).toThrow('bad_record');
+  });
+
+  it('rejects a value no person can reach, because a typing mistake would block every later record', () => {
+    const typo = { id: 'x', recordTypeId: 'deadlift', weightG: 1_025_000, reps: 1 };
+    expect(() => act.logRecord(state(), at(MON), typo)).toThrow('bad_record');
+  });
+
+  it('announces a new record by name, once', () => {
+    const game = start([]).run(lift('a', MON, 100));
+    expect(game.last.notices.filter((n) => n.kind === 'record')).toEqual([]);
+    game.run(lift('b', '2027-01-11', 102.5));
+    expect(game.last.notices).toContainEqual({ kind: 'record', name: 'Deadlift', measure: 'e1rm', value: 102_500 });
+    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([]);
+    expect(paidRecords(game.state)).toEqual(new Set(['b']));
+    game.run((s) => act.voidRecord(s, at('2027-01-11', '20:00'), 'b'));
+    expect(paidRecords(game.state)).toEqual(new Set());
+  });
+});
+
+describe('record types', () => {
+  const cable = { id: 'cable', name: ' Cable Row ', measure: 'e1rm', minStep: 5_000, active: true } as const;
+  const save = (s: State, over = {}) => act.saveRecordType(s, at(MON), { ...cable, ...over });
+
+  it('adds one, renames it, and changes its step', () => {
+    const game = start([]).run((s) => save(s));
+    expect(game.state.recordTypes.at(-1)).toEqual({ ...cable, name: 'Cable Row' });
+    game.run((s) => save(s, { name: 'Seated Row', minStep: 2_500 }));
+    expect(game.state.recordTypes.at(-1)).toMatchObject({ name: 'Seated Row', minStep: 2_500 });
+    expect(game.state.recordTypes.filter((type) => type.id === 'cable')).toHaveLength(1);
+  });
+
+  it('keeps the history of an archived type, but takes no new entry', () => {
+    const entry = { id: 'a', recordTypeId: 'cable', weightG: 50_000, reps: 5 };
+    const game = start([]).run((s) => save(s)).run((s) => act.logRecord(s, at(MON), entry)).run((s) => save(s, { active: false }));
+    expect(game.state.recordEntries).toHaveLength(1);
+    expect(() => act.logRecord(game.state, at(MON), { ...entry, id: 'b' })).toThrow('archived');
+  });
+
+  it.each([
+    [{ name: ' ' }, 'name_required'],
+    [{ minStep: 0 }, 'bad_step'],
+    [{ minStep: 1.5 }, 'bad_step'],
+  ])('refuses %o', (over, code) => expect(() => save(state(), over)).toThrow(code));
+
+  it('never changes what a type measures', () => {
+    const game = start([]).run((s) => save(s));
+    expect(() => save(game.state, { measure: 'time' })).toThrow('bad_measure');
+  });
+});
+
+describe('streak habits', () => {
+  const swim = template('D03');
+  const habit = { id: 'swim', name: 'Swim', templateIds: ['D03'], active: true };
+  const save = (s: State, over = {}) => act.saveHabit(s, at(MON), { ...habit, ...over });
+
+  it('tracks any daily quest, and can be renamed and switched off', () => {
+    const game = start([swim]).run((s) => save(s)).run((s) => save(s, { name: 'Pool', active: false }));
+    expect(game.state.habits.at(-1)).toEqual({ ...habit, name: 'Pool', active: false });
+  });
+
+  it('refuses a quest that already has a streak, so one day never pays twice', () => {
+    const game = start([swim, QUESTS.awaken]).run((s) => save(s, { active: false }));
+    expect(() => save(game.state, { id: 'again' })).toThrow('already_tracked');
+    expect(() => save(game.state, { id: 'wake2', templateIds: ['D01'] })).toThrow('already_tracked');
+  });
+
+  it('never changes the quests of a streak', () => {
+    const game = start([swim, template('D04')]).run((s) => save(s));
+    expect(() => save(game.state, { templateIds: ['D04'] })).toThrow('bad_quests');
+  });
+
+  it.each([
+    [{ name: '' }, 'name_required'],
+    [{ templateIds: [] }, 'bad_quests'],
+    [{ templateIds: ['nope'] }, 'bad_quests'],
+    [{ templateIds: ['W01'] }, 'bad_quests'],
+  ])('refuses %o', (over, code) => {
+    const weekly = template('W01', { category: 'weekly' });
+    expect(() => save(state({ templates: [swim, weekly] }), over)).toThrow(code);
   });
 });
 

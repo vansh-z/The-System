@@ -12,8 +12,10 @@ import {
   undoQuest,
   type CompleteInput,
 } from '@/engine/actions';
+import { RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
+import { ruleProgress } from '@/engine/rules';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
 import type { MoneyAction, QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
@@ -26,6 +28,7 @@ import { useAction } from './GameProvider';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
 import { costsMoney } from './QuestRow';
+import { RecordForm } from './RecordForm';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
 import { space, text } from './theme';
@@ -47,6 +50,10 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
   const time = [quest.timeStart, quest.timeEnd].filter(Boolean).join('–');
   const pending = quest.status === 'PENDING';
   const penalty = costsMoney(quest) ? `${formatINR(quest.penaltyPaise)} penalty` : null;
+  const goals = quest.rule ? ruleProgress(quest.rule, quest, state) : [];
+  const nameOf = (id: string) => state.templates.find((template) => template.id === id)?.name ?? id;
+  const measures = RECORD_QUESTS[quest.templateId];
+  const [logging, setLogging] = useState(false);
   const overdue = quest.dueDate !== null && quest.dueDate < dateOf(at);
 
   return (
@@ -73,6 +80,15 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       {quest.dueDate && <Row label="Due" value={`${formatDate(quest.dueDate)}${pending && overdue ? ' · overdue' : ''}`} />}
       <Row label="Status" value={[quest.status, pending && quest.lockAt && lockText(quest.lockAt)].filter(Boolean).join(' · ')} />
       {quest.note && <Row label="Note" value={quest.note} />}
+      {goals.map(({ templateIds, done, goal }) => (
+        <Row
+          key={templateIds.join()}
+          label={templateIds.length === 1 ? nameOf(templateIds[0]) : 'Quests so far'}
+          value={`${done} / ${goal}`}
+        />
+      ))}
+      {measures && logging && <RecordForm state={state} measures={measures} />}
+      {measures && !logging && <SystemButton label="Log a record" tone="quiet" onPress={() => setLogging(true)} />}
 
       {pending ? <Answer quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} /> : <Undo quest={quest} at={at} />}
       <SystemButton label="Close" tone="quiet" onPress={close} />

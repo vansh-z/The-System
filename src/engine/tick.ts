@@ -15,7 +15,7 @@ import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
 import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, occurrence, questXp, type DayResult } from './quests';
-import { personalRecords } from './records';
+import { personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
 import { EngineError, Tx, type Reward } from './store';
@@ -101,6 +101,12 @@ function lockExpired(tx: Tx, at: Stamp): void {
   }
 }
 
+/** 'wake:21' → the habit and its days. An id made in the app can hold a colon itself. */
+const splitMilestone = (key: string) => {
+  const colon = key.lastIndexOf(':');
+  return { habitId: key.slice(0, colon), days: Number(key.slice(colon + 1)) };
+};
+
 /** Rewards that follow from history as a whole, so an undo or a voided record takes them back. */
 function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
   const { state } = tx;
@@ -119,7 +125,8 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     rewards(milestones, String, () => ({ xp: STREAK_XP, point: 'DET' })),
     at,
     'Streak milestone',
-    (_, paidAt) => tx.undoing && dateOf(paidAt) >= addDays(today, -1),
+    (key, paidAt) =>
+      tx.undoing && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
   );
 
   const records = personalRecords(state.recordTypes, state.recordEntries).filter((entry) => entry.date === today);
@@ -234,6 +241,20 @@ function advance(tx: Tx, now: Now): Stamp {
   return at;
 }
 
+/** What a STR or DET point was for. */
+function pointNotice(tx: Tx, source: string): Notice[] {
+  if (source.startsWith('record:')) {
+    const entry = tx.get('recordEntries', source.slice('record:'.length))!;
+    const type = tx.get('recordTypes', entry.recordTypeId)!;
+    return [{ kind: 'record', name: type.name, measure: type.measure, value: recordValue(type, entry)! }];
+  }
+  if (source.startsWith('streak:')) {
+    const { habitId, days } = splitMilestone(source.slice('streak:'.length));
+    return [{ kind: 'streak', name: tx.get('habits', habitId)!.name, days }];
+  }
+  return [];
+}
+
 function notices(before: State, tx: Tx): Notice[] {
   const was = status(before);
   const is = status(tx.state);
@@ -252,6 +273,8 @@ function notices(before: State, tx: Tx): Notice[] {
   }
   if (is.level > was.level) list.push({ kind: 'level_up', from: was.level, to: is.level });
   for (const stat of Object.keys(is.stats) as Stat[]) {
+    // STR and DET are announced below, with the record or streak behind them.
+    if (stat === 'STR' || stat === 'DET') continue;
     if (is.stats[stat] > was.stats[stat]) list.push({ kind: 'stat_up', stat, from: was.stats[stat], to: is.stats[stat] });
   }
   // Compared by status, because failing again after an undo reopens the same penalty.
@@ -265,6 +288,7 @@ function notices(before: State, tx: Tx): Notice[] {
     if (effect.table === 'xpEvents' && effect.row.source.startsWith('clear:') && effect.row.amount > 0) {
       list.push({ kind: 'daily_clear', date: effect.row.source.slice('clear:'.length) });
     }
+    if (effect.table === 'statEvents' && effect.row.amount > 0) list.push(...pointNotice(tx, effect.row.source));
     if (effect.table === 'instances' && effect.row.templateId === 'X02') {
       list.push({ kind: 'penalty_zone', date: effect.row.scheduledDate });
     }

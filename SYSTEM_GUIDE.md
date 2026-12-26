@@ -10,20 +10,21 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 4 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
+**Phases 0 to 5 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
 
 **Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
 | Working today | Not built yet |
 |---|---|
-| Onboarding, live Status window, alerts and the morning report | Record logging and the streaks page (P5) |
-| Quest lists: Today, Week, Month, Main and Side | Quest editor, urgent quests, pause and corrections (P6) |
-| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Achievements page and history (P7) |
-| To-dos for today and tomorrow | Phone notifications (P8) |
+| Onboarding, live Status window, alerts and the morning report | Quest editor, urgent quests, pause and corrections (P6) |
+| Quest lists: Today, Week, Month, Main and Side | Achievements page and history (P7) |
+| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Phone notifications (P8) |
+| To-dos for today and tomorrow | |
+| Personal records and streaks | |
 | Expense tracker, budgets, savings goals, reconcile and CSV | |
 | Backup and restore | |
 
-The Records and Log tabs are placeholders. Until P5, records can't be logged, so STR stays at 1.
+The Log tab is a placeholder.
 
 **Use the APK for real data, not Expo Go.** They keep separate data. To move from one to the other, export a backup in the first and restore it on the first screen of the second.
 
@@ -34,8 +35,8 @@ The Records and Log tabs are placeholders. Until P5, records can't be logged, so
 | P2 | Database, seed quests, onboarding | Done |
 | P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | Done |
 | P4 | Wallet, backup, first APK. Daily use with real data starts here. | Done |
-| **P5** | **Personal records, streaks, Glow Up** | **Next** |
-| P6 | Quest editor, main chains, urgent quests, pause | |
+| P5 | Personal records, streaks, Glow Up | Done |
+| **P6** | **Quest editor, main chains, urgent quests, pause** | **Next** |
 | P7 | Achievements, titles, skills, ranks, job, history charts | |
 | P8 | Notifications, app lock, release | |
 | P9 | Two weeks of real use, then tuning | |
@@ -110,6 +111,11 @@ Gym attendance raises HP, not STR. STR moves only when you beat your own best:
 - The **first entry** for each record is your baseline and gives no point.
 - Each PR gives **+1 STR and +20 XP**, at most once per record per week.
 - Estimated one-rep max = `weight × (1 + reps ÷ 30)`. Example: 100 kg × 5 reps = 116.67 kg. Sets above 10 reps don't count for a weight PR.
+- The step is measured from your best, including small gains. If you lift 100 kg, then 102 kg, the next PR needs 104.5 kg.
+
+**Log it** from the Strength Training or Swim quest, or from the **Records** tab. Enter only your best set or time.
+
+Tap a record in the list to see the value that gives the next STR point, remove today's wrong entry, or edit it. You can rename a record, change its step, archive it, or add your own.
 
 ### DET
 Milestones: **3, 7, 10, 21, 30, 45, 60, 90** days, then every 30 days. Each gives **+1 DET and +20 XP**.
@@ -124,6 +130,7 @@ Milestones: **3, 7, 10, 21, 30, 45, 60, 90** days, then every 30 days. Each give
 | Expense log | Expense Log completed | Daily |
 
 - Unscheduled, excused and rescheduled days are skipped and don't break a streak. A failed day resets it to 0.
+- The **Streaks** view in the Records tab shows each streak, your best and the next milestone. **New streak** tracks any other daily quest, and past days count.
 - Each milestone pays **once ever per habit**. If you break a 10-day streak, days 3, 7 and 10 don't pay again. Your next point comes at 21.
 - Example: waking on time for 21 scheduled days gives **+4 DET** (at 3, 7, 10 and 21).
 
