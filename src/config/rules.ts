@@ -1,0 +1,49 @@
+/** Fixed game rules (plan §5, §6, §10, §11.6). Player-editable values live in the database instead. */
+import type { Settings, XpTiers } from '@/engine/types';
+
+export const ATTRIBUTE_XP_PER_POINT = 500;
+
+export const XP = { micro: 5, easy: 10, normal: 20, hard: 40, major: 100 } as const;
+export const DSA_TIERS: XpTiers = { easy: 5, medium: 10, hard: 30 };
+/** A DSA session with no new problem. */
+export const REVISION_XP = 5;
+
+export const DAILY_CLEAR_XP = 20;
+export const RECORD_XP = 20;
+export const STREAK_XP = 20;
+export const TODO_XP_PER_DAY = 5;
+
+/** After 90 days, one milestone every 30 days. */
+export const STREAK_MILESTONES = [3, 7, 10, 21, 30, 45, 60, 90];
+export const STREAK_MILESTONE_STEP = 30;
+
+export const SYSTEM_STREAK_PCT = 80;
+export const JOB_CHANGE = { level: 40, clears: 14, xp: 200, job: 'Ascendant' } as const;
+export const PENALTY_ZONE = { failedPenaltyQuests: 2, adherencePct: 50, xp: 40 } as const;
+export const RESCHEDULE_MAX_DAYS = 7;
+export const CORRECTION_MAX_DAYS = 7;
+
+/** ₹1,00,00,000. */
+export const MAX_TRANSACTION_PAISE = 1_000_000_000;
+
+export const WEALTH_LADDER = [
+  { paise: 2_500_000, xp: 100, title: 'First Reserve' },
+  { paise: 4_000_000, xp: 150, title: 'Wealth Builder' },
+  { paise: 5_000_000, xp: 200, title: 'Financial Discipline' },
+  { paise: 7_500_000, xp: 250, title: 'Steady Hand' },
+  { paise: 10_000_000, xp: 300, title: 'Lakh Club' },
+  { paise: 15_000_000, xp: 400, title: 'Treasury Keeper' },
+  { paise: 20_000_000, xp: 500, title: 'Vault Warden' },
+  { paise: 25_000_000, xp: 600, title: 'Iron Vault' },
+  { paise: 30_000_000, xp: 1_000, title: 'Sovereign Treasury' },
+];
+
+export const DEFAULT_SETTINGS: Settings = {
+  restDays: [7],
+  penaltyPerQuestPaise: 10_000,
+  penaltyPerDayPaise: 10_000,
+  penaltyPerMonthPaise: 50_000,
+  penaltyMonthBudgetPct: 10,
+  onboardedAt: null,
+  lastTickAt: null,
+};

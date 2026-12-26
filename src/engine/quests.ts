@@ -1,0 +1,156 @@
+/** Quest schedules, daily results and completion rewards (plan §6.5, §7). */
+import { REVISION_XP, SYSTEM_STREAK_PCT } from '../config/rules';
+import { addDays, dateOf, daysBetween, monthEnd, monthOf, monthStart, noonAfter, weekStart, weekday } from './dates';
+import { runs, type Outcome, type Run } from './streaks';
+import type { LocalDate, QuestInstance, QuestTemplate, Settings, Stamp, XpTiers } from './types';
+
+const ALWAYS = { periodStart: '0000-01-01', periodEnd: '9999-12-31' };
+
+export type Occurrence = Pick<QuestInstance, 'periodKey' | 'periodStart' | 'periodEnd' | 'scheduledDate' | 'lockAt'>;
+
+const singleDay = (date: LocalDate, periodKey: string = date, lockAt: Stamp = noonAfter(date)): Occurrence => ({
+  periodKey,
+  periodStart: date,
+  periodEnd: date,
+  scheduledDate: date,
+  lockAt,
+});
+
+function monthlyDate(day: number | 'last' | 'lastSunday', date: LocalDate): LocalDate {
+  const end = monthEnd(date);
+  if (day === 'last') return end;
+  if (day === 'lastSunday') return addDays(end, -(weekday(end) % 7));
+  const wanted = addDays(monthStart(date), day - 1);
+  return wanted < end ? wanted : end;
+}
+
+function scheduled(template: QuestTemplate, date: LocalDate): Occurrence | null {
+  const rule = template.recurrence;
+  switch (rule.kind) {
+    case 'once':
+      if (template.deadlineAt) return singleDay(dateOf(template.deadlineAt), 'once', template.deadlineAt);
+      if (rule.date) return rule.date === date ? singleDay(date, 'once') : null;
+      return { ...ALWAYS, periodKey: 'once', scheduledDate: date, lockAt: null };
+    case 'weekly':
+      return rule.days.includes(weekday(date)) ? singleDay(date) : null;
+    case 'everyNWeeks': {
+      const weeks = daysBetween(weekStart(rule.anchor), weekStart(date)) / 7;
+      return weeks >= 0 && weeks % rule.n === 0 && weekday(date) === rule.day ? singleDay(date) : null;
+    }
+    case 'monthly':
+    case 'period': {
+      if (rule.kind === 'period' && rule.period === 'week') {
+        const start = weekStart(date);
+        const end = addDays(start, 6);
+        return { periodKey: `week-${start}`, periodStart: start, periodEnd: end, scheduledDate: end, lockAt: noonAfter(end) };
+      }
+      const end = monthEnd(date);
+      return {
+        periodKey: `month-${monthOf(date)}`,
+        periodStart: monthStart(date),
+        periodEnd: end,
+        scheduledDate: rule.kind === 'monthly' ? monthlyDate(rule.day, date) : end,
+        lockAt: noonAfter(end),
+      };
+    }
+  }
+}
+
+/** The quest this template puts on the list on `date`, or null. */
+export function occurrence(template: QuestTemplate, date: LocalDate): Occurrence | null {
+  const { startDate, endDate, status, recurrence } = template;
+  if (status !== 'active' || (startDate && date < startDate) || (endDate && date > endDate)) return null;
+  const found = scheduled(template, date);
+  if (!found || !startDate) return found;
+  // A week or month that was already running when the quest started would be unfair to judge.
+  const firstDay = recurrence.kind === 'period' ? found.periodStart : found.scheduledDate;
+  return firstDay < startDate ? null : found;
+}
+
+export const isRestDay = (settings: Settings, date: LocalDate) => settings.restDays.includes(weekday(date));
+
+/** True for quests tied to one day, as opposed to a week, a month or no date. */
+export const isSingleDay = (quest: Occurrence) => quest.periodStart === quest.periodEnd;
+
+export function createInstance(template: QuestTemplate, when: Occurrence, settings: Settings): QuestInstance {
+  const { recurrence, startDate, endDate, deadlineAt, activates, retires, status, id, ...snapshot } = template;
+  return {
+    ...snapshot,
+    ...when,
+    id: `${id}:${when.periodKey}`,
+    templateId: id,
+    onRestDay: isSingleDay(when) && isRestDay(settings, when.scheduledDate),
+    status: 'PENDING',
+    statusReason: null,
+    note: null,
+    tierCounts: null,
+    resolvedAt: null,
+    rescheduledFromId: null,
+    transactionId: null,
+  };
+}
+
+/** XP for problems solved, or null when nothing valid was entered. */
+export function tierXp(tiers: XpTiers, counts: XpTiers): number | null {
+  const keys = ['easy', 'medium', 'hard'] as const;
+  if (keys.some((key) => !Number.isSafeInteger(counts[key]) || counts[key] < 0)) return null;
+  return keys.reduce((sum, key) => sum + tiers[key] * counts[key], 0) || null;
+}
+
+export const questXp = (quest: QuestInstance): number =>
+  quest.xpTiers ? ((quest.tierCounts && tierXp(quest.xpTiers, quest.tierCounts)) ?? REVISION_XP) : quest.xp;
+
+/** One day of mandatory quests. */
+export type DayResult = {
+  date: LocalDate;
+  rest: boolean;
+  done: number;
+  missed: number;
+  open: number;
+  failedPenaltyQuests: number;
+};
+
+export function dayResults(instances: QuestInstance[]): DayResult[] {
+  const days = new Map<LocalDate, DayResult>();
+  for (const quest of instances) {
+    if (!quest.mandatory || !isSingleDay(quest)) continue;
+    const date = quest.scheduledDate;
+    const day = days.get(date) ?? { date, rest: quest.onRestDay, done: 0, missed: 0, open: 0, failedPenaltyQuests: 0 };
+    days.set(date, day);
+    if (quest.status === 'FAILED' && quest.penaltyPaise > 0) day.failedPenaltyQuests++;
+    if (quest.category !== 'daily') continue;
+    if (quest.status === 'COMPLETED') day.done++;
+    if (quest.status === 'FAILED') day.missed++;
+    if (quest.status === 'PENDING') day.open++;
+  }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export const isClear = (day: DayResult) => day.done > 0 && day.missed === 0 && day.open === 0;
+
+/** Rest days are skipped in every "days in a row" count: they neither add to a run nor break it. */
+function clearOutcome(day: DayResult): Outcome {
+  if (day.rest) return 'skip';
+  if (day.missed > 0) return 'missed';
+  if (day.open > 0) return 'open';
+  return day.done > 0 ? 'done' : 'skip';
+}
+
+function systemOutcome(day: DayResult): Outcome {
+  if (day.rest) return 'skip';
+  if (day.open > 0) return 'open';
+  if (day.done + day.missed === 0) return 'skip';
+  return day.done * 100 >= SYSTEM_STREAK_PCT * (day.done + day.missed) ? 'done' : 'missed';
+}
+
+export const clearRun = (days: DayResult[]): Run => runs(days.map(clearOutcome));
+/** Days in a row with at least 80% of mandatory quests done. */
+export const systemStreak = (days: DayResult[]): Run => runs(days.map(systemOutcome));
+
+/** Percent of mandatory daily quests done, ignoring rest days and excused quests. Null when nothing counted. */
+export function adherence(days: DayResult[], from: LocalDate, to: LocalDate): number | null {
+  const counted = days.filter((day) => !day.rest && day.date >= from && day.date <= to);
+  const done = counted.reduce((sum, day) => sum + day.done, 0);
+  const missed = counted.reduce((sum, day) => sum + day.missed, 0);
+  return done + missed === 0 ? null : (done * 100) / (done + missed);
+}

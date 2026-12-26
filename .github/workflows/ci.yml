@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # On a pull request, GitHub checks out the branch already merged into main, so this tests the merge result.
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Tests, run: npm test }
+          - { name: Types, run: npm run typecheck }
+          - { name: Lint, run: npm run lint -- --max-warnings 0 }
+          - { name: Android bundle, run: npx expo export --platform android --output-dir dist }
+          - { name: Security audit, run: npm audit --omit=dev --audit-level=high }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.run }}
+        env:
+          EXPO_NO_TELEMETRY: 1
+
+  # The one check that main requires. It fails unless every check above passed.
+  ready:
+    name: Ready to merge
+    if: always()
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.check.result != 'success'
+        run: exit 1

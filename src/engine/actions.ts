@@ -1,0 +1,381 @@
+/** Everything the player can do. Each action returns effects and notices; it never touches the database. */
+import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { addDays, dateOf, daysBetween, noonAfter } from './dates';
+import { walletBalance } from './ledger';
+import { reverse, voidPenalty } from './penalties';
+import { isRestDay, isSingleDay, tierXp } from './quests';
+import { recordValue } from './records';
+import { EngineError, type Tx } from './store';
+import { act, complete, fail, reopen, undoUntil } from './tick';
+import type {
+  DayOverride,
+  LocalDate,
+  MoneyAction,
+  Now,
+  Penalty,
+  QuestInstance,
+  QuestStat,
+  QuestTemplate,
+  Result,
+  Stamp,
+  State,
+  Transaction,
+  WaiveReason,
+  XpTiers,
+} from './types';
+
+const need = (ok: boolean, code: string): void => {
+  if (!ok) throw new EngineError(code);
+};
+
+function questById(tx: Tx, id: string): QuestInstance {
+  const quest = tx.get('instances', id);
+  if (!quest) throw new EngineError('not_found');
+  return quest;
+}
+
+const text = (value: string | undefined | null) => value?.trim() || null;
+
+// ── Quests ──────────────────────────────────────────────────────────────────
+
+export type CompleteInput = {
+  note?: string;
+  /** DSA: problems solved per difficulty. */
+  tiers?: XpTiers;
+  /** DSA: a session with no new problem. */
+  revisionOnly?: boolean;
+  /** Changes to the prefilled money form. */
+  money?: Partial<Omit<TransactionInput, 'id' | 'type'>>;
+};
+
+/** Checks the note and problem counts, and stores them on the quest. */
+function fillIn(tx: Tx, quest: QuestInstance, input: CompleteInput): QuestInstance {
+  const note = text(input.note);
+  need(!quest.requiresNote || note !== null, 'note_required');
+  const solved = quest.xpTiers && input.tiers ? tierXp(quest.xpTiers, input.tiers) : null;
+  need(!quest.xpTiers || solved !== null || input.revisionOnly === true, 'problems_required');
+  tx.update('instances', quest.id, { note, tierCounts: solved === null ? null : input.tiers });
+  return questById(tx, quest.id);
+}
+
+function payFor(tx: Tx, quest: QuestInstance, action: MoneyAction, input: CompleteInput, at: Stamp): void {
+  const attempt = tx.state.transactions.filter((t) => t.instanceId === quest.id && t.type !== 'reversal').length;
+  const id = `quest:${quest.id}:${attempt}`;
+  addMoney(tx, at, { ...action, note: quest.name, ...input.money, id }, { instanceId: quest.id });
+  tx.update('instances', quest.id, { transactionId: id });
+}
+
+/** Switches the templates a milestone controls: Duolingo stops today, German Practice starts tomorrow. */
+function switchTemplates(tx: Tx, quest: QuestInstance, today: LocalDate, on: boolean): void {
+  const template = tx.get('templates', quest.templateId);
+  for (const id of template?.activates ?? []) {
+    tx.update('templates', id, on ? { status: 'active', startDate: addDays(today, 1) } : { status: 'paused' });
+    if (on) continue;
+    // Undone the next morning: today's quest already exists and must not turn into a penalty.
+    for (const open of tx.state.instances.filter((q) => q.templateId === id && q.status === 'PENDING')) {
+      tx.update('instances', open.id, { status: 'EXCUSED', statusReason: 'not_needed' });
+    }
+  }
+  for (const id of template?.retires ?? []) tx.update('templates', id, { endDate: on ? today : null });
+}
+
+export function completeQuest(state: State, now: Now, id: string, input: CompleteInput = {}): Result {
+  return act(state, now, (tx, at) => {
+    const quest = questById(tx, id);
+    if (quest.status === 'COMPLETED') return; // a double tap
+    need(quest.status === 'PENDING', 'not_pending');
+    need(quest.periodStart <= dateOf(at) || !quest.rescheduledFromId, 'not_yet');
+    // "No spend" is the one rule quest the player may also complete by hand.
+    need(!quest.rule || quest.rule.kind === 'expense_logged', 'auto_rule');
+    const filled = fillIn(tx, quest, input);
+    if (filled.moneyAction) payFor(tx, filled, filled.moneyAction, input, at);
+    complete(tx, filled, at, null);
+    switchTemplates(tx, filled, dateOf(at), true);
+  });
+}
+
+export function failQuest(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx, at) => {
+    const quest = questById(tx, id);
+    if (quest.status === 'FAILED') return; // a double tap
+    need(quest.status === 'PENDING', 'not_pending');
+    fail(tx, quest, at, 'player');
+  });
+}
+
+export function undoQuest(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx, at) => {
+    const quest = questById(tx, id);
+    need(quest.status === 'COMPLETED' || quest.status === 'FAILED', 'not_resolved');
+    need(quest.statusReason !== 'auto', 'auto_rule');
+    need(at < undoUntil(quest), 'locked');
+    if (quest.transactionId) {
+      reverse(tx, quest.transactionId, at);
+      tx.update('instances', id, { transactionId: null });
+    }
+    if (quest.status === 'COMPLETED') switchTemplates(tx, quest, dateOf(at), false);
+    voidPenalty(tx, id, at);
+    reopen(tx, quest, at);
+    tx.audit(at, 'quest', id, 'undo', null);
+  });
+}
+
+export function excuseQuest(state: State, now: Now, id: string, reason: string): Result {
+  return act(state, now, (tx, at) => {
+    need(questById(tx, id).status === 'PENDING', 'not_pending');
+    need(text(reason) !== null, 'reason_required');
+    tx.update('instances', id, { status: 'EXCUSED', statusReason: text(reason), resolvedAt: at });
+  });
+}
+
+export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDate): Result {
+  return act(state, now, (tx, at) => {
+    const quest = questById(tx, id);
+    need(quest.status === 'PENDING', 'not_pending');
+    const movable = isSingleDay(quest) && !quest.rescheduledFromId && !['urgent', 'system'].includes(quest.category);
+    need(movable, 'cannot_reschedule');
+    const days = daysBetween(quest.scheduledDate, to);
+    need(days >= 1 && days <= RESCHEDULE_MAX_DAYS && to >= dateOf(at), 'bad_date');
+    tx.update('instances', id, { status: 'RESCHEDULED', statusReason: to, resolvedAt: at });
+    tx.insert('instances', {
+      ...quest,
+      id: `${quest.templateId}:${to}-moved`,
+      periodKey: `${to}-moved`,
+      periodStart: to,
+      periodEnd: to,
+      scheduledDate: to,
+      lockAt: noonAfter(to),
+      onRestDay: isRestDay(tx.state.settings, to),
+      rescheduledFromId: id,
+    });
+  });
+}
+
+export type Correction = CompleteInput & { to: 'COMPLETED' | 'EXCUSED'; reason: string };
+
+/** Fixes a quest that failed at its lock, for example because the player forgot to tap. */
+export function correctQuest(state: State, now: Now, id: string, input: Correction): Result {
+  return act(state, now, (tx, at) => {
+    const quest = questById(tx, id);
+    need(quest.status === 'FAILED', 'not_failed');
+    need(quest.lockAt !== null && at >= quest.lockAt, 'not_locked');
+    need(daysBetween(dateOf(quest.lockAt!), dateOf(at)) <= CORRECTION_MAX_DAYS, 'too_late');
+    const reason = text(input.reason);
+    need(reason !== null, 'reason_required');
+    voidPenalty(tx, id, at);
+    if (input.to === 'EXCUSED') {
+      tx.update('instances', id, { status: 'EXCUSED', statusReason: reason, resolvedAt: at });
+    } else {
+      const filled = fillIn(tx, quest, input);
+      if (filled.moneyAction) payFor(tx, filled, filled.moneyAction, input, at);
+      complete(tx, filled, at, reason);
+    }
+    tx.audit(at, 'quest', id, 'correct', reason);
+  });
+}
+
+// ── Templates and to-dos ────────────────────────────────────────────────────
+
+export function saveTemplate(state: State, now: Now, template: QuestTemplate): Result {
+  return act(state, now, (tx, at) => {
+    need(template.stat === null || ['HP', 'INT', 'CHA'].includes(template.stat), 'bad_stat');
+    need(text(template.name) !== null, 'name_required');
+    need(Number.isSafeInteger(template.xp) && template.xp >= 0, 'bad_xp');
+    need(Number.isSafeInteger(template.penaltyPaise) && template.penaltyPaise >= 0, 'bad_amount');
+    if (!tx.insert('templates', template)) {
+      tx.update('templates', template.id, template);
+      tx.audit(at, 'template', template.id, 'edit', null);
+    }
+  });
+}
+
+export type TodoInput = { id: string; title: string; date: LocalDate; stat: QuestStat | null };
+
+export function addTodo(state: State, now: Now, todo: TodoInput): Result {
+  need(todo.date >= now.date, 'bad_date');
+  return saveTemplate(state, now, {
+    id: todo.id,
+    name: todo.title.trim(),
+    category: 'todo',
+    recurrence: { kind: 'once', date: todo.date },
+    xp: XP.easy,
+    stat: todo.stat,
+    mandatory: false,
+    penaltyPaise: 0,
+    requiresNote: false,
+    xpTiers: null,
+    rule: null,
+    moneyAction: null,
+    bonusPoint: null,
+    skill: null,
+    achievement: null,
+    sortOrder: 0,
+    startDate: null,
+    endDate: null,
+    deadlineAt: null,
+    activates: [],
+    retires: [],
+    status: 'active',
+  });
+}
+
+export function addOverride(state: State, now: Now, override: DayOverride): Result {
+  return act(state, now, (tx, at) => {
+    need(override.startDate <= override.endDate, 'bad_date');
+    if (tx.insert('overrides', override)) tx.audit(at, 'override', override.id, 'add', override.kind);
+  });
+}
+
+export function recordExport(state: State, now: Now): Result {
+  return act(state, now, (tx, at) => tx.audit(at, 'backup', dateOf(at), 'export', null));
+}
+
+// ── Money ───────────────────────────────────────────────────────────────────
+
+/** `id` comes from the caller and is created with the form, so submitting twice records once. */
+export type TransactionInput = {
+  id: string;
+  type: 'income' | 'expense' | 'transfer' | 'adjustment';
+  amountPaise: number;
+  fromWalletId: string | null;
+  toWalletId: string | null;
+  categoryKey?: string | null;
+  note?: string | null;
+  occurredOn?: LocalDate;
+  futureConfirmed?: boolean;
+};
+
+type Links = Partial<Pick<Transaction, 'instanceId' | 'penaltyId'>>;
+
+function addMoney(tx: Tx, at: Stamp, input: TransactionInput, links: Links = {}): void {
+  const { type, amountPaise, fromWalletId: from, toWalletId: to } = input;
+  need(Number.isSafeInteger(amountPaise) && amountPaise > 0 && amountPaise <= MAX_TRANSACTION_PAISE, 'bad_amount');
+
+  const known = (id: string | null) => id === null || tx.get('wallets', id) !== undefined;
+  const shape = {
+    income: from === null && to !== null,
+    expense: from !== null && to === null,
+    transfer: from !== null && to !== null && from !== to,
+    adjustment: (from === null) !== (to === null),
+  };
+  need(known(from) && known(to) && shape[type], 'bad_wallet');
+
+  const categoryKey = input.categoryKey ?? null;
+  need(categoryKey === null ? type !== 'expense' : tx.get('budgetCategories', categoryKey) !== undefined, 'bad_category');
+
+  const occurredOn = input.occurredOn ?? dateOf(at);
+  need(daysBetween(occurredOn, dateOf(at)) >= 0 || input.futureConfirmed === true, 'future_date');
+
+  const isSavings = (id: string | null) => id !== null && tx.get('wallets', id)?.kind === 'savings';
+  const note = text(input.note);
+  need(!isSavings(from) || isSavings(to) || note !== null, 'reason_required');
+
+  tx.insert('transactions', {
+    id: input.id,
+    occurredOn,
+    createdAt: at,
+    type,
+    amountPaise,
+    fromWalletId: from,
+    toWalletId: to,
+    categoryKey,
+    note,
+    reversesId: null,
+    instanceId: null,
+    penaltyId: null,
+    ...links,
+  });
+}
+
+export function addTransaction(state: State, now: Now, input: TransactionInput): Result {
+  return act(state, now, (tx, at) => addMoney(tx, at, input));
+}
+
+export function reverseTransaction(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx, at) => {
+    const original = tx.get('transactions', id);
+    need(original !== undefined && original.type !== 'reversal', 'not_found');
+    need(!original!.instanceId && !original!.penaltyId, 'linked_transaction');
+    reverse(tx, id, at);
+  });
+}
+
+function pendingPenalty(tx: Tx, id: string): Penalty {
+  const penalty = tx.get('penalties', id);
+  if (!penalty) throw new EngineError('not_found');
+  need(penalty.status === 'pending', 'not_pending');
+  return penalty;
+}
+
+export function confirmPenalty(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx, at) => {
+    const penalty = pendingPenalty(tx, id);
+    const spending = tx.state.wallets.find((w) => w.kind === 'spending')!.id;
+    const savings = tx.state.wallets.find((w) => w.kind === 'savings')!.id;
+    need(walletBalance(tx.state, spending) >= penalty.amountPaise, 'insufficient_spending');
+    const attempt = tx.state.transactions.filter((t) => t.penaltyId === id && t.type !== 'reversal').length;
+    const transactionId = `${id}:${attempt}`;
+    addMoney(
+      tx,
+      at,
+      { id: transactionId, type: 'transfer', amountPaise: penalty.amountPaise, fromWalletId: spending, toWalletId: savings },
+      { penaltyId: id },
+    );
+    tx.update('penalties', id, { status: 'confirmed', transactionId });
+  });
+}
+
+export function waivePenalty(state: State, now: Now, id: string, reason: WaiveReason): Result {
+  return act(state, now, (tx, at) => {
+    pendingPenalty(tx, id);
+    tx.update('penalties', id, { status: 'waived', waiveReason: reason });
+    tx.audit(at, 'penalty', id, 'waive', reason);
+  });
+}
+
+// ── Records ─────────────────────────────────────────────────────────────────
+
+export type RecordInput = {
+  id: string;
+  recordTypeId: string;
+  weightG?: number;
+  reps?: number;
+  distanceM?: number;
+  timeCs?: number;
+};
+
+export function logRecord(state: State, now: Now, input: RecordInput): Result {
+  return act(state, now, (tx, at) => {
+    const type = tx.get('recordTypes', input.recordTypeId);
+    if (!type) throw new EngineError('not_found');
+    const entry = {
+      id: input.id,
+      recordTypeId: input.recordTypeId,
+      date: dateOf(at),
+      createdAt: at,
+      weightG: input.weightG ?? null,
+      reps: input.reps ?? null,
+      distanceM: input.distanceM ?? null,
+      timeCs: input.timeCs ?? null,
+      voided: false,
+    };
+    const numbers = [entry.weightG, entry.reps, entry.distanceM, entry.timeCs].filter((n) => n !== null);
+    need(numbers.every((n) => Number.isSafeInteger(n) && n > 0), 'bad_record');
+    // A set above 10 reps is logged, but has no estimated max.
+    const isLongSet = type.measure === 'e1rm' && entry.weightG !== null && entry.reps !== null;
+    need(isLongSet || recordValue(type, entry) !== null, 'bad_record');
+    tx.insert('recordEntries', entry);
+  });
+}
+
+export function voidRecord(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx, at) => {
+    const entry = tx.get('recordEntries', id);
+    if (!entry) throw new EngineError('not_found');
+    need(entry.date === dateOf(at), 'too_late');
+    if (entry.voided) return;
+    tx.undoing = true;
+    tx.update('recordEntries', id, { voided: true });
+    tx.audit(at, 'record', id, 'void', null);
+  });
+}

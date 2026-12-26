@@ -1,0 +1,43 @@
+/** Streaks and DET milestones (plan §5.5). */
+import { STREAK_MILESTONES, STREAK_MILESTONE_STEP } from '../config/rules';
+import type { QuestInstance, QuestStatus, StreakHabit } from './types';
+
+/** 'open' means not decided yet: nothing after it counts until it is. */
+export type Outcome = 'done' | 'missed' | 'skip' | 'open';
+export type Run = { current: number; best: number };
+
+export function runs(outcomes: Outcome[]): Run {
+  let current = 0;
+  let best = 0;
+  for (const outcome of outcomes) {
+    if (outcome === 'open') break;
+    if (outcome === 'done') best = Math.max(best, ++current);
+    if (outcome === 'missed') current = 0;
+  }
+  return { current, best };
+}
+
+export function milestonesUpTo(days: number): number[] {
+  const reached = STREAK_MILESTONES.filter((milestone) => milestone <= days);
+  const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1];
+  for (let next = last + STREAK_MILESTONE_STEP; next <= days; next += STREAK_MILESTONE_STEP) reached.push(next);
+  return reached;
+}
+
+function outcomeOf(statuses: QuestStatus[]): Outcome {
+  if (statuses.includes('FAILED')) return 'missed';
+  if (statuses.includes('PENDING')) return 'open';
+  return statuses.every((status) => status === 'COMPLETED') ? 'done' : 'skip';
+}
+
+/** Consecutive scheduled dates on which every listed quest was completed. */
+export function questRun(templateIds: string[], instances: QuestInstance[]): Run {
+  const byDate = new Map<string, QuestStatus[]>();
+  for (const quest of instances) {
+    if (!templateIds.includes(quest.templateId) || quest.rescheduledFromId !== null) continue;
+    byDate.set(quest.scheduledDate, [...(byDate.get(quest.scheduledDate) ?? []), quest.status]);
+  }
+  return runs([...byDate.keys()].sort().map((date) => outcomeOf(byDate.get(date)!)));
+}
+
+export const habitStreak = (habit: StreakHabit, instances: QuestInstance[]) => questRun(habit.templateIds, instances);
