@@ -167,13 +167,14 @@ Log your **best set or time** for a session from the gym or swim quest window, o
 
 | Record type (seed) | Measure | A PR needs | Unit stored |
 |---|---|---|---|
-| Squat, Bench Press, Deadlift, Overhead Press, Barbell Row | Estimated 1-rep max (e1RM) | ≥ **+2.5 kg** over your best e1RM | grams |
+| Squat, Bench Press, Deadlift, Overhead Press, Barbell Row | Estimated 1-rep max (e1RM) | ≥ **+2.5 kg** e1RM | grams |
 | Pull-up | Max reps (bodyweight) | ≥ **+1 rep** | reps |
 | Longest continuous swim | Distance | ≥ **+50 m** | metres |
 | 50 m, 100 m, 400 m freestyle | Time | ≥ **1 s faster** | centiseconds |
 
 - **e1RM** (Epley): 1 rep = the weight itself; 2–10 reps = `weight × (1 + reps ÷ 30)`. Sets above 10 reps are logged but can't count for a weight PR.
 - The **first entry** of each record type is your baseline and gives no point (the P1 baseline week).
+- The step is measured **from the last record that gave STR**, or from the baseline. Small gains add up: 100 → 101.5 → 102.5 kg pays at 102.5. The entry must also be a new best.
 - Each qualifying PR gives **+1 STR** and **+20 XP**, at most **once per record type per week**, so bursts of tiny increments can't be farmed.
 - You can add, rename or archive record types, and change their minimum steps (for example cable rows, or 200 m times).
 - A wrong entry can be voided the same day, which also removes its STR point.
@@ -854,9 +855,9 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
-5. Android Auto Backup is **off** (`allowBackup: false`) since P4, so exported files are the only copies outside the phone.
+5. **Android Auto Backup is on** (`allowBackup: true`) since P6, as a second safety net. Android copies the app's data (up to 25 MB) to a private folder in your Google Drive about once a day, when the phone is idle and on Wi-Fi, if backup is on in the phone's settings. With a screen lock set, the copy is encrypted with it. A reinstall or a new phone gets the latest copy back before the first launch. It can be a day old and you can't open it, so keep exporting.
 6. **CSV export** of transactions.
-7. **Never uninstall the app, or install a build signed with a different key, without a fresh export.** Uninstalling deletes all data.
+7. **Never uninstall the app, or install a build signed with a different key, without a fresh export.** Uninstalling deletes all data, and Android's own copy may be missing or old.
 
 ---
 
@@ -875,7 +876,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 **Engine unit tests (Vitest), all written before the engine counts as done:**
 - **Levels:** `xpToNext(1)=1810, (2)=2720, (5)=3290, (99)=4570`, and each level costs more than the one before. Level boundaries (1,809 → L1, 1,810 → L2, 4,530 → L3, 396,610 → L100).
 - **Attribute XP:** 499 → stat 1, 500 → stat 2. A quest with no stat gives global XP only. STR and DET can't be a quest's stat.
-- **STR:** Epley e1RM (1 rep = weight; 100 kg × 5 = 116.67). The first entry is a baseline with no point. +2.5 kg qualifies and +2 kg doesn't. Reps +1, distance +50 m, time −1 s. At most 1 point per record type per week. A voided entry removes its point.
+- **STR:** Epley e1RM (1 rep = weight; 100 kg × 5 = 116.67). The first entry is a baseline with no point. +2.5 kg qualifies and +2 kg doesn't. Small gains add up to a step, and repeating a best never pays. Reps +1, distance +50 m, time −1 s. At most 1 point per record type per week. A voided entry removes its point.
 - **DET:** reaching 3, 7, 10 and 21 gives 4 points. Break and restart does not re-pay 3/7/10/21. Passing the best streak pays the next milestones. Unscheduled and excused days skip. A failed day resets the streak.
 - **CHA:** Glow Up needs gym ≥ 3, swim ≥ 3 and every self-care instance done. A failed Sunday self-care quest blocks it. At most one per week.
 - **INT:** each skill unlock gives +1, once.
@@ -906,7 +907,7 @@ It needs these once, all in the home folder and without admin rights:
 - **Android SDK** in `~/Android/Sdk`: platform 37, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1 and platform-tools.
 - **The signing key** in `~/.the-system-keys` (`release.p12` and `password`). It was made once and is never in the repository. **Keep a copy somewhere safe.** Without it no update can be installed over the app.
 
-The APK asks for no internet permission (`blockedPermissions` in `app.json`), so Android itself keeps the app offline. It also opts out of Android's own cloud backup (`allowBackup: false`), so only an exported file leaves the phone.
+The APK asks for no internet permission (`blockedPermissions` in `app.json`), so Android itself keeps the app offline. Data leaves the phone in two ways only: a file you export, and Android's own backup to your Google account (§16).
 
 **Test in an emulator before each release:** `npm run apk -- x86_64`, then `adb install -r`. Expo Go and the browser hide problems with the system bars, the keyboard, the share sheet and the file picker.
 

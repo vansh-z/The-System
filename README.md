@@ -37,7 +37,7 @@ The engine in [`src/engine`](src/engine) is pure TypeScript. It has no React, no
 - **Correct after days offline.** With no server, a tick replays each missed midnight and noon. A test proves that one 9-day catch-up equals opening the app every hour.
 - **All or nothing.** An action is saved in one transaction before the screen changes. Integration tests run on a real SQLite file.
 - **Exact money.** Amounts are integer paise, and transactions are corrected by reversal.
-- **Private.** The release APK has no internet permission. Backups are files the player exports, and an import is checked in full before it replaces anything.
+- **Private.** The release APK has no internet permission. Backups are files the player exports, plus Android's own encrypted copy in the player's Google account. An import is checked in full before it replaces anything.
 
 ## Run it
 

@@ -151,7 +151,7 @@ function Alerts({ state }: { state: State }) {
       )}
       {backupDays >= BACKUP_DUE_DAYS && (
         <Panel title="Notification" alert>
-          <Text style={text.body}>No backup for {backupDays} days. Your records exist only on this phone.</Text>
+          <Text style={text.body}>No backup for {backupDays} days. Export one, so a lost phone does not cost you your records.</Text>
           <SystemButton label="Back up" tone="quiet" onPress={() => router.push('/settings')} />
         </Panel>
       )}

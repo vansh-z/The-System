@@ -31,40 +31,54 @@ export function bestRecord(type: RecordType, entries: RecordEntry[]): number | n
   return values.reduce((a, b) => (type.measure === 'time' ? Math.min(a, b) : Math.max(a, b)));
 }
 
-/** Entries that earn a STR point: past the baseline, by at least the minimum step, once per type per week. */
-export function personalRecords(types: RecordType[], entries: RecordEntry[]): RecordEntry[] {
+/** One type's history, and what the next STR point is measured from. */
+function history(type: RecordType, entries: RecordEntry[]) {
+  const sign = type.measure === 'time' ? -1 : 1;
   const ordered = entries
-    .filter((entry) => !entry.voided)
+    .filter((entry) => entry.recordTypeId === type.id && !entry.voided)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
-
-  return types.flatMap((type) => {
-    const sign = type.measure === 'time' ? -1 : 1;
-    const paidWeeks = new Set<string>();
-    let best: number | null = null;
-    return ordered.filter((entry) => {
-      const value = entry.recordTypeId === type.id ? recordValue(type, entry) : null;
-      if (value === null) return false;
-      const gain = best === null ? 0 : (value - best) * sign;
-      if (best === null || gain > 0) best = value;
-      const week = weekStart(entry.date);
-      if (gain < type.minStep || paidWeeks.has(week)) return false;
-      paidWeeks.add(week);
-      return true;
-    });
-  });
+  const paid: RecordEntry[] = [];
+  let best: number | null = null;
+  /** The baseline, then the last record that paid. Small gains add up, because they don't move it. */
+  let reference: number | null = null;
+  for (const entry of ordered) {
+    const value = recordValue(type, entry);
+    if (value === null) continue;
+    if (best === null || reference === null) {
+      best = reference = value;
+      continue;
+    }
+    if ((value - best) * sign <= 0) continue;
+    best = value;
+    const paidThisWeek = paid.some((earlier) => weekStart(earlier.date) === weekStart(entry.date));
+    if (paidThisWeek || (value - reference) * sign < type.minStep) continue;
+    paid.push(entry);
+    reference = value;
+  }
+  return { sign, paid, best, reference };
 }
 
-/** What the next STR point needs, or null before the baseline. A week pays each type only once. */
+/** Entries that earn a STR point: a new best, at least one step past the last paid one, once per type per week. */
+export const personalRecords = (types: RecordType[], entries: RecordEntry[]): RecordEntry[] =>
+  types.flatMap((type) => history(type, entries).paid);
+
+/**
+ * What the next STR point needs, or null before the baseline. A week pays each type only once.
+ * `above` means the best already passed the step in a week that had paid, so any new best will do.
+ */
 export function nextRecord(
   type: RecordType,
   entries: RecordEntry[],
   today: LocalDate,
-): { value: number; paidThisWeek: boolean } | null {
-  const best = bestRecord(type, entries);
-  if (best === null) return null;
+): { value: number; above: boolean; paidThisWeek: boolean } | null {
+  const { sign, paid, best, reference } = history(type, entries);
+  if (best === null || reference === null) return null;
+  const target = reference + sign * type.minStep;
+  const above = (best - target) * sign >= 0;
   return {
-    value: type.measure === 'time' ? best - type.minStep : best + type.minStep,
-    paidThisWeek: personalRecords([type], entries).some((entry) => weekStart(entry.date) === weekStart(today)),
+    value: above ? best : target,
+    above,
+    paidThisWeek: paid.some((entry) => weekStart(entry.date) === weekStart(today)),
   };
 }
 

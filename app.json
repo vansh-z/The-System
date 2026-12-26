@@ -20,7 +20,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.vanshz.thesystem",
       "versionCode": 2,
-      "allowBackup": false,
+      "allowBackup": true,
       "blockedPermissions": [
         "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW",

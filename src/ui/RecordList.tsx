@@ -83,7 +83,7 @@ function RecordCard({ type, state, today, paid }: CardProps) {
           {type.active && next && next.value > 0 && (
             <Row
               label="Next STR +1"
-              value={`${formatMeasure(type.measure, next.value)}${next.paidThisWeek ? ' · from Monday' : ''}`}
+              value={`${next.above ? 'better than ' : ''}${formatMeasure(type.measure, next.value)}${next.paidThisWeek ? ' · from Monday' : ''}`}
             />
           )}
           {entries.slice(-ENTRIES_SHOWN).reverse().map((entry) => (

@@ -50,7 +50,7 @@ export function RecordTypeForm({ type, onDone }: { type?: RecordType; onDone: ()
       )}
       <Field
         label={`Smallest step (${UNITS[measure]})`}
-        hint="How much better a new best must be to give STR."
+        hint="How far past your last STR record a new best must be."
         value={step}
         onChange={setStep}
         maxLength={8}

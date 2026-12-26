@@ -111,7 +111,7 @@ Gym attendance raises HP, not STR. STR moves only when you beat your own best:
 - The **first entry** for each record is your baseline and gives no point.
 - Each PR gives **+1 STR and +20 XP**, at most once per record per week.
 - Estimated one-rep max = `weight × (1 + reps ÷ 30)`. Example: 100 kg × 5 reps = 116.67 kg. Sets above 10 reps don't count for a weight PR.
-- The step is measured from your best, including small gains. If you lift 100 kg, then 102 kg, the next PR needs 104.5 kg.
+- The step is measured from the last record that gave STR, or from your baseline. Small gains add up: from 100 kg, a 101.5 kg lift gives nothing yet, and 102.5 kg gives the point. Repeating your best never pays.
 
 **Log it** from the Strength Training or Swim quest, or from the **Records** tab. Enter only your best set or time.
 
@@ -502,11 +502,13 @@ Taking money out of Savings needs a reason and a second tap, because it lowers y
 Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status.
 
 ### Backup
-Your records exist only on your phone. Android's own Google backup is switched off for this app. **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
+**Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
+
+Android also makes its own copy as a second safety net, about once a day, in a private folder of your Google Drive. It needs *Backup* switched on in your phone's settings, a Google account and Wi-Fi. Set a screen lock, because the copy is encrypted with it. After a reinstall or on a new phone, Android puts the latest copy back by itself. You can't open or check this copy, so keep exporting.
 
 To restore, open the same screen, or use **Choose a file** on the first screen of a new install. The app checks the file and shows what is inside before it replaces anything.
 
-**Never uninstall the app without a fresh backup.** Uninstalling deletes everything.
+**Never uninstall the app without a fresh backup.** Uninstalling deletes everything on the phone, and Android's own copy can be missing or a day old.
 
 ### Monthly budget
 
