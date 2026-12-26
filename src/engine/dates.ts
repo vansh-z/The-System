@@ -35,6 +35,8 @@ export function eachDay(from: LocalDate, to: LocalDate): LocalDate[] {
 }
 
 export const stamp = (now: Now): Stamp => `${now.date}T${now.time}`;
+export const hoursBefore = (at: Stamp, hours: number): Stamp =>
+  new Date(Date.parse(`${at}:00Z`) - hours * 3_600_000).toISOString().slice(0, 16);
 export const dateOf = (at: Stamp): LocalDate => at.slice(0, 10);
 /** When a day locks: noon on the day after (plan §4.2). */
 export const noonAfter = (date: LocalDate): Stamp => `${addDays(date, 1)}T12:00`;

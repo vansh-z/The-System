@@ -68,6 +68,21 @@ export const WEALTH_GOAL_END = '2027-12-31';
 
 export const BACKUP_DUE_DAYS = 7;
 
+/** When the phone reminds you (plan §15). The other times come from the quests themselves. */
+export const REMINDERS = {
+  /** Every opening of the app plans this far ahead again. */
+  days: 14,
+  arrival: '06:00',
+  evening: '21:30',
+  money: '09:00',
+  /** Later than the rest, because the day's spending counts too. */
+  monthEnd: '20:00',
+  urgentHours: [72, 24, 3],
+} as const;
+export const LIGHTS_OUT = 'D16';
+export const WEEKLY_REVIEW = 'D20';
+export const WEEKLY_BACKUP = 'W11';
+
 export const DEFAULT_SETTINGS: Settings = {
   playerName: '',
   restDays: [7],
@@ -76,6 +91,9 @@ export const DEFAULT_SETTINGS: Settings = {
   penaltyPerMonthPaise: 50_000,
   penaltyMonthBudgetPct: 10,
   sounds: true,
+  notifications: true,
+  reminderQuests: ['D02', 'D06', 'D09', 'D13', 'D14', 'D15', 'C04', 'D16', 'D17', 'D20'],
+  appLock: false,
   equippedTitle: 'AWAKENED',
   onboardedAt: null,
   lastTickAt: null,

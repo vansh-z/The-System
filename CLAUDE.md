@@ -26,6 +26,7 @@ Run test, typecheck and lint before calling any task done.
   - `actions.ts` is the entry point (plus `tick` in `tick.ts` and `status` in `status.ts`). `types.ts` holds the table shapes.
   - `manage.ts` holds the quest editor's actions, pause and archive, and days off.
   - Pay rewards only through `Tx.setReward` / `syncRewards`. They append the difference, so repeats and undo are safe.
+  - `reminders.ts` works out the phone notifications still to come. Their wording is `reminderText` in `src/ui/messages.ts`.
   - `log.ts` and `charts.ts` rebuild the history for the Log tab. A new audit action or reward source needs its wording in `src/ui/logText.ts`.
   - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
 - `src/config/` — fixed rules (`rules.ts`), achievements and rank trials (`achievements.ts`), and seed data (`seed.ts`, the whole quest list from plan §8).
@@ -33,8 +34,8 @@ Run test, typecheck and lint before calling any task done.
   - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration also needs its line in `upgrade`.
   - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
   - Screens read with `useGameState()` and act with `useAction().act((state, now) => someAction(state, now, …))`, which also explains a refused action. Take today's date from `state.settings.lastTickAt`, not from the clock.
-- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `schedule.ts` (how a schedule reads), `csv.ts`, `files.ts` (share sheet and file picker).
-- `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`, `QuestPanel` (QUEST INFO), `SystemWindows` (level-up, penalty, morning report and the banner), `messages.ts` (all wording for notices and refused actions).
+- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `schedule.ts` (how a schedule reads), `csv.ts`, `files.ts` (share sheet and file picker), `notifications.ts` (makes the phone's list match the wanted one), `lock.ts` (fingerprint or PIN).
+- `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`, `QuestPanel` (QUEST INFO), `SystemWindows` (level-up, penalty, morning report and the banner), `AppLock` (covers everything; a new `Modal` must not open above it), `messages.ts` (all wording for notices and refused actions).
 - Tests sit next to the code as `*.test.ts`.
 
 ## Rules
@@ -52,6 +53,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks), 6 (quest management) and 7 (progression and the Log) are done. Next is Phase 8, notifications and release. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
+One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks), 6 (quest management), 7 (progression and the Log) and 8 (notifications, app lock, release) are done. Next is Phase 9: two weeks of real use, then tuning, with no new features. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
 
 Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

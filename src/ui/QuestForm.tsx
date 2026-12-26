@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { CHAINS, XP } from '@/config/rules';
+import { setOptions } from '@/engine/actions';
 import { goalsCounting, isRetired, saveTemplate, setTemplateStatus } from '@/engine/manage';
 import { ruleLimits, withLimits, type RuleLimit } from '@/engine/rules';
 import type { Category, QuestStat, QuestTemplate, State } from '@/engine/types';
@@ -22,6 +23,10 @@ const DAYS = WEEKDAYS.map((label, index) => ({ value: String(index + 1), label }
 const EFFORT = [
   { value: 'must', label: 'Mandatory' },
   { value: 'free', label: 'Optional' },
+] as const;
+const REMIND = [
+  { value: 'off', label: 'No reminder' },
+  { value: 'on', label: 'Remind me at the start' },
 ] as const;
 const SKILL = [
   { value: 'none', label: 'No skill' },
@@ -72,6 +77,8 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
   const [mandatory, setMandatory] = useState(quest.mandatory);
   const [penalty, setPenalty] = useState(quest.penaltyPaise > 0);
   const [note, setNote] = useState(quest.notePrompt ?? '');
+  const { reminderQuests } = state.settings;
+  const [remind, setRemind] = useState(reminderQuests.includes(quest.id));
   const [amount, setAmount] = useState(moneyAction ? String(moneyAction.amountPaise / 100) : '');
   const limits = rule ? ruleLimits(rule) : [];
   const [limitTexts, setLimitTexts] = useState(limits.map((limit) => String(usesMoney(limit) ? limit.value / 100 : limit.value)));
@@ -128,7 +135,12 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
     if (category === 'monthly' && !rule && recurrence.kind !== 'everyNWeeks') {
       next.recurrence = when === 'day' ? { kind: 'monthly', day: parseMonthDay(monthDay) } : { kind: 'period', period: 'month' };
     }
-    if (act((s, now) => saveTemplate(s, now, next))) onDone();
+    if (!act((s, now) => saveTemplate(s, now, next))) return;
+    if (remind !== reminderQuests.includes(quest.id)) {
+      const others = reminderQuests.filter((id) => id !== quest.id);
+      act((s, now) => setOptions(s, now, { reminderQuests: remind ? [...others, quest.id] : others }));
+    }
+    onDone();
   };
 
   return (
@@ -182,6 +194,9 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
           <Field label="Starts (optional)" placeholder="17:30" value={timeStart} onChange={setTimeStart} maxLength={5} />
           <Field label="Ends (optional)" placeholder="19:00" value={timeEnd} onChange={setTimeEnd} maxLength={5} />
         </View>
+      )}
+      {category === 'daily' && timeStart.trim() !== '' && (
+        <Choices label="Reminder" options={REMIND} value={remind ? 'on' : 'off'} onChange={(next) => setRemind(next === 'on')} />
       )}
 
       {limits.map((limit, index) => (

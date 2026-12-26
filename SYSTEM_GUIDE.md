@@ -2,7 +2,7 @@
 
 The player's handbook for The System: what the six stats are, which quests you get, what they pay, and what failing costs.
 
-This guide explains [plan.md](plan.md), which is still the spec. If the two ever disagree, `plan.md` wins. Status as of 26 Dec 2026.
+This guide explains [plan.md](plan.md), which is still the spec. If the two ever disagree, `plan.md` wins. Status as of 27 Dec 2026.
 
 **Contents:** [Status](#1-current-status) · [Basics](#2-how-it-works) · [Stats](#3-the-six-stats) · [XP, levels, ranks](#4-xp-levels-ranks-and-job) · [Quests](#5-quests) · [Rewards](#6-rewards) · [Penalties](#7-penalties) · [Money](#8-money-and-wealth) · [Open points](#9-open-points)
 
@@ -10,21 +10,22 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 7 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
+**Phases 0 to 8 are done. Every planned feature is in the app:** quests, money, backups, reminders, and an APK for your phone. Next come two weeks of real use, then tuning.
 
 **Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
-| Working today | Not built yet |
-|---|---|
-| Onboarding, live Status window, alerts and the morning report | Phone notifications (P8) |
-| Quest lists, week schedule, quest editor, urgent quests and days off | App lock (P8) |
-| COMPLETE, FAIL, Undo, Excuse, Reschedule, corrections and notes | |
-| To-dos for today and tomorrow | |
-| Personal records, streaks and sounds | |
-| Titles, ranks, job and skills with their progress | |
-| History of everything, and charts | |
-| Expense tracker, budgets, savings goals, reconcile and CSV | |
-| Backup and restore | |
+| Working today |
+|---|
+| Onboarding, live Status window, alerts and the morning report |
+| Quest lists, week schedule, quest editor, urgent quests and days off |
+| Phone notifications and the app lock |
+| COMPLETE, FAIL, Undo, Excuse, Reschedule, corrections and notes |
+| To-dos for today and tomorrow |
+| Personal records, streaks and sounds |
+| Titles, ranks, job and skills with their progress |
+| History of everything, and charts |
+| Expense tracker, budgets, savings goals, reconcile and CSV |
+| Backup and restore |
 
 **Use the APK for real data, not Expo Go.** They keep separate data. To move from one to the other, export a backup in the first and restore it on the first screen of the second.
 
@@ -38,8 +39,8 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | P5 | Personal records, streaks, Glow Up | Done |
 | P6 | Quest editor, week schedule, main chains, urgent quests, days off | Done |
 | P7 | Achievements, titles, skills, ranks, job, history, charts | Done |
-| **P8** | **Notifications, app lock, release** | **Next** |
-| P9 | Two weeks of real use, then tuning | |
+| P8 | Notifications, app lock, release | Done |
+| **P9** | **Two weeks of real use, then tuning** | **Next** |
 
 ---
 
@@ -529,8 +530,32 @@ Taking money out of Savings needs a second confirmation and a reason.
 
 Taking money out of Savings needs a reason and a second tap, because it lowers your Wealth.
 
+### Notifications
+The phone reminds you, also when the app is closed:
+
+| When | What |
+|---|---|
+| 06:00 | The Daily Quest has arrived |
+| 06:30, 10:30, 17:30, 22:15 | Morning DSA, Startup Execution, Strength Training, Research Evening |
+| 21:30 | How many mandatory quests are still pending |
+| 22:45 | Expense Log, Plan Tomorrow, Hair Oil |
+| 23:30 | Lights Out in 30 minutes |
+| Pay date and the 5th, 09:00 | Payday, and the bills |
+| Last day of the month, 20:00 | Sweep the leftovers and reconcile |
+| Sunday 19:00 | Weekly Review, and a backup if this week has none |
+| 3 days, 1 day and 3 hours before | An urgent deadline |
+
+- A quest that has its answer stays silent. So do days off, except for money and deadlines.
+- **Choose your own reminders:** Quests → Edit → a daily quest with a start time → *Remind me at the start*. A to-do with a time always reminds you.
+- Tap a notification to open the right screen. The gear on Status shows the next one, and switches them all off.
+- Open the app at least once every two weeks, because it plans 14 days ahead.
+- **If reminders come late or not at all**, your phone is saving battery. Open the phone's settings for The System and set battery use to *Unrestricted*.
+
+### App lock
+The gear on Status → **App lock** asks for your fingerprint or the phone's PIN when the app starts, and after 5 minutes away. Your phone needs a screen lock for it. While it is on, screenshots are blocked and the list of recent apps shows a blank screen.
+
 ### Sounds
-Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status.
+Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status. The sound of phone notifications is separate: change it in the phone's settings.
 
 ### Backup
 **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.

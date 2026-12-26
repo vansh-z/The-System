@@ -1,6 +1,7 @@
 /** All wording for notices and refused actions (plan §14.3). */
 import { titleOf } from '../config/achievements';
 import { DAILY_CLEAR_XP } from '../config/rules';
+import type { Reminder } from '../engine/reminders';
 import { EngineError } from '../engine/store';
 import type { Notice } from '../engine/types';
 import { formatMeasure } from '../lib/measures';
@@ -32,6 +33,7 @@ const PROBLEMS: Record<string, string> = {
   bad_step: 'Enter the smallest step that counts as a record.',
   bad_quests: 'Choose at least one quest.',
   already_tracked: 'One of these quests already belongs to a streak.',
+  no_screen_lock: 'Set a PIN or a fingerprint in the phone settings first.',
   insufficient_spending: 'Spending does not have enough money for this transfer.',
 };
 
@@ -67,5 +69,38 @@ export function bannerText(notice: Notice): string | null {
       return '[WARNING] Penalty Zone. Clear the Daily Quest to survive.';
     default:
       return null;
+  }
+}
+
+const timeLeft = (hours: number) => (hours < 24 ? `${hours} hours` : hours === 24 ? '1 day' : `${hours / 24} days`);
+
+/** A phone notification, and the screen a tap on it opens. */
+export function reminderText(reminder: Reminder): { title: string; body: string; url: string } {
+  const quests = '/quests';
+  switch (reminder.kind) {
+    case 'arrival':
+      return { title: '[NOTIFICATION] The Daily Quest has arrived.', body: 'The day begins.', url: quests };
+    case 'start':
+      return { title: '[QUEST] It is time.', body: reminder.names.join(' · '), url: quests };
+    case 'evening':
+      return {
+        title: '[NOTIFICATION] Evening check',
+        body: `${reminder.open} ${reminder.open === 1 ? 'quest' : 'quests'} pending.`,
+        url: quests,
+      };
+    case 'lights_out':
+      return { title: `[WARNING] Lights Out in ${reminder.minutes} minutes`, body: 'In bed with screens off before midnight.', url: quests };
+    case 'money':
+      return { title: '[NOTIFICATION] Money due today', body: reminder.names.join(' · '), url: quests };
+    case 'review':
+      return reminder.backup
+        ? { title: '[NOTIFICATION] Weekly Review', body: 'Review the week. Export a backup too.', url: '/settings' }
+        : { title: '[NOTIFICATION] Weekly Review', body: 'Review the week, and set 3 goals for the next one.', url: quests };
+    case 'urgent':
+      return {
+        title: '[WARNING] Urgent quest',
+        body: `${reminder.name}: ${timeLeft(reminder.hours)} left.`,
+        url: `/quest/${encodeURIComponent(reminder.questId)}`,
+      };
   }
 }

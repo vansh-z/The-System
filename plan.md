@@ -82,8 +82,8 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Charts | **react-native-svg** + small custom charts | A few bar and line charts; no chart library needed |
 | Notifications | **expo-notifications**, local only | Reminders with no push server |
 | Backup | **expo-file-system + expo-sharing** | Export JSON to Drive or Files, and import it back |
-| App lock | **expo-local-authentication** | Fingerprint or PIN before showing money |
-| Feedback | **expo-haptics** | Vibration on COMPLETE and level-up |
+| App lock | **expo-local-authentication**, **expo-screen-capture** | Fingerprint or PIN before showing money, and a blank screen in the list of recent apps |
+| Feedback | **expo-haptics** | Vibration on COMPLETE and level-up. Not built yet. |
 | Font | **Rajdhani** (OFL, via expo-font) for headers and numbers; Roboto for body text | Game-like look, free licence |
 | Tests | **Vitest**, plus **better-sqlite3** for one database test | The engine is plain TypeScript |
 
@@ -494,7 +494,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 **MQ6 · LTM Professional**: delivery milestones you define (for example Azure SRE Agent work), 40 XP each. No confidential data.
 
 ### 8.7 Urgent quests
-Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before (P8; until then STATUS shows it from 3 days before). If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
+Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before (§15). STATUS also shows it from 3 days before. If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
 
 ### 8.8 Side quests (optional, never penalized, each offered once a month)
 Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20, INT) · Technical blog post (Hard 40, INT) · Open-source PR merged (Hard 40, INT) · Full-stack practice (Normal 20, INT) · Mock interview (Hard 40, INT) · Haircut or grooming (Easy 10, CHA).
@@ -729,7 +729,7 @@ The app keeps the whole state in memory and saves each action before showing it.
 
 Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on STATUS opens Settings.
 
-**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. Notification permission and the app lock are asked for in P8, when they exist.
+**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
 
 - **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Before that, STATUS and QUESTS show a countdown. Weekly goals follow on Monday 4 January, the first full week.
 - After that date, quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
@@ -773,6 +773,8 @@ New windows open one at a time (morning report, LEVEL UP, RANK UP, JOB CHANGE, P
 **As built in P7:** two views, *History* and *Charts*. The history is rebuilt from the stored events (`log.ts`) and never stored itself. It shows 3 days at a time, newest first, with the filters All, Quests, Stats, Levels & titles, Money and Changes. A stat change is on the line of the quest, record or streak that caused it. The charts are columns drawn with plain views, so no chart library is needed; tap or slide to read one. They begin on day 1 of the journey.
 
 **Settings:** name, timezone, grace hour, rest days, pay dates, budgets, penalty settings, record types, streak habits, notifications, app lock, **Export/Import**, version. *Reset all* needs you to type `RESET` and makes a backup first.
+
+**As built in P8:** Settings holds the backup, the restore, notifications, the app lock and sound. Pay dates and quest penalties are edited on the quests, budgets in the Wallet, record types and streaks in Records. **Not built:** changing the name, time zone, grace hour, rest days and penalty caps, and *Reset all* (Android's *Clear storage* does that).
 
 ---
 
@@ -850,14 +852,24 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 | Notification | When |
 |---|---|
-| `[NOTIFICATION] The Daily Quest has arrived.` | 06:00 |
-| Quest start reminders (per template) | D02 06:30, D06 10:30, D09 17:30, D13 22:15, D17 (TBD) |
-| Evening check: "N quests pending" (count updated each time the app opens) | 21:30 |
+| `[NOTIFICATION] The Daily Quest has arrived.` | 06:00, when the day has quests |
+| Quest start reminders | At the quest's own start time. By default D02 06:30, D06 10:30, D09 17:30, D13 22:15, D17 once it has a time |
+| Evening check: "N quests pending" (mandatory ones; none when all are done) | 21:30 |
 | Night routine: expense log, plan tomorrow, hair oil | 22:45 |
 | `[WARNING] Lights Out in 30 minutes` | 23:30 |
-| Money: payday, bills by the 5th, month-end sweep and reconcile | per pay date and the 5th; last day of the month |
+| Money: payday, bills by the 5th, month-end sweep and reconcile | 09:00 on the pay date and the 5th; 20:00 on the last day of the month |
 | Urgent deadlines | 3 days, 1 day and 3 hours before |
-| Weekly review + backup | Sunday 19:00 |
+| Weekly review, and a backup if this week has none | Sunday 19:00 |
+| A to-do with a time | At that time |
+
+**As built in P8:**
+- `src/engine/reminders.ts` works out the list from the quests, so it follows every edit, pause and answer. Quests that start together share one notification. Nothing is stored except three settings: `notifications`, `reminderQuests` (which quests remind you, set in the quest editor) and `appLock`.
+- After each change the app plans the next 14 days again and changes only what differs. If you don't open it for two weeks, the reminders stop, apart from urgent deadlines.
+- Days off silence everything except money and deadlines.
+- A tap opens the right screen: Today, the urgent quest, or Settings for a backup. Opening the app clears old notifications.
+- The app asks Android for permission at launch, from the end of onboarding on. After two refusals Android stops the question. Settings shows when the permission is missing.
+- Exact times need `USE_EXACT_ALARM` (Android 13 and later) and `SCHEDULE_EXACT_ALARM` (Android 12). Google Play allows the first only for alarm and calendar apps, which does not matter for an APK you install yourself. Some phone makers still delay or stop alarms to save battery. Then set the app's battery use to *Unrestricted* in the phone settings.
+- `expo-notifications` brings Firebase along for push messages. It stays unused, and the APK has neither the internet nor the push permission.
 
 ---
 
@@ -875,7 +887,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 ## 17. Security and privacy
 - No accounts, no analytics, no crash-reporting SDKs, no network calls in V1.
-- Optional app lock (fingerprint or PIN) at launch and after 5 minutes in the background.
+- Optional app lock (fingerprint, face or the phone's PIN) at launch and after 5 minutes in the background. While it is on, the list of recent apps shows a blank screen and Android blocks screenshots (`expo-screen-capture`). A phone without a screen lock can't use it, and removing the phone's screen lock opens the app, so nobody is shut out of their own records. It hides the app from someone holding the unlocked phone; it does not encrypt the data.
 - Data sits in the app's private storage, protected by Android's encryption. Export files are plain JSON, and the app warns you before you export.
 - LTM notes show a hint: *"Outcome only. No confidential company data."*
 - The engine validates every form. An import is checked column by column against the database schema, then played once in memory before it replaces anything.
@@ -898,6 +910,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
 - **Tick:** idempotent; 3-day catch-up is correct; deterministic, with no `Date.now()` in `src/engine` (a test greps for it).
 - **Progression and Log:** every unlock has a name; only an unlocked title can be worn; a hidden one stays secret; each trial part reports its progress, and a passed one stays passed; the Job Change counts from its issue date; the Log gives every stat change a cause, shows an undo once and is in order; the charts invent no weeks before day 1.
+- **Reminders:** the times of §15 on a normal Monday; nothing for an answered quest, a day off or a time that has passed; the evening count; paydays, bills and the end of the month; deadlines; the weekly backup; edited times; silence before day 1.
 - **Quest management:** an edit leaves history alone; every seeded quest passes the editor's checks; pause, archive and resume; a withdrawn urgent quest costs nothing; an urgent quest fails at its deadline with a penalty and a Recovery; days off that end early; the schedule for days ahead stores nothing; Departure waits for the whole chain.
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
@@ -945,7 +958,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P5 Records** ✅ | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
 | **P6 Quest management** ✅ | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
 | **P7 Progression and Log** ✅ | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
-| **P8 Notifications + release** | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
+| **P8 Notifications + release** ✅ | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
 | **P9 Two weeks of real use** | No new features. Write down friction, then tune XP, the curve, caps and thresholds | Top 5 frictions fixed. Final numbers recorded in this file. |
 
 **V1.1 (optional, after P9):** home-screen widget showing today's Daily Quest and spending (needs a development build), quick-add expense from a notification, encrypted backups.
@@ -974,6 +987,7 @@ The-System/
 │   │   ├── achievements.ts     # facts, unlocks, progress of titles, ranks, job and skills
 │   │   ├── log.ts              # the history, rebuilt from events
 │   │   ├── charts.ts           # numbers over time
+│   │   ├── reminders.ts        # the phone notifications still to come
 │   │   ├── status.ts           # the derived STATUS window
 │   │   ├── report.ts           # yesterday in numbers, for the morning report
 │   │   ├── tick.ts             # orchestrator → effects
@@ -983,9 +997,9 @@ The-System/
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
-│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
-│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts (P8)
-├── scripts/build-apk.sh
+│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, PhonePanels, AppLock, useReminders.ts, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
+│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts
+├── scripts/  build-apk.sh  make-sounds.mjs  make-icons.sh
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts
 ```

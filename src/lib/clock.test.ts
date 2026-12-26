@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDate, formatMonth, localTime } from './clock';
+import { formatDate, formatMonth, instantOf, localTime } from './clock';
 
 describe('localTime (instant → Asia/Kolkata date and time)', () => {
   it.each([
@@ -26,4 +26,9 @@ it('writes a date the short way', () => {
 it('writes a month in words', () => {
   expect(formatMonth('2027-01')).toBe('Jan 2027');
   expect(formatMonth('2028-12')).toBe('Dec 2028');
+});
+
+it('turns a local date and time back into the instant', () => {
+  expect(instantOf('2027-01-05T06:00').toISOString()).toBe('2027-01-05T00:30:00.000Z');
+  expect(localTime(instantOf('2027-01-01T00:00'))).toEqual({ date: '2027-01-01', time: '00:00' });
 });

@@ -10,6 +10,9 @@ export function localTime(instant: Date): LocalTime {
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
+/** The other way round: '2027-01-04T06:00' → the instant. */
+export const instantOf = (stamp: string): Date => new Date(Date.parse(`${stamp}:00Z`) - IST_OFFSET_MS);
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

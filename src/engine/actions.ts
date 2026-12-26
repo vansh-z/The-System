@@ -17,6 +17,7 @@ import type {
   QuestStat,
   RecordType,
   Result,
+  Settings,
   Stamp,
   State,
   StreakHabit,
@@ -460,5 +461,6 @@ export function equipTitle(state: State, now: Now, id: string): Result {
   });
 }
 
-export const setSounds = (state: State, now: Now, sounds: boolean): Result =>
-  act(state, now, (tx) => tx.setSettings({ sounds }));
+export type Options = Pick<Settings, 'sounds' | 'notifications' | 'reminderQuests' | 'appLock'>;
+export const setOptions = (state: State, now: Now, options: Partial<Options>): Result =>
+  act(state, now, (tx) => tx.setSettings(options));
