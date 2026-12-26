@@ -752,7 +752,7 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 
 **As built in P6:** eight lists: *Today · Week · Goals · Month · Main · Urgent · Side · Edit*. *Week* shows seven days, past or ahead, with rest days and days off; days ahead are worked out and never stored. *Edit* holds the repeating quests. Milestones and urgent quests are edited from QUEST INFO, and archived ones come back from *Edit → Archived*. The editor covers name, details, days, day of the month, times, reward, stat, mandatory, penalty, note prompt, due date, deadline, usual amount and the numbers of a goal. Not editable: XP per DSA problem, fortnightly schedules, and what a goal counts. A new weekly or monthly goal is ticked by hand. STATUS shows progress per chain, urgent quests from 3 days before, and running days off.
 
-New windows open one at a time (morning report, LEVEL UP, PENALTY). Smaller news shows for 5 seconds in a banner that never blocks taps.
+New windows open one at a time (morning report, LEVEL UP, RANK UP, JOB CHANGE, PENALTY). Smaller news shows for 5 seconds in a banner that never blocks taps.
 
 **WALLET**: §11.3.
 
@@ -762,11 +762,15 @@ New windows open one at a time (morning report, LEVEL UP, PENALTY). Smaller news
 - **Achievements, titles** (equip one) and **skills**. Hidden achievements show as "???".
 - **Rank and Job:** trial progress.
 
-**As built in P5:** the tab has two views, *Records* and *Streaks*. Record types and habits are edited there, not in Settings. The gym quest offers the lifts and the pool quest offers distances and times (`RECORD_QUESTS`). QUEST INFO shows the count of a weekly goal such as Glow Up. Achievements, titles, skills, rank and job arrive in P7.
+**As built in P5:** the tab has two views, *Records* and *Streaks*. Record types and habits are edited there, not in Settings. The gym quest offers the lifts and the pool quest offers distances and times (`RECORD_QUESTS`). QUEST INFO shows the count of a weekly goal such as Glow Up. 
+
+**As built in P7:** four views: *Records · Streaks · Titles · Rank*. *Titles* lists what is unlocked, to wear one, and what is locked, with its progress. A count of days or weeks in a row shows the current run until its goal was reached once. Any unlock can be worn, also a level badge. *Rank* shows each part of every trial, the Job Change and the skills. A milestone you add can be marked as a skill, which then has the name of the milestone. A new rank or job opens its own window.
 
 **LOG** (System history)
 - A filterable timeline of everything: quests, XP, level-ups, stat changes with their reasons, PRs, streak milestones, penalties, transactions, achievements, corrections.
 - Charts: weekly adherence (12 weeks), XP per day (30 days), the six stats over time, Wealth against the ₹2L and ₹3L paths, monthly spend by category.
+
+**As built in P7:** two views, *History* and *Charts*. The history is rebuilt from the stored events (`log.ts`) and never stored itself. It shows 3 days at a time, newest first, with the filters All, Quests, Stats, Levels & titles, Money and Changes. A stat change is on the line of the quest, record or streak that caused it. The charts are columns drawn with plain views, so no chart library is needed; tap or slide to read one. They begin on day 1 of the journey.
 
 **Settings:** name, timezone, grace hour, rest days, pay dates, budgets, penalty settings, record types, streak habits, notifications, app lock, **Export/Import**, version. *Reset all* needs you to type `RESET` and makes a backup first.
 
@@ -893,6 +897,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
 - **Tick:** idempotent; 3-day catch-up is correct; deterministic, with no `Date.now()` in `src/engine` (a test greps for it).
+- **Progression and Log:** every unlock has a name; only an unlocked title can be worn; a hidden one stays secret; each trial part reports its progress, and a passed one stays passed; the Job Change counts from its issue date; the Log gives every stat change a cause, shows an undo once and is in order; the charts invent no weeks before day 1.
 - **Quest management:** an edit leaves history alone; every seeded quest passes the editor's checks; pause, archive and resume; a withdrawn urgent quest costs nothing; an urgent quest fails at its deadline with a penalty and a Recovery; days off that end early; the schedule for days ahead stores nothing; Departure waits for the whole chain.
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
@@ -939,7 +944,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P4 Wallet + first APK** ✅ | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** ✅ | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
 | **P6 Quest management** ✅ | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
-| **P7 Progression and Log** | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
+| **P7 Progression and Log** ✅ | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
 | **P8 Notifications + release** | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
 | **P9 Two weeks of real use** | No new features. Write down friction, then tune XP, the curve, caps and thresholds | Top 5 frictions fixed. Final numbers recorded in this file. |
 
@@ -966,7 +971,9 @@ The-System/
 │   │   ├── penalties.ts        # caps, Penalty Zone
 │   │   ├── ledger.ts           # balances, Wealth, budget, savings, ladder
 │   │   ├── budget.ts           # month summary, pace, on-track meter, backup age
-│   │   ├── achievements.ts     # facts, unlocks, rank trials
+│   │   ├── achievements.ts     # facts, unlocks, progress of titles, ranks, job and skills
+│   │   ├── log.ts              # the history, rebuilt from events
+│   │   ├── charts.ts           # numbers over time
 │   │   ├── status.ts           # the derived STATUS window
 │   │   ├── report.ts           # yesterday in numbers, for the morning report
 │   │   ├── tick.ts             # orchestrator → effects
@@ -976,7 +983,7 @@ The-System/
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
-│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
+│   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
 │   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts (P8)
 ├── scripts/build-apk.sh
 ├── tests/integration.test.ts

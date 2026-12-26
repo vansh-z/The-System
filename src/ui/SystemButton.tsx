@@ -8,12 +8,15 @@ type Props = {
   /** Filled blue, red outline (FAIL and penalties only), or a plain outline. */
   tone?: 'primary' | 'danger' | 'quiet';
   disabled?: boolean;
+  /** Read out instead of the label, when the same label is on the screen many times. */
+  spoken?: string;
 };
 
-export function SystemButton({ label, onPress, tone = 'primary', disabled = false }: Props) {
+export function SystemButton({ label, onPress, tone = 'primary', disabled = false, spoken }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

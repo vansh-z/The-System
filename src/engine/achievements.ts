@@ -1,13 +1,14 @@
-/** Achievements, Wealth titles and ranks: checks history and unlocks what is newly earned (plan §6.3, §9.2). */
-import { ACHIEVEMENTS } from '../config/achievements';
-import { SYSTEM_STREAK_PCT, WEALTH_LADDER } from '../config/rules';
+/** Achievements, titles, ranks, job and skills: what is newly earned, and how far the rest is (plan §6.3, §9.2). */
+import { ACHIEVEMENTS, RANK_TRIALS, SKILL_NAMES, type Goal } from '../config/achievements';
+import { JOB_CHANGE, SYSTEM_STREAK_PCT } from '../config/rules';
 import { peakWealth } from './ledger';
-import { rankFor, type Trials } from './progression';
-import { adherence, clearRun, isClear, systemStreak, type DayResult } from './quests';
+import { RANK_LEVEL, RANKS, rankFor, type Rank, type Trials } from './progression';
+import { adherence, clearRun, dayResults, isClear, systemStreak, type DayResult } from './quests';
 import { bestRecord, personalRecords } from './records';
+import { ruleProgress } from './rules';
 import { rankUnlock, status } from './status';
 import type { Tx } from './store';
-import { questRun } from './streaks';
+import { questRun, type Run } from './streaks';
 import type { Stamp, State } from './types';
 
 export type Facts = {
@@ -16,8 +17,8 @@ export type Facts = {
   cha: number;
   questsCompleted: number;
   clears: number;
-  bestClearRun: number;
-  bestSystemStreak: number;
+  clearRun: Run;
+  systemStreak: Run;
   records: number;
   bestLiftG: number;
   bestSwimM: number;
@@ -27,8 +28,8 @@ export type Facts = {
   skills: Set<string>;
   /** Times a quest was completed. */
   completed: (templateId: string) => number;
-  /** Longest run of a quest without a miss. */
-  bestRun: (templateId: string) => number;
+  /** Times in a row a quest was completed. */
+  run: (templateId: string) => Run;
 };
 
 export function facts(state: State, days: DayResult[]): Facts {
@@ -49,8 +50,8 @@ export function facts(state: State, days: DayResult[]): Facts {
     cha: stats.CHA,
     questsCompleted: done.length,
     clears: days.filter(isClear).length,
-    bestClearRun: clearRun(days).best,
-    bestSystemStreak: systemStreak(days).best,
+    clearRun: clearRun(days),
+    systemStreak: systemStreak(days),
     records: personalRecords(state.recordTypes, state.recordEntries).length,
     bestLiftG: best('e1rm'),
     bestSwimM: best('distance'),
@@ -63,28 +64,83 @@ export function facts(state: State, days: DayResult[]): Facts {
     milestones: new Set(done.flatMap((quest) => quest.achievement ?? [])),
     skills: new Set(done.flatMap((quest) => quest.skill ?? [])),
     completed: (templateId) => counts.get(templateId) ?? 0,
-    bestRun: (templateId) => questRun([templateId], state.instances).best,
+    run: (templateId) => questRun([templateId], state.instances),
   };
 }
 
-function trials(f: Facts): Trials {
-  return {
-    D: f.bestSystemStreak >= 14,
-    C: f.bestRun('D01') >= 21 && f.records >= 5,
-    B: f.peakWealth >= 10_000_000 && f.skills.has('german_a1'),
-    A: f.bestRun('W08') >= 12 && f.milestones.has('AUTHOR'),
-    S: f.peakWealth >= 20_000_000 && (f.skills.has('german_b1') || f.milestones.has('APPLICANT')),
-  };
-}
+const isReached = ({ goal, value }: Goal, f: Facts) => value(f) >= goal;
 
 export function unlockEarned(tx: Tx, days: DayResult[], at: Stamp): void {
   const f = facts(tx.state, days);
+  const trials = Object.fromEntries(
+    Object.entries(RANK_TRIALS).map(([rank, parts]) => [rank, parts.every((part) => isReached(part, f))]),
+  ) as Trials;
   const earned = [
     ...f.milestones,
-    ...ACHIEVEMENTS.filter(({ id, when }) => !tx.get('unlocks', id) && when?.(f)).map(({ id }) => id),
-    ...WEALTH_LADDER.filter((step) => f.peakWealth >= step.paise).map((step) => `WEALTH_${step.paise / 100}`),
+    ...ACHIEVEMENTS.filter(({ id, target }) => target && !tx.get('unlocks', id) && isReached(target, f)).map(({ id }) => id),
     ...Array.from({ length: f.cleanMonths }, (_, i) => `CLEAN_MONTH#${i + 1}`),
-    rankUnlock(rankFor(f.level, trials(f))),
+    rankUnlock(rankFor(f.level, trials)),
   ];
   for (const id of earned) tx.insert('unlocks', { id, at });
+}
+
+// ── What the Records tab shows ──────────────────────────────────────────────
+
+export type Progress = { value: number; goal: number; money?: true };
+const measure = ({ goal, value, money }: Goal, f: Facts): Progress => ({ value: value(f), goal, ...(money && { money }) });
+
+export type AchievementEntry = {
+  id: string;
+  title: string;
+  how: string;
+  /** Null when only a milestone, a rank or a Clean Month can unlock it. */
+  value: number | null;
+  goal: number | null;
+  money?: true;
+  /** The latest time, for one that repeats. */
+  unlockedAt: Stamp | null;
+  times: number;
+  /** What `equipTitle` needs. */
+  wearId: string | null;
+};
+
+/** Every achievement with its progress. A hidden one stays secret until it is unlocked. */
+export function achievementList(state: State): AchievementEntry[] {
+  const f = facts(state, dayResults(state.instances));
+  return ACHIEVEMENTS.map(({ id, title, how, hidden, target }) => {
+    const unlocks = state.unlocks.filter((unlock) => unlock.id === id || unlock.id.startsWith(`${id}#`));
+    const lock = { unlockedAt: unlocks.at(-1)?.at ?? null, times: unlocks.length, wearId: unlocks[0]?.id ?? null };
+    if (hidden && unlocks.length === 0) return { id, title: '???', how: 'Hidden quest.', value: null, goal: null, ...lock };
+    return { id, title, how, ...(target ? measure(target, f) : { value: null, goal: null }), ...lock };
+  });
+}
+
+export type RankStep = { rank: Rank; level: number; reached: boolean; parts: (Progress & { label: string })[] };
+
+/** Ranks D to S with the state of each part of their trials. */
+export function rankProgress(state: State): RankStep[] {
+  const f = facts(state, dayResults(state.instances));
+  const current = RANKS.indexOf(status(state).rank);
+  return (Object.keys(RANK_TRIALS) as (keyof typeof RANK_TRIALS)[]).map((rank) => ({
+    rank,
+    level: RANK_LEVEL[rank],
+    reached: current >= RANKS.indexOf(rank),
+    parts: RANK_TRIALS[rank].map((part) => ({ label: part.label, ...measure(part, f) })),
+  }));
+}
+
+/** The job, and the clears towards it once the Job Change Quest is there. */
+export function jobProgress(state: State): { job: string | null; clears: Progress | null } {
+  const quest = state.instances.find(({ templateId, status: now }) => templateId === JOB_CHANGE.quest && now === 'PENDING');
+  const [clears] = quest?.rule ? ruleProgress(quest.rule, quest, state) : [];
+  return { job: status(state).job, clears: clears ? { value: clears.done, goal: clears.goal } : null };
+}
+
+/** Every skill that a milestone teaches. */
+export function skillList(state: State): { id: string; name: string; learntAt: Stamp | null }[] {
+  const learnt = new Map(state.instances.flatMap((q) => (q.skill && q.status === 'COMPLETED' ? [[q.skill, q.resolvedAt] as const] : [])));
+  const skills = new Map(
+    state.templates.flatMap(({ skill, name, status: now }) => (skill && (now !== 'archived' || learnt.has(skill)) ? [[skill, name] as const] : [])),
+  );
+  return [...skills].map(([id, name]) => ({ id, name: SKILL_NAMES[id] ?? name, learntAt: learnt.get(id) ?? null }));
 }

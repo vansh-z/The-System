@@ -37,7 +37,7 @@ export const STREAK_MILESTONES = [3, 7, 10, 21, 30, 45, 60, 90];
 export const STREAK_MILESTONE_STEP = 30;
 
 export const SYSTEM_STREAK_PCT = 80;
-export const JOB_CHANGE = { level: 40, clears: 14, xp: 200, job: 'Ascendant' } as const;
+export const JOB_CHANGE = { quest: 'X04', level: 40, clears: 14, xp: 200, job: 'Ascendant' } as const;
 export const PENALTY_ZONE = { failedPenaltyQuests: 2, adherencePct: 50, xp: 40 } as const;
 export const RESCHEDULE_MAX_DAYS = 7;
 export const CORRECTION_MAX_DAYS = 7;
@@ -76,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   penaltyPerMonthPaise: 50_000,
   penaltyMonthBudgetPct: 10,
   sounds: true,
+  equippedTitle: 'AWAKENED',
   onboardedAt: null,
   lastTickAt: null,
 };

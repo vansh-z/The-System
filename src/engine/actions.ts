@@ -452,5 +452,13 @@ export function saveHabit(state: State, now: Now, input: StreakHabit): Result {
 
 // ── Settings ────────────────────────────────────────────────────────────────
 
+/** Shows an unlocked title on STATUS. */
+export function equipTitle(state: State, now: Now, id: string): Result {
+  return act(state, now, (tx) => {
+    need(tx.get('unlocks', id) !== undefined, 'not_unlocked');
+    tx.setSettings({ equippedTitle: id });
+  });
+}
+
 export const setSounds = (state: State, now: Now, sounds: boolean): Result =>
   act(state, now, (tx) => tx.setSettings({ sounds }));

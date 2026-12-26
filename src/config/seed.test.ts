@@ -69,7 +69,9 @@ describe('seed quests (plan §8)', () => {
     const achievements = new Set(ACHIEVEMENTS.map(({ id }) => id));
     expect(QUEST_TEMPLATES.flatMap((quest) => quest.achievement ?? []).filter((id) => !achievements.has(id))).toEqual([]);
     const granted = new Set(QUEST_TEMPLATES.flatMap((quest) => quest.achievement ?? []));
-    const byMilestone = ACHIEVEMENTS.filter(({ id, when }) => !when && id !== 'ASCENDANT').map(({ id }) => id);
+    const elsewhere = (id: string) => id.endsWith('_RANK') || ['ASCENDANT', 'CLEAN_MONTH'].includes(id);
+    const byMilestone = ACHIEVEMENTS.filter(({ id, target }) => !target && !elsewhere(id)).map(({ id }) => id);
+    expect(byMilestone.length).toBeGreaterThan(5);
     expect(byMilestone.filter((id) => !granted.has(id))).toEqual([]);
 
     const wallets = new Set([null, ...WALLETS.map(({ id }) => id)]);

@@ -23,6 +23,10 @@ const EFFORT = [
   { value: 'must', label: 'Mandatory' },
   { value: 'free', label: 'Optional' },
 ] as const;
+const SKILL = [
+  { value: 'none', label: 'No skill' },
+  { value: 'skill', label: 'A skill: INT +1' },
+] as const;
 const WHEN = [
   { value: 'day', label: 'On a day' },
   { value: 'month', label: 'Any time this month' },
@@ -54,6 +58,7 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
   const [name, setName] = useState(quest.name);
   const [description, setDescription] = useState(quest.description);
   const [chain, setChain] = useState(quest.chain);
+  const [skill, setSkill] = useState(quest.skill !== null);
   const [days, setDays] = useState(recurrence.kind === 'weekly' ? recurrence.days : []);
   const [when, setWhen] = useState<(typeof WHEN)[number]['value']>(recurrence.kind === 'monthly' ? 'day' : 'month');
   const [monthDay, setMonthDay] = useState(recurrence.kind === 'monthly' ? monthDayText(recurrence.day) : '');
@@ -100,6 +105,8 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
       name,
       description: description.trim(),
       chain,
+      // The skill has the name of its milestone.
+      skill: skill ? (quest.skill ?? quest.id) : null,
       timeStart: timeStart.trim() || null,
       timeEnd: timeEnd.trim() || null,
       dueDate: dueDate.trim() || null,
@@ -131,6 +138,9 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
 
       {category === 'main' && isNew && (
         <Choices label="Quest line" options={CHAINS.map(({ id, title }) => ({ value: id, label: title }))} value={chain} onChange={setChain} />
+      )}
+      {category === 'main' && (
+        <Choices label="Skill" options={SKILL} value={skill ? 'skill' : 'none'} onChange={(value) => setSkill(value === 'skill')} />
       )}
       {category === 'main' && (
         <Field

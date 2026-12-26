@@ -210,6 +210,8 @@ export type Settings = {
   penaltyPerMonthPaise: number;
   penaltyMonthBudgetPct: number;
   sounds: boolean;
+  /** Id of the unlock whose title STATUS shows. */
+  equippedTitle: string;
   onboardedAt: Stamp | null;
   lastTickAt: Stamp | null;
 };

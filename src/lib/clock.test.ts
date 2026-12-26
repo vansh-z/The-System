@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDate, localTime } from './clock';
+import { formatDate, formatMonth, localTime } from './clock';
 
 describe('localTime (instant → Asia/Kolkata date and time)', () => {
   it.each([
@@ -21,4 +21,9 @@ describe('localTime (instant → Asia/Kolkata date and time)', () => {
 it('writes a date the short way', () => {
   expect(formatDate('2027-01-01')).toBe('Fri 1 Jan');
   expect(formatDate('2027-01-31')).toBe('Sun 31 Jan');
+});
+
+it('writes a month in words', () => {
+  expect(formatMonth('2027-01')).toBe('Jan 2027');
+  expect(formatMonth('2028-12')).toBe('Dec 2028');
 });

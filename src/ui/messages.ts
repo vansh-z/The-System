@@ -1,6 +1,6 @@
 /** All wording for notices and refused actions (plan §14.3). */
-import { ACHIEVEMENTS } from '../config/achievements';
-import { DAILY_CLEAR_XP, WEALTH_LADDER } from '../config/rules';
+import { titleOf } from '../config/achievements';
+import { DAILY_CLEAR_XP } from '../config/rules';
 import { EngineError } from '../engine/store';
 import type { Notice } from '../engine/types';
 import { formatMeasure } from '../lib/measures';
@@ -22,6 +22,7 @@ const PROBLEMS: Record<string, string> = {
   newer_backup: 'This backup comes from a newer version. Update the app first.',
   damaged_backup: 'This backup is damaged. Nothing was changed.',
   bad_record: 'That value can not be right. Check it and try again.',
+  not_unlocked: 'This title is still locked.',
   too_late: 'It is too late to change this.',
   days_required: 'Choose at least one day.',
   bad_month_day: 'Enter a day from 1 to 31, last, or last Sunday.',
@@ -39,13 +40,12 @@ export function problemText(error: unknown): string {
   return PROBLEMS[code] ?? 'That did not work. Nothing was changed. Try again.';
 }
 
+/** A new rank or job is rare, so it opens a window. Rank E comes with the start. */
+const isRise = (id: string) => id === 'ASCENDANT' || (id.endsWith('_RANK') && id !== 'E_RANK');
+
 function unlockText(id: string): string {
   if (id.endsWith('_RANK')) return `Rank ${id[0]}.`;
-  if (id.startsWith('CLEAN_MONTH')) return 'Clean Month: no penalties.';
-  const title =
-    ACHIEVEMENTS.find((achievement) => achievement.id === id)?.title ??
-    WEALTH_LADDER.find((step) => id === `WEALTH_${step.paise / 100}`)?.title;
-  return `Title unlocked: ${title ?? id}.`;
+  return `Title unlocked: ${titleOf(id) ?? id}.`;
 }
 
 /** The banner line for a notice, or null for the ones that open a window instead. */
@@ -60,7 +60,7 @@ export function bannerText(notice: Notice): string | null {
     case 'streak':
       return `[NOTIFICATION] ${notice.name}: ${notice.days} days. DET +1`;
     case 'unlock':
-      return `[NOTIFICATION] ${unlockText(notice.id)}`;
+      return isRise(notice.id) ? null : `[NOTIFICATION] ${unlockText(notice.id)}`;
     case 'daily_clear':
       return `[DAILY QUEST CLEAR] +${DAILY_CLEAR_XP} XP`;
     case 'penalty_zone':
