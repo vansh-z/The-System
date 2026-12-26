@@ -733,7 +733,7 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 
 - **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Weekly goals follow on Monday 4 January, the first full week.
 - **A game begun before that date is a trial.** It plays by all the normal rules, from the first day. STATUS shows the days left.
-- **On day 1 the trial is replaced by a new game**, at midnight or whenever the app is next opened. XP, stats, quests and their edits, records, streaks, money and history all go. Four things stay: the name, the opening balances, the pay dates, and the phone settings (sound, notifications, app lock). It happens once, by itself, and no copy of the trial is kept. A game begun on or after day 1 can never be reset this way (`newJourney` in `onboarding.ts`, run by `db/game.ts`).
+- **On day 1 the trial is replaced by a new game**, at midnight or whenever the app is next opened. XP, stats, quests and their edits, records, streaks, money and history all go. Four things stay: the name, the opening balances, the pay dates, and the phone settings (sound, notifications, app lock). It happens once, by itself, and no copy of the trial is kept. A game begun on or after day 1 can never be reset this way, and neither can one that an older version already played past that date (`newJourney` in `onboarding.ts`, run by `db/game.ts`).
 - Reminders for day 1 and later are planned from the new game, so they are right even if the app stays closed that morning.
 - A trial backup restored after day 1 also becomes a new game.
 - Quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.

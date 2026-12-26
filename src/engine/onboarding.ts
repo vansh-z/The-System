@@ -91,7 +91,7 @@ export function onboard(state: State, now: Now, input: OnboardingInput): Result 
   });
 }
 
-/** A game begun before the journey is a trial. */
+/** A game begun and last played before the journey is a trial. */
 export const isTrial = (settings: Settings) => startDay(settings) < JOURNEY_START;
 export const trialOver = (state: State, now: Now) => isTrial(state.settings) && now.date >= JOURNEY_START;
 

@@ -4,6 +4,7 @@ import { addTodo, addTransaction, completeQuest, failQuest, setOptions } from '.
 import { monthlyCap } from './penalties';
 import { walletBalance } from './ledger';
 import { newGame, newJourney, onboard, trialOver, type OnboardingInput } from './onboarding';
+import { startDay } from './quests';
 import { status } from './status';
 import { Game, at } from './testkit';
 
@@ -102,6 +103,13 @@ describe('onboarding', () => {
       expect(trialOver(begin('00:00', {}, NEW_YEAR).state, at('2027-05-01'))).toBe(false);
       expect(trialOver(newJourney(state), at('2027-05-01'))).toBe(false);
       expect(trialOver(newGame(), at('2027-05-01'))).toBe(false);
+    });
+
+    it('is not a trial when an older version already played it past 1 January', () => {
+      const old = trial();
+      old.state = { ...old.state, settings: { ...old.state.settings, lastTickAt: '2027-01-20T09:00' } };
+      expect(trialOver(old.state, at('2027-01-21'))).toBe(false);
+      expect(startDay(old.state.settings)).toBe(NEW_YEAR);
     });
 
     it('leaves nothing behind but the name, the opening balances, the pay dates and the phone settings', () => {
