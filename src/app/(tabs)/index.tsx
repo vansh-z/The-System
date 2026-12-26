@@ -1,14 +1,18 @@
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { localTime } from '@/lib/clock';
+import { ACHIEVEMENTS } from '@/config/achievements';
+import { status } from '@/engine/status';
 import { formatINR } from '@/lib/money';
+import { useGameState } from '@/ui/GameProvider';
 import { Panel } from '@/ui/Panel';
+import { Row } from '@/ui/Row';
 import { Screen } from '@/ui/Screen';
 import { colors, space, text } from '@/ui/theme';
 
-// P0 preview of the starting status (plan §5). Replaced by engine-derived values in P3.
-const PREVIEW = { name: 'Player', level: 1, job: 'None', title: 'The Awakened', rank: 'E', xp: 0, xpNext: 1810, wealthPaise: 100_000 };
+// Choosing a title arrives with achievements in Phase 7. Until then everyone wears the first one.
+const TITLE = ACHIEVEMENTS.find(({ id }) => id === 'AWAKENED')!.title;
+
 const STATS = [
   { key: 'HP', icon: 'favorite' },
   { key: 'INT', icon: 'menu_book' },
@@ -18,57 +22,45 @@ const STATS = [
 ] as const;
 
 export default function StatusScreen() {
-  const now = localTime(new Date());
+  const state = useGameState();
+  const { level, xpInLevel, xpForNext, rank, job, stats, wealthPaise } = status(state);
   return (
     <Screen>
       <Panel title="Status" corners>
-        <Row label="Name" value={PREVIEW.name} />
+        <Row label="Name" value={state.settings.playerName} />
         <View style={styles.levelRow}>
           <Text style={text.label}>Level</Text>
-          <Text style={text.big}>{String(PREVIEW.level).padStart(2, '0')}</Text>
+          <Text style={text.big}>{String(level).padStart(2, '0')}</Text>
         </View>
-        <Row label="Job" value={PREVIEW.job} />
-        <Row label="Title" value={PREVIEW.title} />
-        <Row label="Rank" value={PREVIEW.rank} />
+        <Row label="Job" value={job ?? 'None'} />
+        <Row label="Title" value={TITLE} />
+        <Row label="Rank" value={rank} />
         <Text style={text.muted}>
-          XP {PREVIEW.xp} / {PREVIEW.xpNext}
+          XP {xpInLevel} / {xpForNext}
         </Text>
-        <View style={styles.track} accessibilityLabel={`${PREVIEW.xp} of ${PREVIEW.xpNext} XP`}>
-          <View style={[styles.fill, { width: `${(PREVIEW.xp / PREVIEW.xpNext) * 100}%` }]} />
+        <View style={styles.track} accessibilityLabel={`Level ${level}, ${xpInLevel} of ${xpForNext} XP`}>
+          <View style={[styles.fill, { width: `${(xpInLevel / xpForNext) * 100}%` }]} />
         </View>
         <View style={styles.grid}>
           {STATS.map((stat) => (
-            <View key={stat.key} style={styles.stat} accessibilityLabel={`${stat.key} 1`}>
+            <View key={stat.key} style={styles.stat} accessibilityLabel={`${stat.key} ${stats[stat.key]}`}>
               <SymbolView name={{ android: stat.icon }} tintColor={colors.glowBlue} size={20} />
               <Text style={text.label}>{stat.key}</Text>
-              <Text style={text.value}>1</Text>
+              <Text style={text.value}>{stats[stat.key]}</Text>
             </View>
           ))}
-          <View style={styles.stat} accessibilityLabel={`Wealth ${formatINR(PREVIEW.wealthPaise)}`}>
+          <View style={styles.stat} accessibilityLabel={`Wealth ${formatINR(wealthPaise)}`}>
             <SymbolView name={{ android: 'currency_rupee' }} tintColor={colors.glowBlue} size={20} />
             <Text style={text.label}>Wealth</Text>
-            <Text style={text.value}>{formatINR(PREVIEW.wealthPaise)}</Text>
+            <Text style={text.value}>{formatINR(wealthPaise)}</Text>
           </View>
         </View>
       </Panel>
-      <Text style={[text.muted, styles.clock]}>
-        {now.date} · {now.time} IST
-      </Text>
     </Screen>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={text.label}>{label}</Text>
-      <Text style={text.body}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   track: { height: 6, backgroundColor: colors.navyDeep },
   fill: { height: 6, backgroundColor: colors.systemBlue },
@@ -82,5 +74,4 @@ const styles = StyleSheet.create({
     borderColor: colors.navyDeep,
     padding: space.sm,
   },
-  clock: { textAlign: 'center' },
 });

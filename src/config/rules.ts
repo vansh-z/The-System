@@ -39,6 +39,7 @@ export const WEALTH_LADDER = [
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
+  playerName: '',
   restDays: [7],
   penaltyPerQuestPaise: 10_000,
   penaltyPerDayPaise: 10_000,

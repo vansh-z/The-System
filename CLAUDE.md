@@ -25,7 +25,10 @@ Run test, typecheck and lint before calling any task done.
   - `actions.ts` is the entry point (plus `tick` in `tick.ts` and `status` in `status.ts`). `types.ts` holds the table shapes.
   - Pay rewards only through `Tx.setReward` / `syncRewards`. They append the difference, so repeats and undo are safe.
   - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
-- `src/config/` — fixed rules (`rules.ts`), achievements, and seed data (`seed.ts`; quest templates arrive in Phase 2).
+- `src/config/` — fixed rules (`rules.ts`), achievements, and seed data (`seed.ts`, the whole quest list from plan §8).
+- `src/db/` — `schema.ts` (Drizzle), `repo.ts` (load and save), `game.ts` (state in memory, saved on every action), `client.ts` (opens it on the phone).
+  - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
+  - Screens read with `useGameState()` and act with `useGame().run((state, now) => someAction(state, now, …))`.
 - `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`).
 - `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`.
 - Tests sit next to the code as `*.test.ts`.
@@ -45,6 +48,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phases 0 (foundation) and 1 (System Engine) are done. Next is Phase 2, storage and seed data.
+One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine) and 2 (storage, seed data, onboarding) are done. Next is Phase 3, the quest loop UI.
 
 Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

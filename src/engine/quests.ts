@@ -2,9 +2,39 @@
 import { REVISION_XP, SYSTEM_STREAK_PCT } from '../config/rules';
 import { addDays, dateOf, daysBetween, monthEnd, monthOf, monthStart, noonAfter, weekStart, weekday } from './dates';
 import { runs, type Outcome, type Run } from './streaks';
-import type { LocalDate, QuestInstance, QuestTemplate, Settings, Stamp, XpTiers } from './types';
+import type { Category, LocalDate, QuestInstance, QuestTemplate, Settings, Stamp, XpTiers } from './types';
 
 const ALWAYS = { periodStart: '0000-01-01', periodEnd: '9999-12-31' };
+
+export const BLANK_TEMPLATE: QuestTemplate = {
+  id: '',
+  name: '',
+  description: '',
+  category: 'daily',
+  chain: null,
+  timeStart: null,
+  timeEnd: null,
+  dueDate: null,
+  xp: 10,
+  stat: null,
+  mandatory: false,
+  penaltyPaise: 0,
+  notePrompt: null,
+  xpTiers: null,
+  rule: null,
+  moneyAction: null,
+  bonusPoint: null,
+  skill: null,
+  achievement: null,
+  sortOrder: 0,
+  recurrence: { kind: 'once' },
+  startDate: null,
+  endDate: null,
+  deadlineAt: null,
+  activates: [],
+  retires: [],
+  status: 'active',
+};
 
 export type Occurrence = Pick<QuestInstance, 'periodKey' | 'periodStart' | 'periodEnd' | 'scheduledDate' | 'lockAt'>;
 
@@ -154,3 +184,11 @@ export function adherence(days: DayResult[], from: LocalDate, to: LocalDate): nu
   const missed = counted.reduce((sum, day) => sum + day.missed, 0);
   return done + missed === 0 ? null : (done * 100) / (done + missed);
 }
+
+const TODAY_CATEGORIES: Category[] = ['daily', 'todo', 'monthly', 'urgent', 'system'];
+
+/** What the Today list shows for a date: timed quests in order, then the rest. */
+export const questsOn = (instances: QuestInstance[], date: LocalDate): QuestInstance[] =>
+  instances
+    .filter((quest) => quest.scheduledDate === date && TODAY_CATEGORIES.includes(quest.category))
+    .sort((a, b) => (a.timeStart ?? '99:99').localeCompare(b.timeStart ?? '99:99') || a.sortOrder - b.sortOrder);

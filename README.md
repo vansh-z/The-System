@@ -4,7 +4,7 @@
 
 An offline Android app that turns daily life into an RPG: quests, levels, six stats, streaks, personal records and an expense tracker. One player, one phone, no server.
 
-Built with Expo (React Native), Expo Router and strict TypeScript, and tested with Vitest.
+Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict TypeScript, and tested with Vitest.
 
 ## Status
 
@@ -12,16 +12,17 @@ Built with Expo (React Native), Expo Router and strict TypeScript, and tested wi
 |---|---|
 | 0. Foundation: app shell, theme, money and time helpers | Done |
 | 1. System Engine: every game and money rule | Done |
-| 2. SQLite storage, seed data, onboarding | Next |
-| 3 to 9. Quest screens, wallet, records, notifications, release | Planned |
+| 2. SQLite storage, seed data, onboarding | Done |
+| 3. Quest screens: complete, fail, level up | Next |
+| 4 to 9. Wallet, records, quest editor, notifications, release | Planned |
 
 ## How it works
 
 ```
 Screens (Expo Router)
-   │  player action                ▲ live queries
+   │  player action                ▲ new state
    ▼                               │
-Repo: load rows → engine → write effects in one transaction      (Phase 2)
+Game: state in memory → engine → save effects in one SQLite transaction
    ▼
 System Engine: (state, now, action) → { effects, notices }
 ```
@@ -31,6 +32,7 @@ The engine in [`src/engine`](src/engine) is pure TypeScript. It has no React, no
 - **Derived, never stored.** Levels, stats, balances and streaks are calculated from append-only events, so they cannot drift from history.
 - **Safe to repeat.** Every reward has a deterministic id, so a double tap pays once. An undo appends the difference instead of deleting anything.
 - **Correct after days offline.** With no server, a tick replays each missed midnight and noon. A test proves that one 9-day catch-up equals opening the app every hour.
+- **All or nothing.** An action is saved in one transaction before the screen changes. Integration tests run on a real SQLite file.
 - **Exact money.** Amounts are integer paise, and transactions are corrected by reversal.
 
 ## Run it

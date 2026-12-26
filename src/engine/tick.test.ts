@@ -176,6 +176,49 @@ describe('weekly rules', () => {
   });
 });
 
+describe('milestone rules', () => {
+  const goal = (rule: QuestTemplate['rule'], over: Partial<QuestTemplate> = {}) =>
+    template('G', { category: 'main', recurrence: { kind: 'once' }, mandatory: false, rule, ...over });
+  const lift = (id: string, date: string, recordTypeId: string, weightG: number) => ({
+    id, recordTypeId, date, createdAt: `${date}T18:00`, weightG, reps: 1, distanceM: null, timeCs: null, voided: false,
+  });
+  const done = (rule: QuestTemplate['rule'], over: Partial<State>) =>
+    start([goal(rule)], over).quest('G:once').status === 'COMPLETED';
+
+  it('counts qualifying records', () => {
+    const recordEntries = [lift('a', '2026-12-01', 'squat', 100_000), lift('b', '2026-12-10', 'squat', 105_000)];
+    expect(done({ kind: 'records_at_least', count: 1 }, { recordEntries })).toBe(true);
+    expect(done({ kind: 'records_at_least', count: 2 }, { recordEntries })).toBe(false);
+  });
+
+  it('checks the best value of one record', () => {
+    const recordEntries = [lift('a', '2026-12-01', 'deadlift', 120_000)];
+    expect(done({ kind: 'best_at_least', recordTypeId: 'deadlift', value: 120_000 }, { recordEntries })).toBe(true);
+    expect(done({ kind: 'best_at_least', recordTypeId: 'deadlift', value: 120_001 }, { recordEntries })).toBe(false);
+    expect(done({ kind: 'best_at_least', recordTypeId: 'squat', value: 1 }, { recordEntries })).toBe(false);
+  });
+
+  it('needs a first entry for every record type', () => {
+    const recordTypes = state().recordTypes.filter((type) => ['squat', 'bench'].includes(type.id));
+    const squat = lift('a', '2026-12-01', 'squat', 100_000);
+    const rule = { kind: 'all_baselines' } as const;
+    expect(done(rule, { recordTypes, recordEntries: [squat] })).toBe(false);
+    expect(done(rule, { recordTypes, recordEntries: [squat, lift('b', '2026-12-01', 'bench', 60_000)] })).toBe(true);
+  });
+
+  it('needs an unbroken run', () => {
+    const rule = { kind: 'run_at_least', templateId: 'W04', count: 3 } as const;
+    expect(done(rule, { instances: history('W04', '2026-12-01', 3) })).toBe(true);
+    const broken = [...history('W04', '2026-12-01', 2), instance('W04', '2026-12-03', { status: 'FAILED' }), instance('W04', '2026-12-04')];
+    expect(done(rule, { instances: broken })).toBe(false);
+  });
+
+  it('never fails a milestone past its due date', () => {
+    const game = start([goal(null, { dueDate: '2027-01-05' })]).tick(at('2027-01-20'));
+    expect(game.quest('G:once')).toMatchObject({ status: 'PENDING', dueDate: '2027-01-05' });
+  });
+});
+
 describe('Glow Up → CHA', () => {
   const care = ['C01', 'C02', 'C03', 'C04', 'C05'];
   const quests = [

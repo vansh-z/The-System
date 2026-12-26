@@ -10,24 +10,24 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 and 1 are done: the foundation, and the System Engine that holds every rule in this guide.** The engine is tested but not connected to the screens yet, so you can't play until Phase 3.
+**Phases 0 to 2 are done: the foundation, the System Engine that holds every rule in this guide, and saving on the phone.** You can onboard and see your real quest list. You can't complete a quest until Phase 3, so anything on the list fails at noon the next day for now. Treat installs before Phase 4 as test runs.
 
 | Working today | Not built yet |
 |---|---|
-| Five-tab app shell: Status, Quests, Wallet, Records, Log | Connecting the engine to the app |
+| Onboarding, live Status window, today's quest list, wallet balances | COMPLETE and FAIL buttons, to-dos |
 | Blue and navy System window style | Database, so nothing is saved |
-| Status screen showing **fixed preview values** (Level 1, all stats 1, Wealth ₹1,000) | Quest list and the COMPLETE / FAIL buttons |
+| Everything saved in a database on the phone | Level-up and penalty windows |
 | Money formatting and India-time helpers, with tests | Expense tracker, records, notifications, backup |
 | System Engine: XP, levels, stats, streaks, records, penalties, Wealth, ranks, achievements | |
 
-The Quests, Wallet, Records and Log tabs are placeholders.
+The Records and Log tabs are placeholders.
 
 | Phase | What it adds | State |
 |---|---|---|
 | P0 | Foundation | Done |
 | P1 | System Engine: all the rules in this guide | Done |
-| **P2** | **Database, seed quests, onboarding** | **Next** |
-| P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | |
+| P2 | Database, seed quests, onboarding | Done |
+| **P3** | **Quest screens: COMPLETE, FAIL, level-up and penalty windows** | **Next** |
 | P4 | Wallet, backup, first APK. **Daily use with real data starts here.** | |
 | P5 | Personal records, streaks, Glow Up | |
 | P6 | Quest editor, main chains, urgent quests, pause | |
@@ -363,7 +363,7 @@ None of these has a penalty.
 
 ### 5.7 Urgent, side and to-do quests
 - **Urgent:** a real deadline, such as an installment or an application. 20 XP, or 40 for Germany items. Missing it costs **₹100** and adds a Recovery quest worth 20 XP.
-- **Side:** online course, technical blog post, merged open-source PR and mock interview give 40 INT XP each. Portfolio update and full-stack practice give 20 INT XP each. A haircut or grooming gives 10 CHA XP.
+- **Side:** each is offered once a month. An online course, technical blog post, merged open-source PR and mock interview give 40 INT XP each. Portfolio update and full-stack practice give 20 INT XP each. A haircut or grooming gives 10 CHA XP.
 - **To-do:** 10 XP each, for the first **5 a day** only. You can tag one with HP, INT or CHA.
 
 ### 5.8 Buttons on a quest

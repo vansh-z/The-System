@@ -74,7 +74,7 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Language | **TypeScript (strict)** | One language for engine, database and UI |
 | Navigation | **Expo Router** | File-based routes, the same idea as the Next.js App Router |
 | Database | **expo-sqlite** | Real SQL with transactions, stored on the phone |
-| ORM | **Drizzle ORM + drizzle-kit** | Typed schema and migrations. `useLiveQuery` refreshes screens after each write. |
+| ORM | **Drizzle ORM + drizzle-kit** | Typed schema and migrations. |
 | Validation | **zod** | Forms and backup imports |
 | Motion | **react-native-reanimated** (bundled with Expo) | Window open, level-up glow |
 | Charts | **react-native-svg** + small custom charts | A few bar and line charts; no chart library needed |
@@ -94,12 +94,12 @@ Alternatives rejected: Kotlin + Compose (new language, slower to review), Flutte
 ## 4. Architecture
 
 ```
-UI screens (Expo Router)  ── read with useLiveQuery ──▶  SQLite
+UI screens (Expo Router)  ◀── useGameState (re-renders after every saved action)
       │ actions: completeQuest · failQuest · excuseQuest · rescheduleQuest · undo
-      │          addExpense · addIncome · transfer · confirmPenalty · waivePenalty
-      │          logRecord · addTodo · saveTemplate · tick
+      │          addTransaction · confirmPenalty · waivePenalty · logRecord · addTodo · saveTemplate · tick
       ▼
-repo (src/db)   open transaction → load rows → call engine → write effects → commit
+game (src/db/game.ts)   state in memory → engine → save effects in one transaction → new state
+      │ loads once at launch, through repo (src/db/repo.ts) ──▶  SQLite
       ▼
 System Engine (src/engine, pure TypeScript, no React / DB / clock)
       stats · progression · quests · rules · streaks · records · penalties · ledger · budget · achievements · tick
@@ -323,7 +323,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays.
 
 ### 7.7 Auto-rules
-`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)`.
+`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines`.
 
 Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock.
 
@@ -483,7 +483,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 ### 8.7 Urgent quests
 Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before. If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
 
-### 8.8 Side quests (optional, never penalized)
+### 8.8 Side quests (optional, never penalized, each offered once a month)
 Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20, INT) · Technical blog post (Hard 40, INT) · Open-source PR merged (Hard 40, INT) · Full-stack practice (Normal 20, INT) · Mock interview (Hard 40, INT) · Haircut or grooming (Easy 10, CHA).
 
 ### 8.9 System quests
@@ -702,13 +702,20 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 
 **Ready for V2 and V3:** `origin = ai` on templates, `source_type` such as `health_connect` or `voice` on events, and new rule kinds through the rule registry. A `quest_proposals` table is added only in V2.
 
+**As built in P2:** ids are readable text (`D01:2027-01-04`), so the primary key is also the idempotency key. Column names follow the engine types in `src/engine/types.ts`, and the build fails if the two drift apart. A quest's chain is a plain column (`germany`, `engineer`, `physical`), so there is no `quest_chains` table. Timestamps are local `YYYY-MM-DDTHH:MM` text.
+
+The app keeps the whole state in memory and saves each action before showing it. If a save fails, nothing changes.
+
 ---
 
 ## 13. Screens
 
 Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on STATUS opens Settings.
 
-**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review seed quests and rest day → notification permission → optional app lock → title *The Awakened*.
+**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. Notification permission and the app lock are asked for in P8, when they exist.
+
+- Quests whose time has already passed today start tomorrow, so installing in the evening can't fail Awaken.
+- If this month's payday has passed, what is left in Spending becomes the survival budget for the month.
 
 **STATUS**
 - The Status window: NAME · LEVEL · JOB · TITLE · RANK, the XP bar, and the six stats (HP · INT · CHA · STR · DET · **WEALTH ₹**). Each stat shows a small *next point* hint: attribute XP progress, the next streak milestone, or the latest PR.
@@ -814,7 +821,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
 2. **Import:** zod check → dry-run summary → automatic export of the current data → replace everything in one transaction → `audit_log` entry.
 3. **W11 Seal the Records** completes itself when you export during the week.
-4. **Before every database migration**, the app copies the database file to `backups/`.
+4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
 5. Android Auto Backup is only a secondary net. Test it, and never rely on it.
 6. **CSV export** of transactions.
 7. **Never uninstall the app, or install a build signed with a different key, without a fresh export.** Uninstalling deletes all data.
@@ -880,7 +887,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 |---|---|---|
 | **P0 Foundation** ✅ | Expo SDK 58 app (default template, reset), strict TS, ESLint, Vitest, `CLAUDE.md`, folders (§21), theme tokens, `Panel` and `Screen`, 5-tab shell with a STATUS preview, `clock.ts` and `money.ts` with tests | Themed 5-tab app runs on the phone in Expo Go. `npm test` passes. |
 | **P1 System Engine** ✅ (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
-| **P2 Storage + seed** | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
+| **P2 Storage + seed** ✅ | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
 | **P3 Quest loop UI** | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
@@ -920,7 +927,7 @@ The-System/
 │   │   ├── dates.ts  types.ts  testkit.ts
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
-│   ├── db/      schema.ts  migrations/  client.ts  repo.ts
+│   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts
 │   ├── ui/      Panel, SystemNotice, StatRow, ProgressBar, QuestRow, QuestInfo, MoneyText, SystemButton, Keypad, Chart, theme.ts
 │   └── lib/     clock.ts  money.ts  backup.ts  notifications.ts
 ├── tests/integration.test.ts

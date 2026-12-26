@@ -48,7 +48,7 @@ describe('COMPLETE', () => {
   });
 
   it('needs a note when the quest asks for one', () => {
-    const game = start([template('Q', { requiresNote: true })]);
+    const game = start([template('Q', { notePrompt: 'What shipped?' })]);
     expect(() => act.completeQuest(game.state, at(MON), `Q:${MON}`, { note: '  ' })).toThrow('note_required');
   });
 

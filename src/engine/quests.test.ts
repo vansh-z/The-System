@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { occurrence } from './quests';
-import { template } from './testkit';
+import { occurrence, questsOn } from './quests';
+import { instance, template } from './testkit';
 import type { Recurrence } from './types';
 
 const on = (recurrence: Recurrence, date: string, over = {}) =>
@@ -73,5 +73,24 @@ describe('occurrence (plan §7.4, §7.5)', () => {
 
   it('never locks an undated one-off, such as a main milestone', () => {
     expect(on({ kind: 'once' }, '2027-01-04', { category: 'main' })?.lockAt).toBeNull();
+  });
+});
+
+describe("today's list", () => {
+  it('orders by time, with untimed quests last, and leaves out weekly goals and milestones', () => {
+    const list = questsOn(
+      [
+        instance('any', '2027-01-04'),
+        instance('late', '2027-01-04', { timeStart: '22:45' }),
+        instance('early', '2027-01-04', { timeStart: '06:00', sortOrder: 2 }),
+        instance('first', '2027-01-04', { timeStart: '06:00', sortOrder: 1 }),
+        instance('rent', '2027-01-04', { category: 'monthly', periodStart: '2027-01-01', periodEnd: '2027-01-31' }),
+        instance('week', '2027-01-04', { category: 'weekly' }),
+        instance('main', '2027-01-04', { category: 'main' }),
+        instance('other', '2027-01-05'),
+      ],
+      '2027-01-04',
+    );
+    expect(list.map((quest) => quest.templateId)).toEqual(['first', 'early', 'late', 'any', 'rent']);
   });
 });
