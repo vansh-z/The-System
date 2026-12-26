@@ -468,3 +468,8 @@ export function saveHabit(state: State, now: Now, input: StreakHabit): Result {
     tx.audit(at, 'habit', id, existing ? 'edit' : 'add', null);
   });
 }
+
+// ── Settings ────────────────────────────────────────────────────────────────
+
+export const setSounds = (state: State, now: Now, sounds: boolean): Result =>
+  act(state, now, (tx) => tx.setSettings({ sounds }));

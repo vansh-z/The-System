@@ -31,7 +31,7 @@ Run test, typecheck and lint before calling any task done.
   - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration that changes a table also needs a line in its `upgrade`.
   - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
   - Screens read with `useGameState()` and act with `useAction().act((state, now) => someAction(state, now, …))`, which also explains a refused action. Take today's date from `state.settings.lastTickAt`, not from the clock.
-- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `csv.ts`, `files.ts` (share sheet and file picker).
+- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `csv.ts`, `files.ts` (share sheet and file picker).
 - `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`, `QuestPanel` (QUEST INFO), `SystemWindows` (level-up, penalty, morning report and the banner), `messages.ts` (all wording for notices and refused actions).
 - Tests sit next to the code as `*.test.ts`.
 

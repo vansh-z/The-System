@@ -537,3 +537,10 @@ describe('wallet actions', () => {
     expect(() => act.addTransaction(start([]).state, now, input)).toThrow('bad_date');
   });
 });
+
+it('switches the sounds off and on', () => {
+  const game = start([]);
+  expect(game.state.settings.sounds).toBe(true);
+  expect(game.run((s) => act.setSounds(s, at(MON), false)).state.settings.sounds).toBe(false);
+  expect(game.run((s) => act.setSounds(s, at(MON), true)).state.settings.sounds).toBe(true);
+});

@@ -207,6 +207,7 @@ export type Settings = {
   penaltyPerDayPaise: number;
   penaltyPerMonthPaise: number;
   penaltyMonthBudgetPct: number;
+  sounds: boolean;
   onboardedAt: Stamp | null;
   lastTickAt: Stamp | null;
 };

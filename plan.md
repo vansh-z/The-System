@@ -77,6 +77,7 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Database | **expo-sqlite** | Real SQL with transactions, stored on the phone |
 | ORM | **Drizzle ORM + drizzle-kit** | Typed schema and migrations. |
 | Validation | The engine's own checks for forms; the Drizzle schema for backup imports | One source of truth, no extra library |
+| Sound | **expo-audio** (in Expo Go) | Short local sound effects; recording and background playback are switched off |
 | Motion | **react-native-reanimated** (bundled with Expo) | Window open, level-up glow |
 | Charts | **react-native-svg** + small custom charts | A few bar and line charts; no chart library needed |
 | Notifications | **expo-notifications**, local only | Reminders with no push server |
@@ -815,6 +816,21 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - Window open: fade + scale 0.96 → 1, 180 ms. Notifications slide in. Level-up glow under 1.2 s. Stat pulse. All skipped when Android *Remove animations* is on.
 - Touch targets ≥ 48 dp. Labels on every icon and status marker (for example "Awaken, completed"). System font scaling is respected. Screen-reader text such as "Level 12, 340 of 3,570 XP".
 
+### 14.6 Sounds
+Each kind of window has its own short sound, as in a game menu. `scripts/make-sounds.mjs` makes them all from plain waves, so they are original.
+
+| Sound | Plays when |
+|---|---|
+| `panel` | A tab or Settings opens |
+| `quest` | QUEST INFO opens |
+| `notice` | A banner appears |
+| `complete` | A banner reports a completed quest |
+| `window` | The morning report opens |
+| `level_up` | LEVEL UP opens |
+| `penalty` | PENALTY opens |
+
+A window that opens together with a banner plays only its own sound. Sounds mix with other apps' music, stay silent when the phone is on silent or vibrate, and can be switched off in Settings.
+
 ---
 
 ## 15. Notifications (on the phone, no server)
@@ -982,7 +998,7 @@ The-System/
 - **V3 (Autonomous System):** Health Connect (workouts, steps and sleep as *evidence* you confirm), calendar-based rest days, push-to-talk voice logging with on-device speech recognition (never an always-on microphone), bank-statement CSV import, a home-screen widget.
 
 ## 24. Parked
-Store with a game currency · Fatigue meter · title effects on stats · more job changes · random "Gate" challenge events · database encryption (SQLCipher) · sync or a second device · web, iOS, Wear OS · sound effects.
+Store with a game currency · Fatigue meter · title effects on stats · more job changes · random "Gate" challenge events · database encryption (SQLCipher) · sync or a second device · web, iOS, Wear OS.
 
 ---
 

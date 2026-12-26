@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   penaltyPerDayPaise: 10_000,
   penaltyPerMonthPaise: 50_000,
   penaltyMonthBudgetPct: 10,
+  sounds: true,
   onboardedAt: null,
   lastTickAt: null,
 };

@@ -20,6 +20,7 @@ import { Problem } from './Problem';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
 import { colors, space, text } from './theme';
+import { useSoundOnOpen, type SoundName } from './useSound';
 
 /** Everything the System announces: one window at a time, and a banner for small news. */
 export function SystemWindows() {
@@ -32,11 +33,13 @@ export function SystemWindows() {
   const close = () => closeWindows((notice) => notice === current);
   return (
     <>
-      {banner.length > 0 && <Banner key={banner.join()} lines={banner} />}
+      {banner.length > 0 && <Banner key={banner.join()} lines={banner} quiet={current !== undefined} />}
       <Modal visible={current !== undefined} transparent animationType="fade" onRequestClose={close}>
         <View style={styles.backdrop}>
           <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
-            {current && <Window notice={current} state={state} onClose={close} />}
+            {current && (
+              <Window key={current.kind === 'penalty' ? current.penaltyId : current.kind} notice={current} state={state} onClose={close} />
+            )}
           </ScrollView>
         </View>
       </Modal>
@@ -44,7 +47,10 @@ export function SystemWindows() {
   );
 }
 
+const WINDOW_SOUNDS: Partial<Record<Notice['kind'], SoundName>> = { level_up: 'level_up', penalty: 'penalty' };
+
 function Window({ notice, state, onClose }: { notice: Notice; state: State; onClose: () => void }) {
+  useSoundOnOpen(WINDOW_SOUNDS[notice.kind] ?? 'window');
   switch (notice.kind) {
     case 'new_day':
       return <MorningReport date={notice.date} state={state} onClose={onClose} />;
@@ -143,7 +149,11 @@ function PenaltyWindow({ penalty, state, onClose }: { penalty: Penalty; state: S
 const BANNER_MS = 5_000;
 const BANNER_LINES = 4;
 
-function Banner({ lines }: { lines: string[] }) {
+type BannerProps = { lines: string[]; /** A window opened with it and has its own sound. */ quiet: boolean };
+
+function Banner({ lines, quiet }: BannerProps) {
+  const completed = lines.some((line) => line.startsWith('[QUEST COMPLETE]'));
+  useSoundOnOpen(quiet ? null : completed ? 'complete' : 'notice');
   const { hideBanner } = useNotices();
   const { top } = useSafeAreaInsets();
   useEffect(() => {

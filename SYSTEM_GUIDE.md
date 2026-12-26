@@ -20,7 +20,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | Quest lists: Today, Week, Month, Main and Side | Achievements page and history (P7) |
 | COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Phone notifications (P8) |
 | To-dos for today and tomorrow | |
-| Personal records and streaks | |
+| Personal records, streaks and sounds | |
 | Expense tracker, budgets, savings goals, reconcile and CSV | |
 | Backup and restore | |
 
@@ -497,6 +497,9 @@ Taking money out of Savings needs a second confirmation and a reason.
 | **Reconcile** | Enter your real balances. The difference is recorded, and at month end this completes the Reconcile quest. |
 
 Taking money out of Savings needs a reason and a second tap, because it lowers your Wealth.
+
+### Sounds
+Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status.
 
 ### Backup
 Your records exist only on your phone. Android's own Google backup is switched off for this app. **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.

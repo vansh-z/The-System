@@ -216,10 +216,11 @@ describe('backup (plan §16)', () => {
     expect(loadState(db)).toEqual(game.getState());
   });
 
-  it('restores a backup from version 0.4.0, which had no archived record types', () => {
+  it('restores a backup from version 0.4.0, which had no archived record types and no sounds', () => {
     const state = play().game.getState();
     const file = JSON.parse(backupText(state, now));
     file.schema = 1;
+    delete file.settings.sounds;
     file.tables.recordTypes.forEach((type: { active?: boolean }) => delete type.active);
     expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
   });
