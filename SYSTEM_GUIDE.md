@@ -10,22 +10,22 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 3 are done. The full quest loop works:** open a quest, complete or fail it, earn XP, level up, and settle penalties.
+**Phases 0 to 4 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
 
 **Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
 | Working today | Not built yet |
 |---|---|
-| Onboarding, live Status window, alerts and the morning report | Expense tracker, budgets and backup (P4) |
-| Quest lists: Today, Week, Month, Main and Side | Record logging and the streaks page (P5) |
-| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Quest editor, urgent quests, pause and corrections (P6) |
-| To-dos for today and tomorrow | Achievements page and history (P7) |
-| Level-up and penalty windows | Phone notifications (P8) |
-| Everything saved in a database on the phone | |
+| Onboarding, live Status window, alerts and the morning report | Record logging and the streaks page (P5) |
+| Quest lists: Today, Week, Month, Main and Side | Quest editor, urgent quests, pause and corrections (P6) |
+| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Achievements page and history (P7) |
+| To-dos for today and tomorrow | Phone notifications (P8) |
+| Expense tracker, budgets, savings goals, reconcile and CSV | |
+| Backup and restore | |
 
-The Records and Log tabs are placeholders. The Wallet tab shows balances only.
+The Records and Log tabs are placeholders. Until P5, records can't be logged, so STR stays at 1.
 
-**Test installs:** data typed into Expo Go stays in Expo Go, and it can't move to the real app until Phase 4 adds export and import. To start over in Expo Go, clear its storage in the Android settings.
+**Use the APK for real data, not Expo Go.** They keep separate data. To move from one to the other, export a backup in the first and restore it on the first screen of the second.
 
 | Phase | What it adds | State |
 |---|---|---|
@@ -33,8 +33,8 @@ The Records and Log tabs are placeholders. The Wallet tab shows balances only.
 | P1 | System Engine: all the rules in this guide | Done |
 | P2 | Database, seed quests, onboarding | Done |
 | P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | Done |
-| **P4** | **Wallet, backup, first APK. Daily use with real data starts here.** | **Next** |
-| P5 | Personal records, streaks, Glow Up | |
+| P4 | Wallet, backup, first APK. Daily use with real data starts here. | Done |
+| **P5** | **Personal records, streaks, Glow Up** | **Next** |
 | P6 | Quest editor, main chains, urgent quests, pause | |
 | P7 | Achievements, titles, skills, ranks, job, history charts | |
 | P8 | Notifications, app lock, release | |
@@ -480,6 +480,23 @@ Example: failing Awaken and Lights Out on the same day costs ₹100, not ₹200.
 | **Savings** | ₹1,000 | **Yes** | Salary savings, startup pay, penalties, leftovers |
 
 Taking money out of Savings needs a second confirmation and a reason.
+
+### Using the Wallet tab
+| View | What you do there |
+|---|---|
+| **Today** | Type an amount, pick a category, tap **Add**. See today's Diet + Misc against ₹239.33, your balances and your savings goals. |
+| **Month** | See each category against its budget. The tick on a bar marks where spending should be today. Tap a line to change its budget from this month on. |
+| **History** | See every entry. Tap one to reverse a mistake, then enter it again. Export a CSV for a spreadsheet. |
+| **Reconcile** | Enter your real balances. The difference is recorded, and at month end this completes the Reconcile quest. |
+
+Taking money out of Savings needs a reason and a second tap, because it lowers your Wealth.
+
+### Backup
+Your records exist only on your phone. Android's own Google backup is switched off for this app. **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
+
+To restore, open the same screen, or use **Choose a file** on the first screen of a new install. The app checks the file and shows what is inside before it replaces anything.
+
+**Never uninstall the app without a fresh backup.** Uninstalling deletes everything.
 
 ### Monthly budget
 

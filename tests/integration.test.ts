@@ -7,6 +7,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { backupText, parseBackup } from '../src/db/backup';
 import { createGame } from '../src/db/game';
 import { copyBeforeMigration } from '../src/db/migrate';
 import { loadState, writeEffects } from '../src/db/repo';
@@ -73,24 +74,24 @@ it('installed in December, the journey starts on 1 January 2027 after a relaunch
   expect(loadState(db)).toEqual(game.getState());
 });
 
-describe('a played day', () => {
-  function play() {
-    const app = launch();
-    const { game } = app;
-    game.run((s, at) => onboard(s, at, ANSWERS));
-    now = { date: MON, time: '21:00' };
-    game.run((s, at) => completeQuest(s, at, `D01:${MON}`));
-    game.run((s, at) => completeQuest(s, at, `D02:${MON}`, { note: 'graphs', tiers: { easy: 1, medium: 1, hard: 0 } }));
-    game.run((s, at) => failQuest(s, at, `D16:${MON}`));
-    game.run((s, at) => confirmPenalty(s, at, `penalty:D16:${MON}`));
-    game.run((s, at) => addTodo(s, at, { id: 'todo-1', title: 'Buy eggs', date: '2027-01-05', stat: null }));
-    game.run((s, at) => logRecord(s, at, { id: 'rec-1', recordTypeId: 'deadlift', weightG: 100_000, reps: 5 }));
-    game.run((s, at) =>
-      addTransaction(s, at, { id: 'e-1', type: 'expense', amountPaise: 12_050, fromWalletId: 'spending', toWalletId: null, categoryKey: 'diet' }),
-    );
-    return app;
-  }
+function play() {
+  const app = launch();
+  const { game } = app;
+  game.run((s, at) => onboard(s, at, ANSWERS));
+  now = { date: MON, time: '21:00' };
+  game.run((s, at) => completeQuest(s, at, `D01:${MON}`));
+  game.run((s, at) => completeQuest(s, at, `D02:${MON}`, { note: 'graphs', tiers: { easy: 1, medium: 1, hard: 0 } }));
+  game.run((s, at) => failQuest(s, at, `D16:${MON}`));
+  game.run((s, at) => confirmPenalty(s, at, `penalty:D16:${MON}`));
+  game.run((s, at) => addTodo(s, at, { id: 'todo-1', title: 'Buy eggs', date: '2027-01-05', stat: null }));
+  game.run((s, at) => logRecord(s, at, { id: 'rec-1', recordTypeId: 'deadlift', weightG: 100_000, reps: 5 }));
+  game.run((s, at) =>
+    addTransaction(s, at, { id: 'e-1', type: 'expense', amountPaise: 12_050, fromWalletId: 'spending', toWalletId: null, categoryKey: 'diet' }),
+  );
+  return app;
+}
 
+describe('a played day', () => {
   it('reads back exactly as it was in memory', () => {
     const { db, game } = play();
     expect(loadState(db)).toEqual(game.getState());
@@ -169,5 +170,79 @@ describe('copy before a migration (plan §16)', () => {
     open.push(file);
     copyBeforeMigration(drizzle(file), 1, () => join(folder, 'never.db'));
     expect(existsSync(join(folder, 'never.db'))).toBe(false);
+  });
+});
+
+describe('backup (plan §16)', () => {
+  const problem = (text: string) => {
+    try {
+      parseBackup(text, now);
+      return null;
+    } catch (error) {
+      return (error as { code?: string }).code;
+    }
+  };
+  it('restores an identical state on a new phone', () => {
+    const old = play().game.getState();
+    const text = backupText(old, now);
+    folder = mkdtempSync(join(tmpdir(), 'the-system-'));
+    const { db, game } = launch();
+    game.restore(parseBackup(text, now));
+
+    const { auditLog, ...rest } = game.getState();
+    const { auditLog: oldLog, ...oldRest } = old;
+    expect(rest).toEqual(oldRest);
+    expect(auditLog.slice(0, -1)).toEqual(oldLog);
+    expect(auditLog.at(-1)).toMatchObject({ entity: 'backup', action: 'import' });
+    expect(status(game.getState())).toEqual(status(old));
+    expect(loadState(db)).toEqual(game.getState());
+  });
+
+  it('replaces what is there, and catches up from the time of the backup', () => {
+    const text = backupText(play().game.getState(), now);
+    const { game } = launch();
+    now = { date: '2027-01-05', time: '13:00' };
+    game.run((s, at) => addTodo(s, at, { id: 'later', title: 'After the backup', date: '2027-01-05', stat: null }));
+    game.restore(parseBackup(text, now));
+    expect(game.getState().templates.some((t) => t.id === 'later')).toBe(false);
+    expect(game.getState().instances.find((q) => q.id === `D03:${MON}`)?.status).toBe('FAILED');
+  });
+
+  it('keeps the current data when the import can not be saved', () => {
+    const { file, game, db } = play();
+    const before = game.getState();
+    const next = parseBackup(backupText(before, now), now);
+    file.exec(`create trigger broken before insert on unlocks begin select raise(abort, 'disk full'); end`.replace('unlocks', 'achievement_unlocks'));
+    expect(() => game.restore(next)).toThrow();
+    expect(game.getState()).toEqual(before);
+    expect(loadState(db)).toEqual(before);
+  });
+
+  it('refuses files that are not a complete backup', () => {
+    const good = backupText(play().game.getState(), now);
+    /** The same backup with one thing changed. */
+    const altered = (change: (file: any) => void) => {
+      const file = JSON.parse(good);
+      change(file);
+      return JSON.stringify(file);
+    };
+    expect(problem('not json')).toBe('not_a_backup');
+    expect(problem('{}')).toBe('not_a_backup');
+    expect(problem('null')).toBe('not_a_backup');
+    expect(problem(altered((f) => (f.schema += 1)))).toBe('newer_backup');
+    expect(problem(altered((f) => delete f.tables.penalties))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.transactions[0].amountPaise = '1000')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.transactions[0].amountPaise = 0.5)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.instances[0].name = null)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.wallets[0].surprise = 1)))).toBe('damaged_backup');
+    expect(problem(altered((f) => f.tables.wallets.push(f.tables.wallets[0])))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.transactions[0].toWalletId = 'gone')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.templates[0].recurrence = { kind: 'weekly' })))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.onboardedAt = null)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.playerName = { a: 1 })))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.penaltyPerDayPaise = '500')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.restDays = 7)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.settings.lastTickAt = 5)))).toBe('damaged_backup');
+    expect(problem(altered(() => {}))).toBeNull();
   });
 });

@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { onboard } from '@/engine/onboarding';
-import { parseRupees } from '@/lib/money';
+import { parseBalance } from '@/lib/money';
+import { ImportPanel } from '@/ui/BackupPanels';
 import { Field } from '@/ui/Field';
 import { useAction } from '@/ui/GameProvider';
 import { Panel } from '@/ui/Panel';
+import { Problem } from '@/ui/Problem';
 import { Row } from '@/ui/Row';
 import { Screen } from '@/ui/Screen';
 import { SystemButton } from '@/ui/SystemButton';
 import { text } from '@/ui/theme';
 
-/** An opening balance may be zero, which parseRupees rejects. Anything unreadable becomes NaN. */
-const balance = (input: string) => (/^0+$/.test(input.trim()) ? 0 : (parseRupees(input) ?? Number.NaN));
 const dayOfMonth = (input: string) => (/^\d{1,2}$/.test(input.trim()) ? Number(input) : Number.NaN);
 
 export default function Onboarding() {
@@ -32,6 +32,7 @@ export default function Onboarding() {
           <Text style={text.body}>Will you accept?</Text>
           <SystemButton label="Accept" onPress={() => setAccepted(true)} />
         </Panel>
+        <ImportPanel />
       </Screen>
     );
   }
@@ -41,8 +42,8 @@ export default function Onboarding() {
     act((state, now) =>
       onboard(state, now, {
         name,
-        savingsPaise: balance(savings),
-        spendingPaise: balance(spending),
+        savingsPaise: parseBalance(savings),
+        spendingPaise: parseBalance(spending),
         salaryDay: dayOfMonth(salaryDay),
         startupDay: dayOfMonth(startupDay),
       }),
@@ -76,11 +77,7 @@ export default function Onboarding() {
           Weekly goals start with the first full week.
         </Text>
       </Panel>
-      {problem && (
-        <Text accessibilityLiveRegion="polite" style={text.body}>
-          {problem}
-        </Text>
-      )}
+      <Problem text={problem} />
       <SystemButton label="Begin" onPress={begin} />
     </Screen>
   );

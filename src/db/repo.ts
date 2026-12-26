@@ -39,3 +39,20 @@ export function writeEffects(db: Database, effects: Effect[]): void {
     }
   });
 }
+
+const ROWS_PER_INSERT = 100;
+
+/** Replaces everything with an imported backup, in one transaction. */
+export function replaceState(db: Database, state: State): void {
+  db.transaction((tx) => {
+    tx.delete(settings).run();
+    const values = Object.entries(state.settings).map(([key, value]) => ({ key, value }));
+    tx.insert(settings).values(values).run();
+    for (const name of Object.keys(tables) as TableName[]) {
+      tx.delete(tableFor(name)).run();
+      for (let i = 0; i < state[name].length; i += ROWS_PER_INSERT) {
+        tx.insert(tableFor(name)).values(state[name].slice(i, i + ROWS_PER_INSERT)).run();
+      }
+    }
+  });
+}

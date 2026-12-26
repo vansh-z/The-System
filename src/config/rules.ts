@@ -41,6 +41,15 @@ export const WEALTH_LADDER = [
   { paise: 30_000_000, xp: 1_000, title: 'Sovereign Treasury' },
 ];
 
+/** The savings goals for 2027 (plan §11.6). */
+export const WEALTH_GOALS = [
+  { name: 'Base', paise: 20_000_000 },
+  { name: 'Stretch', paise: 30_000_000 },
+] as const;
+export const WEALTH_GOAL_END = '2027-12-31';
+
+export const BACKUP_DUE_DAYS = 7;
+
 export const DEFAULT_SETTINGS: Settings = {
   playerName: '',
   restDays: [7],

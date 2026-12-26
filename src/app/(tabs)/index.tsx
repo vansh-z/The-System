@@ -1,13 +1,17 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ACHIEVEMENTS } from '@/config/achievements';
-import { ATTRIBUTE_XP_PER_POINT, JOURNEY_START } from '@/config/rules';
-import { dateOf } from '@/engine/dates';
+import { ATTRIBUTE_XP_PER_POINT, BACKUP_DUE_DAYS, JOURNEY_START } from '@/config/rules';
+import { daysSinceBackup, monthSummary, spentToday, wealthTrack } from '@/engine/budget';
+import { dateOf, monthOf } from '@/engine/dates';
+import { dailyTarget } from '@/engine/ledger';
 import { dayResults, questsOn } from '@/engine/quests';
 import { status } from '@/engine/status';
 import type { State } from '@/engine/types';
 import { formatINR } from '@/lib/money';
+import { Bar } from '@/ui/Bar';
 import { useGameState, useNotices } from '@/ui/GameProvider';
 import { JourneyCountdown } from '@/ui/JourneyCountdown';
 import { Panel } from '@/ui/Panel';
@@ -35,7 +39,7 @@ export default function StatusScreen() {
   return (
     <Screen>
       {started ? <Alerts state={state} /> : <JourneyCountdown today={dateOf(state.settings.lastTickAt!)} />}
-      <Panel title="Status" corners>
+      <Panel title="Status" corners action={<SettingsButton />}>
         <Row label="Name" value={state.settings.playerName} />
         <View style={styles.levelRow}>
           <Text style={text.label}>Level</Text>
@@ -47,9 +51,7 @@ export default function StatusScreen() {
         <Text style={text.muted}>
           XP {xpInLevel} / {xpForNext}
         </Text>
-        <View style={styles.track} accessibilityLabel={`Level ${level}, ${xpInLevel} of ${xpForNext} XP`}>
-          <View style={[styles.fill, { width: `${(xpInLevel / xpForNext) * 100}%` }]} />
-        </View>
+        <Bar label={`Level ${level}, ${xpInLevel} of ${xpForNext} XP`} value={xpInLevel} max={xpForNext} />
         <View style={styles.grid}>
           {STATS.map((stat) => (
             <View key={stat.key} style={styles.stat} accessibilityLabel={`${stat.key} ${stats[stat.key]}`}>
@@ -69,7 +71,34 @@ export default function StatusScreen() {
         </View>
       </Panel>
       {started && <DailyQuest state={state} />}
+      <Money state={state} />
     </Screen>
+  );
+}
+
+function SettingsButton() {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.settings}>
+      <SymbolView name={{ android: 'settings' }} tintColor={colors.glowBlue} size={22} />
+    </Pressable>
+  );
+}
+
+function Money({ state }: { state: State }) {
+  const today = dateOf(state.settings.lastTickAt!);
+  const spent = spentToday(state, today);
+  const target = dailyTarget(state, monthOf(today));
+  const { leftPaise } = monthSummary(state, today);
+  const [base] = wealthTrack(state, today);
+  return (
+    <Panel title="Wallet">
+      <Row label="Spent today" value={`${formatINR(spent)} / ${formatINR(target)}`} danger={spent > target} />
+      <Row label="Budget left" value={formatINR(leftPaise)} danger={leftPaise < 0} />
+      <Row
+        label={`Goal ${formatINR(base.goalPaise)}`}
+        value={`${formatINR(Math.abs(base.aheadPaise))} ${base.aheadPaise < 0 ? 'behind' : 'ahead'}`}
+      />
+    </Panel>
   );
 }
 
@@ -80,6 +109,7 @@ function Alerts({ state }: { state: State }) {
   const open = (id: string) => state.instances.filter((quest) => quest.templateId === id && quest.status === 'PENDING');
   const zone = open('X02');
   const job = open('X04');
+  const backupDays = daysSinceBackup(state, dateOf(state.settings.lastTickAt!));
   return (
     <>
       {zone.length > 0 && (
@@ -98,6 +128,12 @@ function Alerts({ state }: { state: State }) {
             tone="danger"
             onPress={() => show(pending.map(({ id, amountPaise }) => ({ kind: 'penalty', penaltyId: id, amountPaise })))}
           />
+        </Panel>
+      )}
+      {backupDays >= BACKUP_DUE_DAYS && (
+        <Panel title="Notification" alert>
+          <Text style={text.body}>No backup for {backupDays} days. Your records exist only on this phone.</Text>
+          <SystemButton label="Back up" tone="quiet" onPress={() => router.push('/settings')} />
         </Panel>
       )}
       {job.length > 0 && (
@@ -136,8 +172,7 @@ function DailyQuest({ state }: { state: State }) {
 
 const styles = StyleSheet.create({
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  track: { height: 6, backgroundColor: colors.navyDeep },
-  fill: { height: 6, backgroundColor: colors.systemBlue },
+  settings: { width: 48, height: 48, margin: -space.sm, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   statName: { flex: 1 },
   stat: {

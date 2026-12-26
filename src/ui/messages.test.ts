@@ -20,5 +20,5 @@ describe('banner lines', () => {
 
 it('explains a refused action, and never shows a raw error', () => {
   expect(problemText(new EngineError('note_required'))).toBe('Write the note first.');
-  expect(problemText(new Error('SQLITE_FULL'))).toBe('Could not save. Nothing was changed. Try again.');
+  expect(problemText(new Error('SQLITE_FULL'))).toBe('That did not work. Nothing was changed. Try again.');
 });

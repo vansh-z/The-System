@@ -4,11 +4,13 @@ import { Text } from 'react-native';
 import { addTodo } from '@/engine/actions';
 import { addDays } from '@/engine/dates';
 import type { QuestStat, QuestTemplate } from '@/engine/types';
+import { newId } from '@/lib/id';
 
 import { Choices } from './Choices';
 import { Field } from './Field';
 import { useAction } from './GameProvider';
 import { Panel } from './Panel';
+import { Problem } from './Problem';
 import { SystemButton } from './SystemButton';
 import { text } from './theme';
 
@@ -23,12 +25,9 @@ const STATS = [
   { value: 'CHA', label: 'CHA' },
 ] as const;
 
-/** Made with the form, so tapping twice adds one to-do. */
-const newId = () => `todo:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
 export function TodoForm({ today, templates }: { today: string; templates: QuestTemplate[] }) {
   const { act, problem } = useAction();
-  const [id, setId] = useState(newId);
+  const [id, setId] = useState(() => newId('todo'));
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');
   const [day, setDay] = useState<(typeof DAYS)[number]['value']>('today');
@@ -49,7 +48,7 @@ export function TodoForm({ today, templates }: { today: string; templates: Quest
       time: time.trim() || undefined,
     };
     if (!act((state, now) => addTodo(state, now, todo))) return;
-    setId(newId());
+    setId(newId('todo'));
     setTitle('');
     setTime('');
   };
@@ -65,11 +64,7 @@ export function TodoForm({ today, templates }: { today: string; templates: Quest
           <SystemButton label="Add" onPress={add} />
         </>
       )}
-      {problem && (
-        <Text accessibilityLiveRegion="polite" style={text.body}>
-          {problem}
-        </Text>
-      )}
+      <Problem text={problem} />
       {planned.length > 0 && (
         <Text style={text.muted}>
           Tomorrow ({planned.length}): {planned.map((todo) => todo.name).join(' · ')}

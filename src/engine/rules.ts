@@ -67,6 +67,9 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       );
     case 'export_done':
       return state.auditLog.some((a) => a.action === 'export' && dateOf(a.at) >= from && dateOf(a.at) <= to);
+    // Only from the quest's own day, because an earlier count can't close the month.
+    case 'reconcile_done':
+      return state.auditLog.some((a) => a.action === 'reconcile' && dateOf(a.at) >= quest.scheduledDate);
     case 'daily_clear':
       return dayResults(state.instances).some((day) => day.date === quest.scheduledDate && isClear(day));
     case 'clears_in_a_row':

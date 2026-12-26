@@ -8,6 +8,12 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return new Date(toMs(date) + days * DAY_MS).toISOString().slice(0, 10); // throws RangeError on an invalid date
 }
 
+/** True for a real calendar date written as 'YYYY-MM-DD'. */
+export function isDate(text: string): boolean {
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(text) ? toMs(text) : Number.NaN;
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+}
+
 export const daysBetween = (from: LocalDate, to: LocalDate) => (toMs(to) - toMs(from)) / DAY_MS;
 
 /** Monday = 1 … Sunday = 7. */
