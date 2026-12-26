@@ -174,6 +174,7 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
         <>
           <Text style={text.label}>Days</Text>
           <Choices
+            oneRow
             label="Days"
             options={DAYS}
             value={days.map(String)}

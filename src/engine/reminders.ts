@@ -14,7 +14,8 @@ export type Reminder = { at: Stamp } & (
   /** Minutes until midnight. */
   | { kind: 'lights_out'; minutes: number }
   | { kind: 'money'; names: string[] }
-  | { kind: 'review'; backup: boolean }
+  /** Sunday evening: the review while it is `open`, and a backup if the week has none. */
+  | { kind: 'review'; open: boolean; backup: boolean }
   | { kind: 'urgent'; questId: string; name: string; hours: number }
 );
 
@@ -24,7 +25,8 @@ const isMoney = ({ category, moneyAction, rule }: QuestInstance) =>
 
 function onDay(state: State, date: LocalDate): Reminder[] {
   const { settings, overrides, auditLog } = state;
-  const open = scheduleOn(state, date).filter((quest) => quest.status === 'PENDING');
+  const listed = scheduleOn(state, date);
+  const open = listed.filter((quest) => quest.status === 'PENDING');
   const found: Reminder[] = [];
 
   const closing = (quest: QuestInstance) => quest.moneyAction === null || isSweep(quest.moneyAction);
@@ -49,10 +51,13 @@ function onDay(state: State, date: LocalDate): Reminder[] {
     const at = `${date}T${timeStart}`;
     if (templateId === LIGHTS_OUT) {
       found.push({ at, kind: 'lights_out', minutes: 24 * 60 - Number(timeStart.slice(0, 2)) * 60 - Number(timeStart.slice(3)) });
-    } else if (templateId === WEEKLY_REVIEW) {
-      const backedUp = auditLog.some((entry) => entry.action === 'export' && weekStart(dateOf(entry.at)) === weekStart(date));
-      found.push({ at, kind: 'review', backup: !backedUp });
-    } else starts.set(at, [...(starts.get(at) ?? []), quest]);
+    } else if (templateId !== WEEKLY_REVIEW) starts.set(at, [...(starts.get(at) ?? []), quest]);
+  }
+  const review = listed.find(({ templateId }) => templateId === WEEKLY_REVIEW);
+  if (review?.timeStart && settings.reminderQuests.includes(WEEKLY_REVIEW)) {
+    const backup = !auditLog.some((entry) => entry.action === 'export' && weekStart(dateOf(entry.at)) === weekStart(date));
+    const pending = review.status === 'PENDING';
+    if (pending || backup) found.push({ at: `${date}T${review.timeStart}`, kind: 'review', open: pending, backup });
   }
   for (const [at, quests] of starts) found.push({ at, kind: 'start', names: names(quests) });
   return found;

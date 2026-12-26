@@ -66,7 +66,8 @@ function syncOnce(tx: Tx, id: string, at: Stamp): void {
   if (template.recurrence.kind !== 'once' || !quest) return;
   if (quest.status !== 'PENDING' && quest.statusReason !== NOT_NEEDED) return;
   const active = template.status === 'active';
-  const when = occurrence({ ...template, status: 'active', startDate: null, endDate: null }, dateOf(at))!;
+  const when = occurrence({ ...template, status: 'active', startDate: null, endDate: null }, dateOf(at));
+  if (!when) return; // a to-do of an earlier day
   const fresh = createInstance(template, when, tx.state.settings);
   tx.update('instances', quest.id, {
     ...fresh,
@@ -93,7 +94,11 @@ export function saveTemplate(state: State, now: Now, quest: QuestTemplate): Resu
       tx.insert('templates', next);
       return;
     }
-    const { status, startDate, endDate, activates, retires, sortOrder } = existing;
+    const { status, endDate, activates, retires, sortOrder } = existing;
+    // An edit starts with the next day, so a weekday added today must not list a quest whose time may be over.
+    const today = dateOf(at);
+    const added = quest.category === 'daily' && !occurrence(existing, today) && occurrence({ ...next, status, startDate: existing.startDate, endDate }, today);
+    const startDate = added ? addDays(today, 1) : existing.startDate;
     tx.update('templates', quest.id, { ...next, status, startDate, endDate, activates, retires, sortOrder });
     syncOnce(tx, quest.id, at);
     tx.audit(at, 'template', quest.id, 'edit', null);

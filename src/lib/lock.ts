@@ -2,7 +2,14 @@
 import { authenticateAsync, cancelAuthenticate, getEnrolledLevelAsync, SecurityLevel } from 'expo-local-authentication';
 import { allowScreenCaptureAsync, preventScreenCaptureAsync } from 'expo-screen-capture';
 
-export const hasScreenLock = async (): Promise<boolean> => (await getEnrolledLevelAsync()) !== SecurityLevel.NONE;
+export type ScreenLock = 'none' | 'pin' | 'fingerprint';
+
+/** What the phone can ask for. Android shows the fingerprint or face check first when one is saved, with the PIN as a way out. */
+export async function screenLock(): Promise<ScreenLock> {
+  const level = await getEnrolledLevelAsync();
+  if (level === SecurityLevel.NONE) return 'none';
+  return level === SecurityLevel.SECRET ? 'pin' : 'fingerprint';
+}
 
 const ask = () => authenticateAsync({ promptMessage: 'Unlock The System', requireConfirmation: false });
 

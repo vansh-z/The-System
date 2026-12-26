@@ -1,15 +1,22 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { QuestInstance, QuestStatus } from '@/engine/types';
+import { penaltyAmount } from '@/engine/penalties';
+import type { QuestInstance, QuestStatus, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { formatINR } from '@/lib/money';
 
+import { useGameState } from './GameProvider';
 import { colors, space, text } from './theme';
 
 const MARK: Record<QuestStatus, string> = { PENDING: '☐', COMPLETED: '✓', FAILED: '✕', EXCUSED: '–', RESCHEDULED: '–' };
 
-export const costsMoney = (quest: QuestInstance) => quest.mandatory && !quest.onRestDay && quest.penaltyPaise > 0;
+/** What a miss did cost, or would cost now. The caps can lower it to nothing. */
+export function missCost(state: State, quest: QuestInstance): number {
+  if (!quest.mandatory || quest.onRestDay || quest.penaltyPaise === 0) return 0;
+  const charged = state.penalties.find((row) => row.instanceId === quest.id && row.status !== 'voided');
+  return charged?.amountPaise ?? penaltyAmount(state, quest.penaltyPaise, quest.scheduledDate);
+}
 
 /** When an urgent quest ends, for example 'Wed 6 Jan 17:00'. Other quests have no deadline. */
 export const deadlineText = ({ category, lockAt }: QuestInstance) =>
@@ -21,7 +28,8 @@ export function QuestRow({ quest, when }: { quest: QuestInstance; when?: string 
   const reward = quest.stat ? `${xp} XP · ${quest.stat}` : `${xp} XP`;
   const time = when ?? quest.timeStart;
   const atStake = quest.status === 'PENDING' || quest.status === 'FAILED';
-  const penalty = atStake && costsMoney(quest) ? formatINR(quest.penaltyPaise) : null;
+  const cost = missCost(useGameState(), quest);
+  const penalty = atStake && cost > 0 ? formatINR(cost) : null;
   return (
     <Link href={{ pathname: '/quest/[id]', params: { id: quest.id } }} asChild>
       <Pressable

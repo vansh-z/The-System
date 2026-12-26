@@ -2,7 +2,7 @@
   "expo": {
     "name": "The System",
     "slug": "the-system",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "thesystem",
@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.vanshz.thesystem",
-      "versionCode": 7,
+      "versionCode": 8,
       "allowBackup": true,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",

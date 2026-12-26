@@ -9,13 +9,15 @@ type Props<T> = {
   /** A list when several can be chosen at once. */
   value: T | null | readonly T[];
   onChange: (value: T) => void;
+  /** One row of equal columns, for short labels such as the days of the week. */
+  oneRow?: boolean;
 };
 
 /** A row of options where one is chosen, or several when `value` is a list. */
-export function Choices<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function Choices<T extends string>({ label, options, value, onChange, oneRow = false }: Props<T>) {
   const several = Array.isArray(value);
   return (
-    <View accessibilityLabel={label} accessibilityRole={several ? undefined : 'radiogroup'} style={styles.row}>
+    <View accessibilityLabel={label} accessibilityRole={several ? undefined : 'radiogroup'} style={[styles.row, oneRow && styles.oneRow]}>
       {options.map((option) => {
         const selected = several ? value.includes(option.value) : option.value === value;
         return (
@@ -24,7 +26,7 @@ export function Choices<T extends string>({ label, options, value, onChange }: P
             accessibilityRole={several ? 'checkbox' : 'radio'}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.option, selected && styles.selected]}>
+            style={[styles.option, oneRow && styles.column, selected && styles.selected]}>
             <Text style={[text.label, selected && styles.selectedText]}>{option.label}</Text>
           </Pressable>
         );
@@ -46,6 +48,8 @@ const styles = StyleSheet.create({
     borderColor: colors.navyDeep,
     borderRadius: 3,
   },
+  oneRow: { flexWrap: 'nowrap', gap: space.xs },
+  column: { flexBasis: 0, minWidth: 0, paddingHorizontal: 0 },
   selected: { borderColor: colors.systemBlue, backgroundColor: colors.navyDeep },
   selectedText: { color: colors.glowBlue },
 });

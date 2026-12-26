@@ -33,7 +33,7 @@ export class Tx {
   readonly state: State;
   /**
    * Set by `startUndo` when a quest is reopened, a record voided or a payment reversed: only then may rewards be
-   * taken back. Holds the completed milestones that were still met at that moment, so the undo is what ends them.
+   * taken back. Holds the quests completed by their rule that were still met at that moment, so the undo is what ends them.
    */
   undoing: Set<string> | null = null;
   /** Days with a reopened quest. Only their Daily Quest clear may be taken back. */

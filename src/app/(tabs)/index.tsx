@@ -245,7 +245,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   statName: { flex: 1 },
   stat: {
-    width: '48%',
+    flexBasis: '45%', // two in a row, and they fill it
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
