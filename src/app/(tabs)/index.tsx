@@ -127,7 +127,7 @@ function Money({ state }: { state: State }) {
 
 /** What needs an answer: penalties first, then the System's own quests. */
 function Alerts({ state }: { state: State }) {
-  const { show } = useNotices();
+  const { show, beforeGap } = useNotices();
   const pending = state.penalties.filter((penalty) => penalty.status === 'pending');
   const open = (id: string) => state.instances.filter((quest) => quest.templateId === id && quest.status === 'PENDING');
   const zone = open('X02');
@@ -138,6 +138,14 @@ function Alerts({ state }: { state: State }) {
   const dayOff = state.overrides.find(({ startDate, endDate }) => startDate <= today && endDate >= today);
   return (
     <>
+      {beforeGap !== null && (
+        <Panel title="Notification" alert>
+          <Text style={text.body}>
+            The phone’s clock was ahead, and the System has already played to {formatDate(today)}. Settings can take it back to before that.
+          </Text>
+          <SystemButton label="Open settings" tone="quiet" onPress={() => router.navigate('/settings')} />
+        </Panel>
+      )}
       {zone.length > 0 && (
         <Panel title="Penalty Zone" alert tone="danger">
           <Text style={text.body}>Clear the Daily Quest to survive.</Text>

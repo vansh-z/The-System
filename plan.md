@@ -125,7 +125,7 @@ System Engine (src/engine, pure TypeScript, no React / DB / clock)
 
 All of it runs in **one SQLite transaction**.
 
-A catch-up replays every missed midnight and noon in order, so one tick after a week away gives exactly the same result as opening the app every hour. If the phone clock moves backwards, the engine keeps its last known time.
+A catch-up replays every missed midnight and noon in order, so one tick after a week away gives exactly the same result as opening the app every hour. If the phone clock moves backwards, the engine keeps its last known time (§16 has the way back).
 
 ### 4.2 Time
 - Asia/Kolkata (UTC+05:30, no daylight saving). `src/lib/clock.ts` is the only module that turns an instant into a local date and time. It uses a fixed +05:30 offset, so it needs no device time-zone support. If the time zone ever becomes configurable (Germany has daylight saving), switch it to `Intl` time zones.
@@ -881,6 +881,9 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
 2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
+   - Money amounts, settings and dates outside what the app can write are refused. A backup that is ahead of the phone's date is allowed with a warning.
+   - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). When the game is ahead of the phone's date, STATUS says so and Settings offers *Go back to before the clock change*.
+   - If the game can't be read or saved, the warning screen still offers export and restore, behind the app lock.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
 5. **Android Auto Backup is on** (`allowBackup: true`) since P6, as a second safety net. Android copies the app's data (up to 25 MB) to a private folder in your Google Drive about once a day, when the phone is idle and on Wi-Fi, if backup is on in the phone's settings. With a screen lock set, the copy is encrypted with it. A reinstall or a new phone gets the latest copy back before the first launch. Android skips an app that was force-stopped until you open it again. It can be a day old and you can't open it, so keep exporting.
@@ -919,6 +922,8 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **Quest management:** an edit leaves history alone; every seeded quest passes the editor's checks; pause, archive and resume; a withdrawn urgent quest costs nothing; an urgent quest fails at its deadline with a penalty and a Recovery; days off that end early; the schedule for days ahead stores nothing; Departure waits for the whole chain.
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
+
+**Regression tests** (`src/engine/regressions.test.ts`): one for each engine bug found in the audit before 1.0.
 **Phone checklist for each phase:** onboarding, a full day, COMPLETE and FAIL, a level-up, a penalty, an expense, a PR, a streak milestone, backup and restore.
 
 ---

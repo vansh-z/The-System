@@ -1,5 +1,6 @@
 /** The running game: state in memory, saved on every action. The app has exactly one. */
 import { recordImport } from '../engine/actions';
+import { dateOf, daysBetween } from '../engine/dates';
 import { applyEffects } from '../engine/store';
 import { newJourney, trialOver } from '../engine/onboarding';
 import { tick } from '../engine/tick';
@@ -17,7 +18,11 @@ export type Game = {
   restore: (backup: State) => Notice[];
 };
 
-export function createGame(db: Database, clock: () => Now): Game {
+/**
+ * `keep` gets the game as it was before more than a day is replayed, or before the trial is replaced.
+ * A phone clock that was ahead does either for good, so the player needs a way back (plan §16).
+ */
+export function createGame(db: Database, clock: () => Now, keep: (state: State, now: Now) => void = () => {}): Game {
   let state = loadState(db);
   const listeners = new Set<() => void>();
 
@@ -28,8 +33,11 @@ export function createGame(db: Database, clock: () => Now): Game {
 
   const run: Game['run'] = (action) => {
     const now = clock();
+    const over = trialOver(state, now);
+    const { lastTickAt } = state.settings;
+    if (over || (lastTickAt !== null && daysBetween(dateOf(lastTickAt), now.date) > 1)) keep(state, now);
     // The one reset there is: day 1 replaces the trial with a new game (plan §13).
-    if (trialOver(state, now)) {
+    if (over) {
       const journey = newJourney(state);
       replaceState(db, journey);
       change(journey);
@@ -50,9 +58,13 @@ export function createGame(db: Database, clock: () => Now): Game {
     run,
     tick: () => (state.settings.onboardedAt === null ? [] : run(tick)),
     restore: (backup) => {
-      replaceState(db, backup);
-      change(backup);
-      return run(recordImport);
+      const now = clock();
+      const base = trialOver(backup, now) ? newJourney(backup) : backup;
+      const { effects, notices } = recordImport(base, now);
+      const next = applyEffects(base, effects);
+      replaceState(db, next);
+      change(next);
+      return notices;
     },
   };
 }

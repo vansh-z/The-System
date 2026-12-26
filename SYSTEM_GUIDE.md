@@ -572,6 +572,8 @@ Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and p
 ### Backup
 **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
 
+**Don't set the phone's date ahead to try things.** The System believes it: missed quests fail, and in the trial the new game starts early. If it happens, correct the date. STATUS then tells you, and *Settings → Restore → Go back to before the clock change* brings your game back.
+
 Android also makes its own copy as a second safety net, about once a day, in a private folder of your Google Drive. It needs *Backup* switched on in your phone's settings, a Google account and Wi-Fi. Set a screen lock, because the copy is encrypted with it. After a reinstall or on a new phone, Android puts the latest copy back by itself. You can't open or check this copy, so keep exporting.
 
 To restore, open the same screen, or use **Choose a file** on the first screen of a new install. The app checks the file and shows what is inside before it replaces anything.

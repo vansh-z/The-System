@@ -1,10 +1,16 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
 
+import { isFromAhead } from '@/db/backup';
 import { openGame } from '@/db/client';
 import type { Game } from '@/db/game';
+import { dateOf } from '@/engine/dates';
 import type { Notice, State } from '@/engine/types';
+import { localTime } from '@/lib/clock';
+import { readBeforeGap } from '@/lib/files';
 
+import { AppLock } from './AppLock';
+import { ExportPanel, ImportPanel } from './BackupPanels';
 import { bannerText, problemText } from './messages';
 import { Panel } from './Panel';
 import { Screen } from './Screen';
@@ -16,7 +22,13 @@ type Inbox = {
   /** The latest small news. It hides by itself. */
   banner: string[];
 };
-type Notices = Inbox & { show: (notices: Notice[]) => void; closeWindows: (match: (notice: Notice) => boolean) => void; hideBanner: () => void };
+type Notices = Inbox & {
+  /** The game as it was before a phone clock that was ahead played it forward. Null when that did not happen. */
+  beforeGap: string | null;
+  show: (notices: Notice[]) => void;
+  closeWindows: (match: (notice: Notice) => boolean) => void;
+  hideBanner: () => void;
+};
 
 const GameContext = createContext<Game | null>(null);
 const NoticesContext = createContext<Notices | null>(null);
@@ -53,6 +65,13 @@ export function useAction() {
   return { act, problem };
 }
 
+function findBeforeGap({ settings: { lastTickAt } }: State): string | null {
+  const now = localTime(new Date());
+  if (lastTickAt === null || dateOf(lastTickAt) <= now.date) return null;
+  const copy = readBeforeGap();
+  return copy !== null && isFromAhead(copy, now) ? copy : null;
+}
+
 // ponytail: a tick per minute rescans all history. Tick only at midnight, noon and deadlines if phones lag.
 const TICK_MS = 60_000;
 
@@ -61,6 +80,8 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
   const [opened, setOpened] = useState<Game | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [{ windows, banner }, setInbox] = useState<Inbox>({ windows: [], banner: [] });
+
+  const [beforeGap, setBeforeGap] = useState<string | null>(null);
 
   const show = useCallback((notices: Notice[]) => {
     if (notices.length === 0) return;
@@ -74,21 +95,32 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
   const game = useMemo<Game | null>(() => {
     if (!opened) return null;
     const announce = (notices: Notice[]) => {
+      setBeforeGap(findBeforeGap(opened.getState()));
       show(notices);
       return notices;
     };
-    return { ...opened, run: (action) => announce(opened.run(action)), tick: () => announce(opened.tick()), restore: (backup) => announce(opened.restore(backup)) };
+    return {
+      ...opened,
+      run: (action) => announce(opened.run(action)),
+      tick: () => announce(opened.tick()),
+      restore: (backup) => {
+        const notices = opened.restore(backup);
+        setError(null);
+        return announce(notices);
+      },
+    };
   }, [opened, show]);
 
   const notices = useMemo<Notices>(
     () => ({
       windows,
       banner,
+      beforeGap,
       show,
       closeWindows: (match) => setInbox((inbox) => ({ ...inbox, windows: inbox.windows.filter((w) => !match(w)) })),
       hideBanner: () => setInbox((inbox) => ({ ...inbox, banner: [] })),
     }),
-    [windows, banner, show],
+    [windows, banner, beforeGap, show],
   );
 
   useEffect(() => {
@@ -118,21 +150,29 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
     };
   }, [game]);
 
-  if (error) {
-    return (
-      <Screen>
-        <Panel title="Warning" alert tone="danger">
-          <Text style={text.body}>The System could not read or save its records. Restart the app.</Text>
-          <Text style={text.muted}>{error}</Text>
-        </Panel>
-      </Screen>
-    );
-  }
+  const warning = error && (
+    <Panel title="Warning" alert tone="danger">
+      <Text style={text.body}>The System could not read or save its records. Restart the app.</Text>
+      {game && <Text style={text.body}>If this comes back, export a backup, then restore an older one.</Text>}
+      <Text style={text.muted}>{error}</Text>
+    </Panel>
+  );
+  if (!game) return warning && <Screen>{warning}</Screen>;
   return (
-    game && (
-      <GameContext value={game}>
-        <NoticesContext value={notices}>{children}</NoticesContext>
-      </GameContext>
-    )
+    <GameContext value={game}>
+      <NoticesContext value={notices}>
+        {warning ? (
+          <AppLock windows={null}>
+            <Screen>
+              {warning}
+              <ExportPanel />
+              <ImportPanel />
+            </Screen>
+          </AppLock>
+        ) : (
+          children
+        )}
+      </NoticesContext>
+    </GameContext>
   );
 }

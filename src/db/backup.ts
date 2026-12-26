@@ -1,7 +1,8 @@
 /** The backup file: the whole state as JSON (plan §16). Reading one checks everything before anything is replaced. */
 import { getTableColumns } from 'drizzle-orm';
 
-import { stamp } from '../engine/dates';
+import { MAX_TRANSACTION_PAISE } from '../config/rules';
+import { isStamp, stamp } from '../engine/dates';
 import { newGame } from '../engine/onboarding';
 import { status } from '../engine/status';
 import { EngineError } from '../engine/store';
@@ -17,6 +18,15 @@ const SCHEMA = journal.entries.length;
 export function backupText(state: State, now: Now): string {
   const { settings, ...rows } = state;
   return JSON.stringify({ app: APP, schema: SCHEMA, exportedAt: stamp(now), settings, tables: rows });
+}
+
+/** True for a copy written while the phone clock was ahead of `now`. */
+export function isFromAhead(text: string, now: Now): boolean {
+  try {
+    return JSON.parse(text).exportedAt > stamp(now);
+  } catch {
+    return false;
+  }
 }
 
 type Fields = Record<string, unknown>;
@@ -38,16 +48,23 @@ function fits(name: TableName, row: unknown): boolean {
   );
 }
 
-/** Settings missing from the file keep their default, so only the type of each value is checked. */
+/** A stamp the app can have written. An earlier one would replay centuries. */
+const isPlayed = (value: unknown) => typeof value === 'string' && isStamp(value) && value >= '2020';
+
+/** Settings missing from the file keep their default, so only the values that are there are checked. */
 function settingsFit(saved: Fields, defaults: Settings): boolean {
-  const stamps = [saved.onboardedAt, saved.lastTickAt ?? ''];
   return (
-    stamps.every((value) => typeof value === 'string') &&
+    isPlayed(saved.onboardedAt) &&
+    (saved.lastTickAt == null || isPlayed(saved.lastTickAt)) &&
     Object.entries(defaults).every(
       ([key, value]) =>
         value === null ||
         saved[key] === undefined ||
-        (Array.isArray(value) ? Array.isArray(saved[key]) : typeof saved[key] === typeof value),
+        (Array.isArray(value)
+          ? Array.isArray(saved[key])
+          : typeof value === 'number'
+            ? Number.isSafeInteger(saved[key]) && (saved[key] as number) >= 0
+            : typeof saved[key] === typeof value),
     )
   );
 }
@@ -67,6 +84,16 @@ function linksHold(state: State): boolean {
     ) &&
     state.penalties.every((p) => instances.has(p.instanceId) && transactions.has(p.transactionId)) &&
     state.recordEntries.every((r) => recordTypes.has(r.recordTypeId))
+  );
+}
+
+/** What the engine promises about money rows, and the database's UNIQUE columns. */
+function moneyHolds({ transactions, penalties }: State): boolean {
+  const unique = (values: (string | null)[]) => new Set(values).size === values.length;
+  return (
+    transactions.every(({ amountPaise }) => amountPaise > 0 && amountPaise <= MAX_TRANSACTION_PAISE) &&
+    unique(transactions.map((t) => t.reversesId).filter((id) => id !== null)) &&
+    unique(penalties.map((p) => p.instanceId))
   );
 }
 
@@ -110,7 +137,7 @@ export function parseBackup(text: string, now: Now): State {
     if (new Set(rows.map((row) => row.id)).size !== rows.length) throw damaged();
     Object.assign(state, { [name]: rows });
   }
-  if (!linksHold(state)) throw damaged();
+  if (!linksHold(state) || !moneyHolds(state)) throw damaged();
   try {
     // A trial run: a file the engine can't play must not replace one it can.
     status(state);

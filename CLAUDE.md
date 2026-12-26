@@ -36,7 +36,7 @@ Run test, typecheck and lint before calling any task done.
   - Screens read with `useGameState()` and act with `useAction().act((state, now) => someAction(state, now, …))`, which also explains a refused action. Take today's date from `state.settings.lastTickAt`, not from the clock.
 - `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `schedule.ts` (how a schedule reads), `csv.ts`, `files.ts` (share sheet and file picker), `notifications.ts` (makes the phone's list match the wanted one), `lock.ts` (fingerprint or PIN).
 - `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`, `QuestPanel` (QUEST INFO), `SystemWindows` (level-up, penalty, morning report and the banner), `AppLock` (covers everything; a new `Modal` must not open above it), `messages.ts` (all wording for notices and refused actions).
-- Tests sit next to the code as `*.test.ts`.
+- Tests sit next to the code as `*.test.ts`. A bug found in the engine gets its test in `src/engine/regressions.test.ts`.
 
 ## Rules
 
