@@ -21,7 +21,11 @@ Run test, typecheck and lint before calling any task done.
 ## Layout
 
 - `src/app/` — Expo Router screens only, kept thin.
-- `src/engine/` — the System Engine (from Phase 1). **Pure TypeScript**: no React, Expo, database or `Date.now()`. It takes data and `now` as arguments and returns effects.
+- `src/engine/` — the System Engine. **Pure TypeScript**: no React, Expo, database or `Date.now()`. It takes data and `now` as arguments and returns effects.
+  - `actions.ts` is the entry point (plus `tick` in `tick.ts` and `status` in `status.ts`). `types.ts` holds the table shapes.
+  - Pay rewards only through `Tx.setReward` / `syncRewards`. They append the difference, so repeats and undo are safe.
+  - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
+- `src/config/` — fixed rules (`rules.ts`), achievements, and seed data (`seed.ts`; quest templates arrive in Phase 2).
 - `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`).
 - `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`.
 - Tests sit next to the code as `*.test.ts`.
@@ -41,4 +45,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phase 0 (foundation) is done. Next is Phase 1, the System Engine.
+One phase per session (`plan.md` §20). Phases 0 (foundation) and 1 (System Engine) are done. Next is Phase 2, storage and seed data.
+
+Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

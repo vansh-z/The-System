@@ -123,6 +123,8 @@ System Engine (src/engine, pure TypeScript, no React / DB / clock)
 
 All of it runs in **one SQLite transaction**.
 
+A catch-up replays every missed midnight and noon in order, so one tick after a week away gives exactly the same result as opening the app every hour. If the phone clock moves backwards, the engine keeps its last known time.
+
 ### 4.2 Time
 - Asia/Kolkata (UTC+05:30, no daylight saving). `src/lib/clock.ts` is the only module that turns an instant into a local date and time. It uses a fixed +05:30 offset, so it needs no device time-zone support. If the time zone ever becomes configurable (Germany has daylight saving), switch it to `Intl` time zones.
 - A day locks at **12:00 the next day**. A week runs Monday to Sunday and locks Monday 12:00. A month locks on the 1st at 12:00.
@@ -258,7 +260,7 @@ Your rank is the highest one whose level **and** trial are both met. A trial can
 
 ### 6.4 Job
 - **Job: None** at the start, as in the story.
-- At **level 40**, the System issues the **Job Change Quest**: *clear the Daily Quest 14 days in a row*.
+- At **level 40**, the System issues the **Job Change Quest**: *clear the Daily Quest 14 days in a row*. Only days from the moment it is issued count.
 - **Target: summer to winter 2028**, to line up with leaving for the master's in Germany. Level 40 fits this. Including the 14-day trial, and with daily use starting in January to March 2027, the Job Change lands in June–July 2028 at 75% completion, or October–December 2028 at 60%. If the curve is tuned in P9, keep this target.
 - Reward: Job **"Ascendant"**, a title, and 200 XP.
 - More job changes are parked until V2.
@@ -268,6 +270,7 @@ Your rank is the highest one whose level **and** trial are both met. A trial can
 - **Clear** means every one of them is completed. Excused quests are allowed; at least one must be completed, and none failed.
 - Reward: **+20 XP** and the `[DAILY QUEST CLEAR]` notification. A clear also counts toward the Job Change and the Penalty Zone.
 - The **System streak** counts days with ≥ 80% of mandatory quests done. It feeds the D-rank trial and some achievements.
+- **Rest days are skipped** in every "days in a row" count (Daily Quest clears, System streak, D-rank trial, Job Change): they neither add to a run nor break it. A cleared Sunday still pays its +20 XP.
 
 ### 6.6 What never happens
 A missed quest **never** removes XP, levels, stat points, titles, rank or job. The only negative events are your own **undo** or a **correction**, each recorded with a reason.
@@ -303,7 +306,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 | `RESCHEDULED` | Reschedule button (once, at most 7 days later) | none | none | no |
 
 - **FAIL** asks for confirmation once, then fails the quest immediately. Any penalty appears straight away. A quest you never tap fails on its own at the lock time.
-- **Undo** (until the lock time) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
+- **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
 - **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED or EXCUSED. It is recorded in `audit_log`.
 
 ### 7.4 Recurrence
@@ -313,13 +316,16 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - The tick creates instances lazily: today's quests plus the current week and month. Future days are projected for the schedule view and never stored.
 - `UNIQUE(template_id, period_key)` prevents duplicate instances.
 - Lock times: daily quests at 12:00 the next day, weekly on Monday 12:00, monthly on the 1st at 12:00, urgent at the deadline. Main milestones have soft deadlines: when overdue they show as *Overdue* and never fail.
+- A weekly or monthly goal starts with the first **full** week or month after the quest is added, so installing the app on a Friday can't cost a weekly minimum.
 
 ### 7.6 Rest days and overrides
 - The default rest day is **Sunday**. Quests on a rest day give XP if done, never cost money, and don't count toward adherence. A missed rest-day quest still breaks its streak.
-- **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. *Pause System* is for holidays.
+- **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays.
 
 ### 7.7 Auto-rules
-`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)`.
+`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)`.
+
+Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock.
 
 A period quest completes as soon as its rule is met, and fails at lock if it is still unmet.
 
@@ -873,7 +879,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | Phase | Scope | Acceptance check |
 |---|---|---|
 | **P0 Foundation** ✅ | Expo SDK 58 app (default template, reset), strict TS, ESLint, Vitest, `CLAUDE.md`, folders (§21), theme tokens, `Panel` and `Screen`, 5-tab shell with a STATUS preview, `clock.ts` and `money.ts` with tests | Themed 5-tab app runs on the phone in Expo Go. `npm test` passes. |
-| **P1 System Engine** (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
+| **P1 System Engine** ✅ (TDD) | stats, progression, quests and rules, streaks, records, penalties, ledger and budget, achievements, rank and job, tick | Every test in §18 passes. The engine has no React, Expo or clock imports. |
 | **P2 Storage + seed** | Drizzle schema (§12), migrations, pre-migration copy, seed data (§5, §8, §11), repo layer, onboarding | Fresh install shows Level 1, Wealth ₹1,000, Spending ₹2,500 and today's quests. A relaunch creates no duplicates. |
 | **P3 Quest loop UI** | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
@@ -899,16 +905,19 @@ The-System/
 │   │   ├── template/[id].tsx   # template editor
 │   │   └── expense/new.tsx  record/new.tsx
 │   ├── engine/                 # PURE: no React/Expo/DB/Date.now
-│   │   ├── stats.ts            # six stats, attribute XP, points
-│   │   ├── progression.ts      # XP curve, levels, ranks, job
+│   │   ├── progression.ts      # XP curve, levels, ranks
 │   │   ├── quests.ts           # recurrence, generation, locking, statuses, to-dos
 │   │   ├── rules.ts            # auto-rules
 │   │   ├── streaks.ts          # habits, ladder → DET
 │   │   ├── records.ts          # e1RM, PR detection → STR
 │   │   ├── penalties.ts        # caps, Penalty Zone
 │   │   ├── ledger.ts           # balances, Wealth, budget, savings, ladder
-│   │   ├── achievements.ts
+│   │   ├── achievements.ts     # facts, unlocks, rank trials
+│   │   ├── status.ts           # the derived STATUS window
 │   │   ├── tick.ts             # orchestrator → effects
+│   │   ├── actions.ts          # everything the player can do
+│   │   ├── store.ts            # working copy: records effects, idempotent rewards
+│   │   ├── dates.ts  types.ts  testkit.ts
 │   │   └── *.test.ts
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  client.ts  repo.ts

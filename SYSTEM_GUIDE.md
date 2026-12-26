@@ -10,22 +10,23 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phase 0 (foundation) is done. The game itself is designed but not built yet.** Everything from section 2 onward describes how it will work.
+**Phases 0 and 1 are done: the foundation, and the System Engine that holds every rule in this guide.** The engine is tested but not connected to the screens yet, so you can't play until Phase 3.
 
 | Working today | Not built yet |
 |---|---|
-| Five-tab app shell: Status, Quests, Wallet, Records, Log | The System Engine: XP, stats, streaks, penalties |
+| Five-tab app shell: Status, Quests, Wallet, Records, Log | Connecting the engine to the app |
 | Blue and navy System window style | Database, so nothing is saved |
 | Status screen showing **fixed preview values** (Level 1, all stats 1, Wealth ₹1,000) | Quest list and the COMPLETE / FAIL buttons |
 | Money formatting and India-time helpers, with tests | Expense tracker, records, notifications, backup |
+| System Engine: XP, levels, stats, streaks, records, penalties, Wealth, ranks, achievements | |
 
 The Quests, Wallet, Records and Log tabs are placeholders.
 
 | Phase | What it adds | State |
 |---|---|---|
 | P0 | Foundation | Done |
-| **P1** | **System Engine: all the rules in this guide** | **Next** |
-| P2 | Database, seed quests, onboarding | |
+| P1 | System Engine: all the rules in this guide | Done |
+| **P2** | **Database, seed quests, onboarding** | **Next** |
 | P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | |
 | P4 | Wallet, backup, first APK. **Daily use with real data starts here.** | |
 | P5 | Personal records, streaks, Glow Up | |
@@ -254,7 +255,7 @@ Every number below is a default that you will be able to edit in the app.
 
 "Weekly minimum" means that a single miss is free, but you pay ₹100 if you fall short for the whole week (see 5.4).
 
-**Sunday is a rest day.** Its quests still give XP, never cost money and don't count toward adherence. Missing one still breaks its streak, so sleep, self-care and expense log need Sunday too.
+**Sunday is a rest day.** Its quests still give XP, never cost money and don't count toward adherence. Missing one still breaks its streak, so sleep, self-care and expense log need Sunday too. Sundays are skipped in "days in a row" counts for ranks, the Job Change and the System streak.
 
 ### 5.3 Self-care quests (CHA)
 
@@ -516,7 +517,6 @@ Month 1 is January 2027. Each step pays once. The plan ends 2027 at about ₹3,0
 - German class start date (March 2027), class time and installment dates.
 - Target university intake: summer or winter 2028. The choice sets most Germany deadlines.
 
-**Worth settling before or during Phase 1:**
-- **Sundays in "days in a row".** Sunday has mandatory quests but doesn't count toward adherence. The plan doesn't say whether Sunday counts, or is skipped, in the 14-day D-rank and Job Change trials and in the System streak.
+**Strict by design, worth watching once you play:**
 - **A Daily Quest clear is strict.** One missed face wash on a 20-quest day blocks it, and the Job Change needs 14 clears in a row.
 - **Weekend Project has one chance a week.** It is scheduled only on Saturday and its weekly minimum is 1, so missing that session leads to the ₹100 penalty unless you move it to Sunday or excuse the weekly quest.
