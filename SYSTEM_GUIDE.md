@@ -561,10 +561,10 @@ The phone reminds you, also when the app is closed:
 - **Choose your own reminders:** Quests → Edit → a daily quest with a start time → *Remind me at the start*. A to-do with a time always reminds you.
 - Tap a notification to open the right screen. The gear on Status shows the next one, and switches them all off.
 - Open the app at least once every two weeks, because it plans 14 days ahead.
-- **If reminders come late or not at all**, your phone is saving battery. Open the phone's settings for The System and set battery use to *Unrestricted*.
+- **If reminders come late or not at all**, your phone is saving battery. Open the gear on Status → *Phone settings* → battery use. Allow background activity, and auto-launch if the phone has it (OnePlus does on some versions). In the list of recent apps you can also lock The System, so that *Clear all* leaves it alone.
 
 ### App lock
-The gear on Status → **App lock** asks for your fingerprint or the phone's PIN when the app starts, and after 5 minutes away. Your phone needs a screen lock for it. While it is on, screenshots are blocked and the list of recent apps shows a blank screen.
+The gear on Status → **App lock** is off until you switch it on. Then the app asks for your fingerprint when it starts, and after 5 minutes away. The phone's PIN works too, and is the only choice when the phone has no fingerprint saved. Your phone needs a screen lock for it. While it is on, screenshots are blocked and the list of recent apps shows a blank screen.
 
 ### Sounds
 Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status. The sound of phone notifications is separate: change it in the phone's settings.
@@ -572,7 +572,7 @@ Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and p
 ### Backup
 **Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
 
-**Don't set the phone's date ahead to try things.** The System believes it: missed quests fail, and in the trial the new game starts early. If it happens, correct the date. STATUS then tells you, and *Settings → Restore → Go back to before the clock change* brings your game back.
+**The System has no date setting.** It always uses Indian time (IST), whatever time zone the phone is in. It works offline, so it reads the time from the phone's clock. Keep the phone's *automatic date and time* on. If the clock was ahead once and is right again, the game goes back by itself. Only if you entered something in the meantime, STATUS asks you to choose in Settings.
 
 Android also makes its own copy as a second safety net, about once a day, in a private folder of your Google Drive. It needs *Backup* switched on in your phone's settings, a Google account and Wi-Fi. Set a screen lock, because the copy is encrypted with it. After a reinstall or on a new phone, Android puts the latest copy back by itself. You can't open or check this copy, so keep exporting.
 

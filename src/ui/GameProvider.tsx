@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
 
-import { isFromAhead } from '@/db/backup';
+import { isFromAhead, parseBackup } from '@/db/backup';
 import { openGame } from '@/db/client';
 import type { Game } from '@/db/game';
 import { dateOf } from '@/engine/dates';
@@ -72,6 +72,16 @@ function findBeforeGap({ settings: { lastTickAt } }: State): string | null {
   return copy !== null && isFromAhead(copy, now) ? copy : null;
 }
 
+/** Takes back what a phone clock that was ahead did, when that costs the player nothing. */
+function rewound(game: Game): boolean {
+  const copy = findBeforeGap(game.getState());
+  try {
+    return copy !== null && game.rewind(parseBackup(copy, localTime(new Date())));
+  } catch {
+    return false; // Settings still offers the copy, and explains what is wrong with it.
+  }
+}
+
 // ponytail: a tick per minute rescans all history. Tick only at midnight, noon and deadlines if phones lag.
 const TICK_MS = 60_000;
 
@@ -102,10 +112,15 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
     return {
       ...opened,
       run: (action) => announce(opened.run(action)),
-      tick: () => announce(opened.tick()),
+      tick: () => {
+        if (rewound(opened)) setInbox({ windows: [], banner: [] });
+        return announce(opened.tick());
+      },
       restore: (backup) => {
         const notices = opened.restore(backup);
         setError(null);
+        // Windows of the replaced game would show days and penalties that are gone.
+        setInbox({ windows: [], banner: [] });
         return announce(notices);
       },
     };

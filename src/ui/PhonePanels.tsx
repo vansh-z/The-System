@@ -6,7 +6,7 @@ import { setOptions } from '@/engine/actions';
 import { reminders } from '@/engine/reminders';
 import { EngineError } from '@/engine/store';
 import { formatDate, localTime } from '@/lib/clock';
-import { hasScreenLock, unlock } from '@/lib/lock';
+import { screenLock, unlock } from '@/lib/lock';
 import { askToNotify, notifyPermission, type Permission } from '@/lib/notifications';
 
 import { Choices } from './Choices';
@@ -56,6 +56,14 @@ export function NotificationsPanel() {
       )}
       {next && permission === 'granted' && <Row label="Next" value={`${formatDate(next.at.slice(0, 10))} · ${next.at.slice(11)}`} />}
       <Text style={text.muted}>Choose which quests remind you in Quests → Edit. Change the sound in the phone settings.</Text>
+      {notifications && permission === 'granted' && (
+        <>
+          <Text style={text.muted}>
+            Some phones, such as OnePlus, stop apps to save battery. If reminders come late, let The System run in the background in its battery settings.
+          </Text>
+          <SystemButton label="Phone settings" tone="quiet" onPress={() => void Linking.openSettings()} />
+        </>
+      )}
       <Problem text={problem} />
     </Panel>
   );
@@ -65,19 +73,29 @@ export function LockPanel() {
   const { appLock } = useGameState().settings;
   const { act, problem } = useAction();
   const [refused, setRefused] = useState<string | null>(null);
+  const [pinOnly, setPinOnly] = useState(false);
 
   const change = async (on: boolean) => {
     setRefused(null);
     if (on === appLock) return;
-    if (on && !(await hasScreenLock())) return setRefused(problemText(new EngineError('no_screen_lock')));
+    const lock = await screenLock();
+    if (on && lock === 'none') return setRefused(problemText(new EngineError('no_screen_lock')));
+    setPinOnly(on && lock === 'pin');
     // Also when switching it off, so that nobody else can.
     if (await unlock()) act((s, now) => setOptions(s, now, { appLock: on }));
   };
   return (
     <Panel title="App lock">
       <Choices label="App lock" options={ON_OFF} value={appLock ? 'on' : 'off'} onChange={(value) => change(value === 'on')} />
-      <Text style={text.muted}>Asks for your fingerprint or the phone&apos;s PIN when the app starts, and after 5 minutes away. While it is on,
-        screenshots are blocked and the list of recent apps shows a blank screen.</Text>
+      <Text style={text.muted}>
+        Off unless you switch it on. Asks for your fingerprint when the app starts, and after 5 minutes away. The phone&apos;s PIN works too. While
+        it is on, screenshots are blocked and the list of recent apps shows a blank screen.
+      </Text>
+      {pinOnly && (
+        <Text style={text.body}>
+          This phone has no fingerprint saved, so it asks for the PIN. Add your fingerprint in the phone&apos;s settings.
+        </Text>
+      )}
       <Problem text={refused ?? problem} />
     </Panel>
   );

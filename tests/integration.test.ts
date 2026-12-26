@@ -132,6 +132,45 @@ describe('a phone clock that was ahead (plan §16)', () => {
     expect(game.getState().instances.find((q) => q.id === 'D02:2027-01-06')?.status).toBe('PENDING');
   });
 
+  /** The clock is ahead for ten minutes, and the app is opened again afterwards with the right date. */
+  const jump = (from: Now, to: string, meanwhile: (game: ReturnType<typeof launch>['game']) => void = () => {}) => {
+    const kept: State[] = [];
+    now = from;
+    const { game } = launch((state) => kept.push(state));
+    game.run((s, at) => onboard(s, at, ANSWERS));
+    game.run((s, at) => completeQuest(s, at, `D01:${from.date}`));
+    const before = game.getState();
+    for (const time of ['09:00', '09:01', '09:10']) {
+      now = { date: to, time };
+      game.tick();
+    }
+    meanwhile(game);
+    now = { ...from, time: '10:00' };
+    const again = launch();
+    return { before, kept: kept[0], ...again };
+  };
+
+  it.each([
+    ['in the real game', { date: '2027-01-05', time: '05:00' }, '2027-02-03'],
+    ['in the trial, over the new game', { date: '2026-12-28', time: '05:00' }, '2027-03-15'],
+  ])('takes the jump back by itself when nothing was entered since, %s', (_, from, to) => {
+    const { before, kept, game, db } = jump(from, to);
+    expect(game.rewind(kept)).toBe(true);
+    expect(game.getState()).toEqual(before);
+    expect(loadState(db)).toEqual(before);
+    game.tick();
+    expect(game.getState().settings.lastTickAt).toBe(`${from.date}T10:00`);
+  });
+
+  it('leaves the choice to the player when something was entered since', () => {
+    const { kept, game } = jump({ date: '2027-01-05', time: '05:00' }, '2027-02-03', (played) =>
+      played.run((s, at) => completeQuest(s, at, 'D01:2027-02-03')),
+    );
+    const state = game.getState();
+    expect(game.rewind(kept)).toBe(false);
+    expect(game.getState()).toBe(state);
+  });
+
   it('keeps the trial before the new game replaces it', () => {
     const kept: State[] = [];
     now = { date: '2026-12-31', time: '09:00' };

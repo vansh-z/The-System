@@ -20,6 +20,8 @@ export function AppLock({ children, windows }: { children: ReactNode; /** They w
   const [phase, setPhase] = useState<'open' | 'covered' | 'locked'>(appLock ? 'locked' : 'open');
   // Nothing is drawn before the first unlock. After that the screens stay, so a half-filled form survives.
   const [entered, setEntered] = useState(!appLock);
+  // Counts the late returns, so that each one asks again by itself, also when the last question was left open.
+  const [visit, setVisit] = useState(0);
   const leftAt = useRef(0);
 
   useEffect(() => hideScreen(appLock), [appLock]);
@@ -34,6 +36,7 @@ export function AppLock({ children, windows }: { children: ReactNode; /** They w
         const away = Date.now() - leftAt.current;
         const back = away >= 0 && away < AWAY_MS ? 'open' : 'locked';
         setPhase((now) => (now === 'covered' ? back : now));
+        if (back === 'locked' && leftAt.current > 0) setVisit((count) => count + 1);
       }
     });
     return () => subscription.remove();
@@ -49,7 +52,7 @@ export function AppLock({ children, windows }: { children: ReactNode; /** They w
       {entered && children}
       {phase === 'open' && windows}
       <Modal visible={phase !== 'open'} animationType="none" onRequestClose={() => {}}>
-        <View style={styles.cover}>{phase === 'locked' && <LockWindow onUnlock={enter} />}</View>
+        <View style={styles.cover}>{phase === 'locked' && <LockWindow key={visit} onUnlock={enter} />}</View>
       </Modal>
     </>
   );

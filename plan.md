@@ -882,7 +882,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
 2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
    - Money amounts, settings and dates outside what the app can write are refused. A backup that is ahead of the phone's date is allowed with a warning.
-   - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). When the game is ahead of the phone's date, STATUS says so and Settings offers *Go back to before the clock change*.
+   - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). Once the phone's date is right again, the app goes back to that copy by itself if you entered nothing in the meantime. Otherwise STATUS says so and Settings offers *Go back to before the clock change*.
    - If the game can't be read or saved, the warning screen still offers export and restore, behind the app lock.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
@@ -894,7 +894,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 ## 17. Security and privacy
 - No accounts, no analytics, no crash-reporting SDKs, no network calls in V1.
-- Optional app lock (fingerprint, face or the phone's PIN) at launch and after 5 minutes in the background. While it is on, the list of recent apps shows a blank screen and Android blocks screenshots (`expo-screen-capture`). A phone without a screen lock can't use it, and removing the phone's screen lock opens the app, so nobody is shut out of their own records. It hides the app from someone holding the unlocked phone; it does not encrypt the data.
+- Optional app lock, off by default (fingerprint or face, with the phone's PIN as the fallback) at launch and after 5 minutes in the background. While it is on, the list of recent apps shows a blank screen and Android blocks screenshots (`expo-screen-capture`). A phone without a screen lock can't use it, and removing the phone's screen lock opens the app, so nobody is shut out of their own records. It hides the app from someone holding the unlocked phone; it does not encrypt the data.
 - Data sits in the app's private storage, protected by Android's encryption. Export files are plain JSON, and the app warns you before you export.
 - LTM notes show a hint: *"Outcome only. No confidential company data."*
 - The engine validates every form. An import is checked column by column against the database schema, then played once in memory before it replaces anything.
