@@ -49,9 +49,9 @@ type LineProps = { id: string; name: string; limitPaise: number; spent?: Categor
 function Line({ id, name, limitPaise, spent }: LineProps) {
   const { act, problem } = useAction();
   const [draft, setDraft] = useState<string | null>(null);
-  const over = spent !== undefined && limitPaise > 0 && spent.spentPaise > limitPaise;
+  const over = spent !== undefined && spent.budgeted && spent.spentPaise > limitPaise;
   const amounts = spent ? `${formatINR(spent.spentPaise)} / ${formatINR(limitPaise)}` : formatINR(limitPaise);
-  const editable = spent === undefined || limitPaise > 0;
+  const editable = spent?.budgeted ?? true;
 
   const save = () => {
     if (act((state, now) => setBudget(state, now, { categoryKey: id, limitPaise: parseBalance(draft ?? '') }))) setDraft(null);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CompleteInput } from '@/engine/actions';
+import { isSweep } from '@/engine/budget';
 import type { MoneyAction, QuestInstance } from '@/engine/types';
 import { parseRupees } from '@/lib/money';
 
@@ -29,8 +30,7 @@ export function useCompletion(quest: QuestInstance, today: string, leftoverPaise
   const [note, setNote] = useState('');
   const [solved, setSolved] = useState({ easy: '', medium: '', hard: '' });
   const [session, setSession] = useState<'solved' | 'revision'>('solved');
-  // Only the month-end sweep has no fixed amount: it moves what is left.
-  const planned = quest.moneyAction?.amountPaise || leftoverPaise;
+  const planned = !quest.moneyAction ? 0 : isSweep(quest.moneyAction) ? leftoverPaise : quest.moneyAction.amountPaise;
   const [date, setDate] = useState<string | null>(null);
   const [amount, setAmount] = useState(planned > 0 ? String(planned / 100) : '');
 

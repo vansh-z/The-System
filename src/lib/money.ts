@@ -15,9 +15,10 @@ export function formatINR(paise: number): string {
 
 /** "1,00,000" → 10000000, "239.33" → 23933. Returns null unless it is a positive amount with ≤ 2 decimals. */
 export function parseRupees(input: string): number | null {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(input.trim().replace(/,/g, ''));
+  // Commas only group digits. "12,50" is a mistake, not ₹1,250.
+  const match = /^(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.(\d{1,2}))?$/.exec(input.trim());
   if (!match) return null;
-  const paise = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  const paise = Number(match[1].replaceAll(',', '')) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   return paise > 0 && Number.isSafeInteger(paise) ? paise : null;
 }
 

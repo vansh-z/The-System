@@ -59,8 +59,17 @@ function LockWindow({ onUnlock }: { onUnlock: () => void }) {
   const ask = useCallback(async () => {
     if (await unlock()) onUnlock();
   }, [onUnlock]);
+  // Android drops a question asked in the background, so it waits until the player is here.
   useEffect(() => {
-    void ask();
+    let asked = false;
+    const askOnce = () => {
+      if (asked || AppState.currentState !== 'active') return;
+      asked = true;
+      void ask();
+    };
+    askOnce();
+    const subscription = AppState.addEventListener('change', askOnce);
+    return () => subscription.remove();
   }, [ask]);
   return (
     <Panel title="System locked" alert corners>

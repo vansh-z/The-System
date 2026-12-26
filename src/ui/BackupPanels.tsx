@@ -53,7 +53,7 @@ export function ImportPanel() {
   const { settings } = useGameState();
   const [backup, setBackup] = useState<State | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [previous] = useState(readBeforeImport);
+  const [previous, setPrevious] = useState(readBeforeImport);
   const hasData = settings.onboardedAt !== null;
 
   const open = async (read: () => Promise<string | null> | string | null) => {
@@ -68,7 +68,11 @@ export function ImportPanel() {
   };
   const replace = (next: State) => {
     try {
-      if (hasData) keepBeforeImport(backupText(game.getState(), localTime(new Date())));
+      if (hasData) {
+        const current = backupText(game.getState(), localTime(new Date()));
+        keepBeforeImport(current);
+        setPrevious(current);
+      }
       game.restore(next);
       setBackup(null);
       setMessage('The backup is in place.');

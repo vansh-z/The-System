@@ -283,11 +283,18 @@ export function addTransaction(state: State, now: Now, input: TransactionInput):
   return act(state, now, (tx, at) => addMoney(tx, at, input));
 }
 
+/** An entry of a quest or a penalty goes back with an undo. Once a quest is final, its payment can be reversed alone. */
+export function isLinked(state: State, { id, instanceId, penaltyId }: Transaction, at: Stamp): boolean {
+  if (instanceId === null) return penaltyId !== null;
+  const quest = state.instances.find((instance) => instance.id === instanceId);
+  return quest?.transactionId !== id || undoProblem(quest, at) !== 'locked';
+}
+
 export function reverseTransaction(state: State, now: Now, id: string): Result {
   return act(state, now, (tx, at) => {
     const original = tx.get('transactions', id);
     need(original !== undefined && original.type !== 'reversal', 'not_found');
-    need(!original!.instanceId && !original!.penaltyId, 'linked_transaction');
+    need(!isLinked(tx.state, original!, at), 'linked_transaction');
     reverse(tx, id, at);
   });
 }

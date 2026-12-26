@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { reverseTransaction } from '@/engine/actions';
+import { isLinked, reverseTransaction } from '@/engine/actions';
 import type { State, Transaction } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { transactionsCsv } from '@/lib/csv';
@@ -70,7 +70,7 @@ function Entry({ entry, state, reversed }: { entry: Transaction; state: State; r
   const from = nameOf(entry.fromWalletId);
   const to = nameOf(entry.toWalletId);
   const { title, amount } = transactionText(entry, state);
-  const linked = entry.instanceId !== null || entry.penaltyId !== null;
+  const linked = isLinked(state, entry, state.settings.lastTickAt!);
 
   return (
     <View style={styles.entry}>
@@ -89,7 +89,7 @@ function Entry({ entry, state, reversed }: { entry: Transaction; state: State; r
       {step !== 'closed' && (
         <>
           <Text style={text.muted}>{[from && `From ${from}`, to && `Into ${to}`].filter(Boolean).join(' · ')}</Text>
-          {linked && !reversed && <Text style={text.muted}>This came from a quest or a penalty. Undo the quest to reverse it.</Text>}
+          {linked && !reversed && <Text style={text.muted}>This came from a quest or a penalty. Undo or correct the quest to reverse it.</Text>}
           {!linked && !reversed && entry.type !== 'opening' && step === 'open' && (
             <SystemButton label="Reverse" tone="quiet" onPress={() => setStep('confirm')} />
           )}

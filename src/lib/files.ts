@@ -10,6 +10,8 @@ function write(file: File, text: string): File {
 
 /** Opens the share sheet. Resolves when it closes, and can't tell whether the file was really saved. */
 export async function shareText(name: string, mimeType: string, text: string): Promise<void> {
+  // An app may still be reading the last file it got, so old ones go now and not right after sharing.
+  for (const old of Paths.cache.list()) if (old instanceof File && old.name.startsWith('the-system-')) old.delete();
   const file = write(new File(Paths.cache, name), text);
   await shareAsync(file.uri, { mimeType, dialogTitle: name });
 }

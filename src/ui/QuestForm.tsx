@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { CHAINS, XP } from '@/config/rules';
 import { setOptions } from '@/engine/actions';
+import { isSweep } from '@/engine/budget';
 import { goalsCounting, isRetired, saveTemplate, setTemplateStatus } from '@/engine/manage';
 import { ruleLimits, withLimits, type RuleLimit } from '@/engine/rules';
 import type { Category, QuestStat, QuestTemplate, State } from '@/engine/types';
@@ -209,7 +210,7 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
           numeric
         />
       ))}
-      {moneyAction && moneyAction.amountPaise > 0 && (
+      {moneyAction && !isSweep(moneyAction) && (
         <Field label="Usual amount (₹)" hint="You can change it each time you complete the quest." value={amount} onChange={setAmount} maxLength={12} numeric />
       )}
 

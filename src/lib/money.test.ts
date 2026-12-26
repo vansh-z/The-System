@@ -29,12 +29,13 @@ describe('parseRupees (user input → paise)', () => {
     ['100', 10000],
     ['0.5', 50],
     ['1,00,000', 10000000],
+    ['100,000.5', 10000050],
     [' 26700 ', 2670000],
   ])('%j → %i', (input, expected) => {
     expect(parseRupees(input)).toBe(expected);
   });
 
-  it.each(['', 'abc', '-5', '1.234', '0', '0.00', '1e3', '12.3.4', '₹100'])('rejects %j', (input) => {
+  it.each(['', 'abc', '-5', '1.234', '0', '0.00', '1e3', '12.3.4', '₹100', '12,50', '1,5', '1,,200', ',100'])('rejects %j', (input) => {
     expect(parseRupees(input)).toBeNull();
   });
 });
