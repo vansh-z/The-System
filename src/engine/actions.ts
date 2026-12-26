@@ -4,10 +4,10 @@ import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAft
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
 import { reverse, voidPenalty } from './penalties';
-import { BLANK_TEMPLATE, isRestDay, isSingleDay, tierXp } from './quests';
+import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
-import { act, complete, fail, NOT_NEEDED, reopen, undoUntil } from './tick';
+import { act, complete, fail, reopen, undoUntil } from './tick';
 import type {
   LocalDate,
   MoneyAction,

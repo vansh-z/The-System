@@ -4,30 +4,34 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   completeQuest,
+  correctionProblem,
+  correctQuest,
   excuseQuest,
   failQuest,
   rescheduleDates,
   rescheduleQuest,
   undoProblem,
   undoQuest,
-  type CompleteInput,
 } from '@/engine/actions';
 import { RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
+import { NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
+import { overrideReason } from '@/engine/tick';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
-import type { MoneyAction, QuestInstance, State } from '@/engine/types';
+import type { QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
-import { formatINR, parseRupees } from '@/lib/money';
+import { formatINR } from '@/lib/money';
 
 import { Choices } from './Choices';
-import { DateChoices } from './DateChoices';
+import { useCompletion } from './CompletionFields';
+import { kindText } from './DaysOff';
 import { Field } from './Field';
 import { useAction } from './GameProvider';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
-import { costsMoney } from './QuestRow';
+import { costsMoney, deadlineText } from './QuestRow';
 import { RecordForm } from './RecordForm';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
@@ -42,6 +46,16 @@ function rewardText({ xp, xpTiers, stat, bonusPoint, skill }: QuestInstance): st
   return [amount, stat, bonusPoint && `${bonusPoint} +1`, skill && 'INT +1'].filter(Boolean).join(' · ');
 }
 
+/** Why a quest was excused, or where it moved. */
+function reasonText({ status, statusReason }: QuestInstance, state: State): string | null {
+  if (statusReason === null) return null;
+  if (status === 'RESCHEDULED') return `moved to ${formatDate(statusReason)}`;
+  if (status !== 'EXCUSED') return null;
+  const dayOff = state.overrides.find((override) => overrideReason(override) === statusReason);
+  if (dayOff) return kindText(dayOff.kind);
+  return statusReason === NOT_NEEDED ? 'no longer needed' : statusReason;
+}
+
 /** The QUEST INFO window (plan §14.4). */
 export function QuestPanel({ quest, state }: { quest: QuestInstance; state: State }) {
   const at = state.settings.lastTickAt!;
@@ -54,6 +68,9 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
   const nameOf = (id: string) => state.templates.find((template) => template.id === id)?.name ?? id;
   const measures = RECORD_QUESTS[quest.templateId];
   const [logging, setLogging] = useState(false);
+  const template = state.templates.find(({ id }) => id === quest.templateId);
+  // A one-off quest with an answer is history. A to-do and the System's own quests have no editor.
+  const editable = template !== undefined && template.category !== 'todo' && (template.recurrence.kind !== 'once' || pending);
   const overdue = quest.dueDate !== null && quest.dueDate < dateOf(at);
 
   return (
@@ -77,8 +94,9 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
           danger={penalty !== null}
         />
       )}
+      {quest.category === 'urgent' && <Row label="Deadline" value={deadlineText(quest)!} />}
       {quest.dueDate && <Row label="Due" value={`${formatDate(quest.dueDate)}${pending && overdue ? ' · overdue' : ''}`} />}
-      <Row label="Status" value={[quest.status, pending && quest.lockAt && lockText(quest.lockAt)].filter(Boolean).join(' · ')} />
+      <Row label="Status" value={[quest.status, pending ? quest.lockAt && lockText(quest.lockAt) : reasonText(quest, state)].filter(Boolean).join(' · ')} />
       {quest.note && <Row label="Note" value={quest.note} />}
       {goals.map(({ templateIds, done, goal }) => (
         <Row
@@ -90,7 +108,18 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       {measures && logging && <RecordForm state={state} measures={measures} />}
       {measures && !logging && <SystemButton label="Log a record" tone="quiet" onPress={() => setLogging(true)} />}
 
-      {pending ? <Answer quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} /> : <Undo quest={quest} at={at} />}
+      {pending && <Answer quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} />}
+      {undoProblem(quest, at) === null && <Undo quest={quest} />}
+      {correctionProblem(quest, at) === null && (
+        <Correct quest={quest} today={dateOf(at)} leftoverPaise={leftover(state, quest.scheduledDate)} />
+      )}
+      {editable && (
+        <SystemButton
+          label="Edit quest"
+          tone="quiet"
+          onPress={() => router.push({ pathname: '/template/[id]', params: { id: quest.templateId } })}
+        />
+      )}
       <SystemButton label="Close" tone="quiet" onPress={close} />
     </Panel>
   );
@@ -99,9 +128,8 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
 /** Back to the list, also when the window was opened directly. */
 const close = () => (router.canGoBack() ? router.back() : router.replace('/quests'));
 
-function Undo({ quest, at }: { quest: QuestInstance; at: string }) {
+function Undo({ quest }: { quest: QuestInstance }) {
   const { act, problem } = useAction();
-  if (undoProblem(quest, at) !== null) return null;
   return (
     <>
       <SystemButton label="Undo" tone="quiet" onPress={() => act((state, now) => undoQuest(state, now, quest.id))} />
@@ -110,33 +138,13 @@ function Undo({ quest, at }: { quest: QuestInstance; at: string }) {
   );
 }
 
-const count = (input: string) => (input.trim() === '' ? 0 : /^\d{1,2}$/.test(input.trim()) ? Number(input) : Number.NaN);
-const WALLET_NAMES: Record<string, string> = { spending: 'Spending', savings: 'Savings' };
-const walletName = (id: string | null) => (id === null ? null : (WALLET_NAMES[id] ?? id));
-
-/** Where the money goes, for example 'Spending → Savings'. */
-const moneyRoute = ({ type, fromWalletId, toWalletId }: MoneyAction) =>
-  type === 'transfer'
-    ? `${walletName(fromWalletId)} → ${walletName(toWalletId)}`
-    : fromWalletId === null
-      ? `Into ${walletName(toWalletId)}`
-      : `From ${walletName(fromWalletId)}`;
-
-const LEVELS = ['easy', 'medium', 'hard'] as const;
-
 type AnswerProps = { quest: QuestInstance; today: string; leftoverPaise: number };
 
 function Answer({ quest, today, leftoverPaise }: AnswerProps) {
   const { act, problem } = useAction();
   const [step, setStep] = useState<'answer' | 'fail' | 'excuse' | 'move'>('answer');
-  const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
-  const [solved, setSolved] = useState({ easy: '', medium: '', hard: '' });
-  const [session, setSession] = useState<'solved' | 'revision'>('solved');
-  // Only the month-end sweep has no fixed amount: it moves what is left.
-  const planned = quest.moneyAction?.amountPaise || leftoverPaise;
-  const [date, setDate] = useState<string | null>(null);
-  const [amount, setAmount] = useState(planned > 0 ? String(planned / 100) : '');
+  const { fields, input, ready } = useCompletion(quest, today, leftoverPaise);
 
   const run = (action: Parameters<typeof act>[0]) => {
     if (act(action)) close();
@@ -192,60 +200,14 @@ function Answer({ quest, today, leftoverPaise }: AnswerProps) {
 
   // Only the expense log can be confirmed by hand as well as by its rule.
   const automatic = quest.rule !== null && quest.rule.kind !== 'expense_logged';
-  const tiers = { easy: count(solved.easy), medium: count(solved.medium), hard: count(solved.hard) };
-  const needsNote = quest.notePrompt !== null && note.trim() === '';
-  const needsProblems = quest.xpTiers !== null && session === 'solved' && !(tiers.easy + tiers.medium + tiers.hard > 0);
-
-  const complete = () => {
-    const input: CompleteInput = { note };
-    if (quest.xpTiers) Object.assign(input, session === 'revision' ? { revisionOnly: true } : { tiers });
-    // An unreadable amount becomes 0, which the System refuses.
-    if (quest.moneyAction) input.money = { amountPaise: parseRupees(amount) ?? 0, occurredOn: date ?? undefined };
-    run((state, now) => completeQuest(state, now, quest.id, input));
-  };
 
   return (
     <>
       {automatic && <Text style={text.muted}>The System completes this one when its goal is met.</Text>}
-      {!automatic && quest.xpTiers && (
-        <>
-          <Choices
-            label="Session"
-            options={[
-              { value: 'solved', label: 'Problems solved' },
-              { value: 'revision', label: 'Revision only' },
-            ]}
-            value={session}
-            onChange={setSession}
-          />
-          {session === 'solved' && (
-            <View style={styles.buttons}>
-              {LEVELS.map((level) => (
-                <View key={level} style={styles.third}>
-                  <Field
-                    label={level}
-                    value={solved[level]}
-                    onChange={(value) => setSolved({ ...solved, [level]: value })}
-                    placeholder="0"
-                    maxLength={2}
-                    numeric
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-        </>
-      )}
-      {!automatic && quest.moneyAction && (
-        <>
-          <Field label="Amount (₹)" hint={moneyRoute(quest.moneyAction)} value={amount} onChange={setAmount} numeric />
-          <DateChoices today={today} value={date} onChange={setDate} />
-        </>
-      )}
-      {!automatic && quest.notePrompt && <Field label="Note" hint={quest.notePrompt} value={note} onChange={setNote} multiline />}
+      {!automatic && fields}
       {!automatic && (
         <View style={styles.buttons}>
-          <SystemButton label="Complete" disabled={needsNote || needsProblems} onPress={complete} />
+          <SystemButton label="Complete" disabled={!ready} onPress={() => run((state, now) => completeQuest(state, now, quest.id, input))} />
           {quest.lockAt !== null && <SystemButton label="Fail" tone="danger" onPress={() => setStep('fail')} />}
         </View>
       )}
@@ -260,7 +222,43 @@ function Answer({ quest, today, leftoverPaise }: AnswerProps) {
   );
 }
 
+/** Fixes a quest that failed by mistake, for 7 days after its lock (plan §7.3). */
+function Correct({ quest, today, leftoverPaise }: AnswerProps) {
+  const { act, problem } = useAction();
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState<'COMPLETED' | 'EXCUSED'>('COMPLETED');
+  const [reason, setReason] = useState('');
+  const { fields, input, ready } = useCompletion(quest, today, leftoverPaise);
+  if (!open) return <SystemButton label="Correct" tone="quiet" onPress={() => setOpen(true)} />;
+  return (
+    <>
+      <Text style={text.body}>What really happened? The correction is recorded with your reason, and a penalty is taken back.</Text>
+      <Choices
+        label="Correct status"
+        options={[
+          { value: 'COMPLETED', label: 'I completed it' },
+          { value: 'EXCUSED', label: 'Excuse it' },
+        ]}
+        value={to}
+        onChange={setTo}
+      />
+      {to === 'COMPLETED' && fields}
+      <Field label="Reason" value={reason} onChange={setReason} maxLength={120} />
+      <View style={styles.buttons}>
+        <SystemButton label="Back" tone="quiet" onPress={() => setOpen(false)} />
+        <SystemButton
+          label="Correct"
+          disabled={reason.trim() === '' || (to === 'COMPLETED' && !ready)}
+          onPress={() => {
+            if (act((state, now) => correctQuest(state, now, quest.id, { ...input, to, reason }))) close();
+          }}
+        />
+      </View>
+      <Problem text={problem} />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
-  third: { flex: 1 },
 });

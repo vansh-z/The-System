@@ -10,15 +10,15 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 5 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
+**Phases 0 to 6 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
 
 **Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
 | Working today | Not built yet |
 |---|---|
-| Onboarding, live Status window, alerts and the morning report | Quest editor, urgent quests, pause and corrections (P6) |
-| Quest lists: Today, Week, Month, Main and Side | Achievements page and history (P7) |
-| COMPLETE, FAIL, Undo, Excuse, Reschedule and notes | Phone notifications (P8) |
+| Onboarding, live Status window, alerts and the morning report | Achievements page and history (P7) |
+| Quest lists, week schedule, quest editor, urgent quests and days off | Phone notifications (P8) |
+| COMPLETE, FAIL, Undo, Excuse, Reschedule, corrections and notes | |
 | To-dos for today and tomorrow | |
 | Personal records, streaks and sounds | |
 | Expense tracker, budgets, savings goals, reconcile and CSV | |
@@ -36,8 +36,8 @@ The Log tab is a placeholder.
 | P3 | Quest screens: COMPLETE, FAIL, level-up and penalty windows | Done |
 | P4 | Wallet, backup, first APK. Daily use with real data starts here. | Done |
 | P5 | Personal records, streaks, Glow Up | Done |
-| **P6** | **Quest editor, main chains, urgent quests, pause** | **Next** |
-| P7 | Achievements, titles, skills, ranks, job, history charts | |
+| P6 | Quest editor, week schedule, main chains, urgent quests, days off | Done |
+| **P7** | **Achievements, titles, skills, ranks, job, history charts** | **Next** |
 | P8 | Notifications, app lock, release | |
 | P9 | Two weeks of real use, then tuning | |
 
@@ -374,7 +374,7 @@ None of these has a penalty.
 **6. LTM Professional:** delivery milestones you define, 40 XP each, with no confidential data.
 
 ### 5.7 Urgent, side and to-do quests
-- **Urgent:** a real deadline, such as an installment or an application. 20 XP, or 40 for Germany items. Missing it costs **₹100** and adds a Recovery quest worth 20 XP.
+- **Urgent:** a real deadline, such as an installment or an application. 20 XP, or 40 for Germany items. Missing it costs **₹100** and adds a Recovery quest worth 20 XP. Add one in **Quests → Urgent**. Status shows it from 3 days before the deadline.
 - **Side:** each is offered once a month. An online course, technical blog post, merged open-source PR and mock interview give 40 INT XP each. Portfolio update and full-stack practice give 20 INT XP each. A haircut or grooming gives 10 CHA XP.
 - **To-do:** 10 XP each, for the first **5 a day** only. You can tag one with HP, INT or CHA.
 
@@ -389,7 +389,29 @@ None of these has a penalty.
 | **Undo** | Available until the quest locks. Reverses the XP or the penalty. |
 | **Correction** | Up to 7 days after locking, with a reason. Changes a failed quest to completed or excused. |
 
-For illness, travel or holidays, a sick, travel or pause period excuses every mandatory quest inside it.
+To correct a quest of a past day, open **Quests → Week**, tap the day, and tap the quest.
+
+### 5.9 Change your quests
+
+| You want to | Do this |
+|---|---|
+| Change a time, day, reward, stat or penalty | **Quests → Edit**, or **Edit quest** in the quest window |
+| Add a quest | **Quests → Edit → New quest**. Milestones: **Main**. Deadlines: **Urgent**. |
+| Stop a quest for a while | **Pause** in the editor |
+| Remove a quest | **Archive** in the editor. Its history stays, and it can come back from **Edit → Archived**. |
+| Change a goal's number, such as *Budget Discipline* or *Gym Minimum* | Open it in the editor |
+
+- A change starts with the next day, week or month. Quests already on your list stay as they are.
+- Milestones and urgent quests change at once, because there is only one of each.
+- If you pause a quest that a goal counts, such as Strength Training, the app offers to pause *Gym Minimum* and *Glow Up* too. Otherwise the goal fails, and *Gym Minimum* costs ₹100.
+- *Startup Ascension* and *LTM Professional* start empty. Add your own milestones.
+
+### 5.10 Days off
+For illness, travel or holidays, open **Quests → Week → Plan days off**. Mandatory quests on those days are excused: no penalty, and streaks don't break.
+
+- A weekly goal is excused only when the days off cover Monday to Sunday. For a shorter break, excuse or correct the goal yourself.
+- An urgent quest can still be done until its deadline. If the deadline passes during days off, it costs nothing.
+- You can end days off early. Today's quests come back.
 
 ---
 

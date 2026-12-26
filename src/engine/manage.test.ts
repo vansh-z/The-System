@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { QUEST_TEMPLATES } from '../config/seed';
 import { completeQuest, correctQuest, correctionProblem, failQuest, undoQuest } from './actions';
 import { addOverride, endOverride, goalsCounting, saveTemplate, setTemplateStatus } from './manage';
-import { BLANK_TEMPLATE, questsIn, scheduleOn } from './quests';
+import { BLANK_TEMPLATE, chainProgress, questsIn, scheduleOn, urgentSoon } from './quests';
 import { isMet, ruleLimits, ruleProgress, withLimits } from './rules';
 import { Game, QUESTS, at, state, template } from './testkit';
 import type { DayOverride, QuestTemplate, Rule, State } from './types';
@@ -121,6 +121,12 @@ describe('pause and archive', () => {
     expect(game.quest('G18:once').status).toBe('PENDING');
   });
 
+  it('leaves no trace of a withdrawn quest in the lists', () => {
+    const game = start([milestone('G18'), urgent()]).run(set(['G18', 'U1'], 'archived'));
+    const { instances } = game.state;
+    expect([questsIn(instances, 'main', MON), questsIn(instances, 'urgent', MON), scheduleOn(game.state, WED)]).toEqual([[], [], []]);
+  });
+
   it('withdraws an urgent quest without a penalty or a recovery', () => {
     const game = start([urgent()]).run(set(['U1'], 'archived')).tick(at('2027-01-07', '12:00'));
     expect(game.quest('U1:once').status).toBe('EXCUSED');
@@ -210,6 +216,30 @@ describe('urgent quests', () => {
     expect(questsIn(game.state.instances, 'urgent', '2027-01-14')).toEqual([]);
     const early = start([urgent()]).run((s) => completeQuest(s, at(MON), 'U1:once'));
     expect(questsIn(early.state.instances, 'urgent', MON)).toHaveLength(1);
+  });
+});
+
+describe('what STATUS shows', () => {
+  it('is the progress of each chain that has milestones, with the next one to do', () => {
+    const quests = [
+      milestone('G01', { sortOrder: 1 }),
+      milestone('G03', { sortOrder: 2 }),
+      milestone('G05', { sortOrder: 3, dueDate: '2027-06-01' }),
+      milestone('E01', { chain: 'engineer' }),
+    ];
+    const game = start(quests).run((s) => completeQuest(s, at(MON), 'E01:once'));
+    const progress = () => chainProgress(game.state.instances).map(({ id, done, total, next }) => [id, done, total, next?.templateId]);
+    expect(progress()).toEqual([['germany', 0, 3, 'G05'], ['engineer', 1, 1, undefined]]);
+    game.run((s) => setTemplateStatus(s, at(MON), ['G05'], 'archived'));
+    expect(progress()[0]).toEqual(['germany', 0, 2, 'G01']);
+  });
+
+  it('is an urgent quest from 3 days before its deadline, until it has an answer', () => {
+    const game = start([urgent({ deadlineAt: '2027-01-08T17:00' })]);
+    const soon = (date: string) => urgentSoon(game.state.instances, date).length;
+    expect([soon(MON), soon(TUE), soon('2027-01-08')]).toEqual([0, 1, 1]);
+    game.run((s) => completeQuest(s, at(MON), 'U1:once'));
+    expect(soon(TUE)).toBe(0);
   });
 });
 

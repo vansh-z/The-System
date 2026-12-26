@@ -1,10 +1,10 @@
 /** Changing the quests themselves: the editor, pause and archive, and days off (plan §7.6, §7.10). */
 import { CHAINS, MAX_QUEST_XP, MAX_TRANSACTION_PAISE } from '../config/rules';
 import { addDays, dateOf, isDate, isStamp, isTime } from './dates';
-import { createInstance, firstDay, isSingleDay, occurrence } from './quests';
+import { createInstance, firstDay, isSingleDay, NOT_NEEDED, occurrence } from './quests';
 import { mentions, ruleLimits } from './rules';
 import { EngineError, need, type Tx } from './store';
-import { act, NOT_NEEDED, overrideReason } from './tick';
+import { act, overrideReason } from './tick';
 import type { Category, DayOverride, LocalDate, Now, QuestTemplate, Recurrence, Result, Stamp, State } from './types';
 
 const KINDS: Record<Category, Recurrence['kind'][]> = {

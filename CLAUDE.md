@@ -24,14 +24,15 @@ Run test, typecheck and lint before calling any task done.
 - `src/app/` — Expo Router screens only, kept thin.
 - `src/engine/` — the System Engine. **Pure TypeScript**: no React, Expo, database or `Date.now()`. It takes data and `now` as arguments and returns effects.
   - `actions.ts` is the entry point (plus `tick` in `tick.ts` and `status` in `status.ts`). `types.ts` holds the table shapes.
+  - `manage.ts` holds the quest editor's actions, pause and archive, and days off.
   - Pay rewards only through `Tx.setReward` / `syncRewards`. They append the difference, so repeats and undo are safe.
   - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
 - `src/config/` — fixed rules (`rules.ts`), achievements, and seed data (`seed.ts`, the whole quest list from plan §8).
 - `src/db/` — `schema.ts` (Drizzle), `repo.ts` (load and save), `game.ts` (state in memory, saved on every action), `client.ts` (opens it on the phone).
-  - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration that changes a table also needs a line in its `upgrade`.
+  - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration also needs its line in `upgrade`.
   - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
   - Screens read with `useGameState()` and act with `useAction().act((state, now) => someAction(state, now, …))`, which also explains a refused action. Take today's date from `state.settings.lastTickAt`, not from the clock.
-- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `csv.ts`, `files.ts` (share sheet and file picker).
+- `src/lib/` — `clock.ts` (the only instant → local date/time conversion, Asia/Kolkata), `money.ts` (paise, `formatINR`, `parseRupees`, `parseBalance`), `measures.ts` (record values: `parseMeasure`, `formatMeasure`), `sounds.ts` (made by `scripts/make-sounds.mjs`; screens use `useSound` and `useSoundOnOpen`), `schedule.ts` (how a schedule reads), `csv.ts`, `files.ts` (share sheet and file picker).
 - `src/ui/` — `theme.ts` tokens, `Panel` (the System window), `Screen`, `QuestPanel` (QUEST INFO), `SystemWindows` (level-up, penalty, morning report and the banner), `messages.ts` (all wording for notices and refused actions).
 - Tests sit next to the code as `*.test.ts`.
 
@@ -50,6 +51,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks) are done. Next is Phase 6, quest management. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
+One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks) and 6 (quest management) are done. Next is Phase 7, progression and the Log. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
 
 Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

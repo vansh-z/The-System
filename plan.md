@@ -312,7 +312,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 
 - **FAIL** asks for confirmation once, then fails the quest immediately. Any penalty appears straight away. A quest you never tap fails on its own at the lock time.
 - **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
-- **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED or EXCUSED. It is recorded in `audit_log`.
+- **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED or EXCUSED. It is recorded in `audit_log`. Past days are in the Week schedule.
 
 - A quest that never locks (main milestones, Recovery, Job Change) can't be failed or excused, because nothing could bring it back.
 
@@ -323,14 +323,17 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - The tick creates instances lazily: today's quests plus the current week and month. Future days are projected for the schedule view and never stored.
 - `UNIQUE(template_id, period_key)` prevents duplicate instances.
 - Lock times: daily quests at 12:00 the next day, weekly on Monday 12:00, monthly on the 1st at 12:00, urgent at the deadline. Main milestones have soft deadlines: when overdue they show as *Overdue* and never fail.
-- A weekly or monthly goal starts with the first **full** week or month after the quest is added, so installing the app on a Friday can't cost a weekly minimum.
+- A weekly or monthly goal starts with the first **full** week or month after the quest is added or resumed, so installing the app on a Friday can't cost a weekly minimum. A side quest can't fail, so it is offered at once.
+- A new or resumed daily quest starts today, or tomorrow when its time has already passed.
 
 ### 7.6 Rest days and overrides
 - The default rest day is **Sunday**. Quests on a rest day give XP if done, never cost money, and don't count toward adherence. A missed rest-day quest still breaks its streak.
 - **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays.
+- An **urgent** quest keeps its real deadline: it can still be done during days off, and is excused only if the deadline passes inside them.
+- Days off can end early. Today's quests come back, and the days already passed stay excused. Cancelled on the first day, everything comes back.
 
 ### 7.7 Auto-rules
-`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `reconcile_done` (from the quest's own day) · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines`.
+`manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `reconcile_done` (from the quest's own day) · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines` · `chain_completed` (every other milestone of the quest's own chain, without archived ones).
 
 Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock.
 
@@ -347,7 +350,10 @@ Some quests carry a **money action**, such as *expense ₹4,000 Rent from Spendi
 
 ### 7.10 Editing
 - Every instance **snapshots** its XP, stat, mandatory and penalty settings when it is created. Editing a template only changes future instances.
-- Pause stops generation. Delete archives the template, and its history stays.
+- A **milestone or urgent quest** has only one instance, so an edit, or archiving it, reaches that instance while it is still open. A resolved one never changes.
+- Pause stops generation. Archive does the same and also hides the quest from the lists. A quest that is already on the list stays, and history always stays. There is no delete.
+- Pausing a quest that a goal counts (gym → *Gym Minimum*, *Glow Up*) offers to pause those goals too, because they could no longer be met.
+- What kind of quest it is never changes. Penalties are possible only on mandatory daily and weekly quests and on urgent quests.
 - Every edit writes `audit_log`.
 
 ---
@@ -461,7 +467,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 | G17 | Education financing secured (loan and/or blocked account) | TBD | 100 | none |
 | G18 | Visa appointment booked | TBD | 40 | none |
 | G19 | Visa granted | — | 100 | none |
-| — | **Chain complete: Departure** | — | **500** | Title *Gatebreaker* |
+| — | **Chain complete: Departure** (every milestone in this chain, also ones you add) | — | **500** | Title *Gatebreaker* |
 
 **MQ2 · Annual Treasury**: the Wealth ladder in §11.6. Target ₹2L (base) or ₹3L (stretch) by 31 Dec 2027.
 
@@ -488,7 +494,7 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 **MQ6 · LTM Professional**: delivery milestones you define (for example Azure SRE Agent work), 40 XP each. No confidential data.
 
 ### 8.7 Urgent quests
-Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before. If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
+Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items), **penalty ₹100**, reminders 3 days, 1 day and 3 hours before (P8; until then STATUS shows it from 3 days before). If failed, the System adds a **Recovery** quest. Examples: a course installment, an APS or university deadline, a fee or bill, a document renewal.
 
 ### 8.8 Side quests (optional, never penalized, each offered once a month)
 Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20, INT) · Technical blog post (Hard 40, INT) · Open-source PR merged (Hard 40, INT) · Full-stack practice (Normal 20, INT) · Mock interview (Hard 40, INT) · Haircut or grooming (Easy 10, CHA).
@@ -744,6 +750,8 @@ Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on 
 
 **As built in P3:** Today also has a **Still open** group for earlier quests that can still be answered: last night's until noon, and money tasks until the month ends. The Week, Month, Main and Side lists already work, because their quests need COMPLETE too. Week schedule, Urgent and Templates arrive in P6. A money quest asks for its amount; wallet, category and date arrive with the full form in P4. The Wallet strip arrives in P4, and main-quest progress on STATUS in P6.
 
+**As built in P6:** eight lists: *Today · Week · Goals · Month · Main · Urgent · Side · Edit*. *Week* shows seven days, past or ahead, with rest days and days off; days ahead are worked out and never stored. *Edit* holds the repeating quests. Milestones and urgent quests are edited from QUEST INFO, and archived ones come back from *Edit → Archived*. The editor covers name, details, days, day of the month, times, reward, stat, mandatory, penalty, note prompt, due date, deadline, usual amount and the numbers of a goal. Not editable: XP per DSA problem, fortnightly schedules, and what a goal counts. A new weekly or monthly goal is ticked by hand. STATUS shows progress per chain, urgent quests from 3 days before, and running days off.
+
 New windows open one at a time (morning report, LEVEL UP, PENALTY). Smaller news shows for 5 seconds in a banner that never blocks taps.
 
 **WALLET**: §11.3.
@@ -885,6 +893,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
 - **Tick:** idempotent; 3-day catch-up is correct; deterministic, with no `Date.now()` in `src/engine` (a test greps for it).
+- **Quest management:** an edit leaves history alone; every seeded quest passes the editor's checks; pause, archive and resume; a withdrawn urgent quest costs nothing; an urgent quest fails at its deadline with a penalty and a Recovery; days off that end early; the schedule for days ahead stores nothing; Departure waits for the whole chain.
 
 **One database integration test** (better-sqlite3): migrate → seed → run a day → export → import → the same STATUS.
 **Phone checklist for each phase:** onboarding, a full day, COMPLETE and FAIL, a level-up, a penalty, an expense, a PR, a streak milestone, backup and restore.
@@ -929,7 +938,7 @@ For each phase: define the task, have Claude Code implement it, **review the dif
 | **P3 Quest loop UI** ✅ | STATUS window, Today list, **QUEST INFO with COMPLETE / FAIL**, to-dos, undo, excuse, reschedule, notes, notifications in the app, LEVEL UP window, PENALTY window, morning report | A full real day works on the phone. FAIL shows the penalty at once. An untouched quest fails at noon the next day. |
 | **P4 Wallet + first APK** ✅ | Quick add, daily target, category budgets and pace, money-action quests (M01–M07, M11), Wealth and on-track meter, ladder, reconcile, CSV, **JSON export and import**, first signed APK | One month of sample data checked by hand against your sheet. Export and import give an identical state. **Daily use with real data starts here.** |
 | **P5 Records** ✅ | Record types, PR logging from the gym and swim windows, STR points, streak habits and DET milestones, Glow Up, Records tab | Logging +2.5 kg gives STR +1. A 3-day wake streak gives DET +1. A full Glow Up week gives CHA +1. |
-| **P6 Quest management** | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
+| **P6 Quest management** ✅ | Template editor, Week schedule, overrides and Pause, main chains, urgent quests with recovery, side quests, corrections | Changing the gym time leaves history untouched. An urgent quest fails at its deadline and creates a recovery quest. |
 | **P7 Progression and Log** | Achievements, hidden quests, titles, skills, ranks, Job Change, LOG timeline, charts | Each stat change shows its reason. Trials show their progress. Charts render. |
 | **P8 Notifications + release** | Local notifications (§15), app lock, polish, release APK | Reminders fire on time. An update installs over the old app with data intact. |
 | **P9 Two weeks of real use** | No new features. Write down friction, then tune XP, the curve, caps and thresholds | Top 5 frictions fixed. Final numbers recorded in this file. |

@@ -14,7 +14,7 @@ import { unlockEarned } from './achievements';
 import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
-import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, occurrence, questXp, type DayResult } from './quests';
+import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
 import { personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
@@ -23,7 +23,6 @@ import { habitStreak, milestonesUpTo } from './streaks';
 import type { DayOverride, LocalDate, Notice, Now, QuestInstance, QuestTemplate, Result, Stamp, State, Stat } from './types';
 
 const AUTO = 'auto';
-export const NOT_NEEDED = 'not_needed';
 /** Links an excused quest to the days off behind it, so ending them can give it back. */
 export const overrideReason = ({ id }: DayOverride) => `override:${id}`;
 

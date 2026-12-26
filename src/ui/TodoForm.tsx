@@ -9,6 +9,7 @@ import { newId } from '@/lib/id';
 import { Choices } from './Choices';
 import { Field } from './Field';
 import { useAction } from './GameProvider';
+import { STATS } from './options';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
 import { SystemButton } from './SystemButton';
@@ -18,13 +19,6 @@ const DAYS = [
   { value: 'today', label: 'Today' },
   { value: 'tomorrow', label: 'Tomorrow' },
 ] as const;
-const STATS = [
-  { value: 'none', label: 'No stat' },
-  { value: 'HP', label: 'HP' },
-  { value: 'INT', label: 'INT' },
-  { value: 'CHA', label: 'CHA' },
-] as const;
-
 export function TodoForm({ today, templates }: { today: string; templates: QuestTemplate[] }) {
   const { act, problem } = useAction();
   const [id, setId] = useState(() => newId('todo'));
