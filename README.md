@@ -50,7 +50,7 @@ npm run typecheck   # TypeScript
 npm run lint        # ESLint
 ```
 
-GitHub Actions runs these on every pull request, builds the Android bundle and reviews new dependencies. `main` accepts a change only when they pass.
+GitHub Actions runs these on every pull request, builds the Android bundle and audits the dependencies. `main` accepts a change only when they pass.
 
 ## Documents
 
