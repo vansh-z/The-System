@@ -18,7 +18,7 @@ import {
 import { leftover, monthSummary } from './budget';
 import { limitFor, walletBalance } from './ledger';
 import { timeline } from './log';
-import { addOverride, saveTemplate } from './manage';
+import { addOverride, saveTemplate, setTemplateStatus } from './manage';
 import { newGame, newJourney, onboard } from './onboarding';
 import { reminders } from './reminders';
 import { status } from './status';
@@ -165,7 +165,11 @@ describe('quests', () => {
     const game = new Game(state({ templates: [template('A')] })).tick(at(MON, '06:00'));
     game.run((s) => completeQuest(s, at(MON, '06:00'), `A:${MON}`));
     const { totalXp } = status(game.state);
-    game.run((s) => saveTemplate(s, at(MON, '07:00'), template('C'))).tick(at(TUE, '12:00'));
+    game.run((s) => saveTemplate(s, at(MON, '07:00'), template('C')));
+    // Undoing something else must not take it back either.
+    const other = template('S', { category: 'side', mandatory: false, recurrence: { kind: 'period', period: 'month' } });
+    game.run((s) => saveTemplate(s, at(MON, '07:01'), other)).run((s) => completeQuest(s, at(MON, '07:02'), 'S:month-2027-01'));
+    game.run((s) => undoQuest(s, at(MON, '07:03'), 'S:month-2027-01')).tick(at(TUE, '12:00'));
     expect(status(game.state).totalXp).toBe(totalXp);
   });
 
@@ -177,6 +181,38 @@ describe('quests', () => {
     game.tick(LATER).run((s) => saveRecordType(s, LATER, { id: 'squat', name: 'Squat', measure: 'e1rm', minStep: 1_000, active: true }));
     expect(status(game.state).stats.STR).toBe(1);
     expect(game.state.unlocks.map(({ id }) => id)).not.toContain('FIRST_RECORD');
+  });
+
+  it('measures the next record from the last one that paid, whatever the step was then', () => {
+    const lift = (id: string, date: string, weightG: number) => (s: State) => logRecord(s, at(date), { id, recordTypeId: 'squat', weightG, reps: 1 });
+    const step = (minStep: number) => (s: State) =>
+      saveRecordType(s, at('2027-01-12'), { id: 'squat', name: 'Squat', measure: 'e1rm', minStep, active: true });
+    const play = (second: number, minStep: number, third: number) =>
+      status(
+        start(MON)
+          .run(lift('a', MON, 100_000))
+          .run(lift('b', '2027-01-11', second))
+          .run(step(minStep))
+          .run(lift('c', '2027-01-18', third)).state,
+      ).stats.STR;
+    expect(play(102_500, 5_000, 105_000)).toBe(2); // 102.5 kg paid, and 105 is less than 5 kg more
+    expect(play(101_000, 1_000, 101_900)).toBe(2); // 101 kg never paid, so 101.9 counts from 100
+  });
+
+  it('never takes STR back for the undo of another quest', () => {
+    const NOW = at('2027-01-11');
+    const game = start(MON).run((s) => logRecord(s, at(MON), { id: 'a', recordTypeId: 'squat', weightG: 100_000, reps: 1 }));
+    game.run((s) => logRecord(s, NOW, { id: 'b', recordTypeId: 'squat', weightG: 102_500, reps: 1 }));
+    game.run((s) => completeQuest(s, NOW, 'D03:2027-01-11'));
+    game.run((s) => saveRecordType(s, NOW, { id: 'squat', name: 'Squat', measure: 'e1rm', minStep: 5_000, active: true }));
+    game.run((s) => undoQuest(s, NOW, 'D03:2027-01-11'));
+    expect(status(game.state).stats.STR).toBe(2);
+  });
+
+  it('leaves German Practice on when it was switched on before the milestone', () => {
+    const game = start(MON).run((s) => setTemplateStatus(s, at(MON), ['D17'], 'active'));
+    game.run((s) => completeQuest(s, at(MON), 'G01:once')).run((s) => undoQuest(s, at(MON), 'G01:once'));
+    expect(game.state.templates.find(({ id }) => id === 'D17')?.status).toBe('active');
   });
 
   it('dates the recovery of an urgent quest by its deadline, however late the app is opened', () => {

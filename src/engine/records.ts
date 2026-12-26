@@ -1,5 +1,5 @@
 /** Personal records → STR (plan §5.4). */
-import { weekStart } from './dates';
+import { addDays, weekStart } from './dates';
 import type { LocalDate, RecordEntry, RecordType, State } from './types';
 
 /** Estimated one-rep max in grams (Epley). Sets above 10 reps don't count. */
@@ -31,8 +31,11 @@ export function bestRecord(type: RecordType, entries: RecordEntry[]): number | n
   return values.reduce((a, b) => (type.measure === 'time' ? Math.min(a, b) : Math.max(a, b)));
 }
 
+/** Which entries from before a date gave STR. That is settled, even if the step of the type has changed since. */
+type Known = { paid: Set<string>; before: LocalDate };
+
 /** One type's history, and what the next STR point is measured from. */
-function history(type: RecordType, entries: RecordEntry[]) {
+function history(type: RecordType, entries: RecordEntry[], known?: Known) {
   const sign = type.measure === 'time' ? -1 : 1;
   const ordered = entries
     .filter((entry) => entry.recordTypeId === type.id && !entry.voided)
@@ -51,7 +54,9 @@ function history(type: RecordType, entries: RecordEntry[]) {
     if ((value - best) * sign <= 0) continue;
     best = value;
     const paidThisWeek = paid.some((earlier) => weekStart(earlier.date) === weekStart(entry.date));
-    if (paidThisWeek || (value - reference) * sign < type.minStep) continue;
+    const pays =
+      known && entry.date < known.before ? known.paid.has(entry.id) : !paidThisWeek && (value - reference) * sign >= type.minStep;
+    if (!pays) continue;
     paid.push(entry);
     reference = value;
   }
@@ -59,8 +64,8 @@ function history(type: RecordType, entries: RecordEntry[]) {
 }
 
 /** Entries that earn a STR point: a new best, at least one step past the last paid one, once per type per week. */
-export const personalRecords = (types: RecordType[], entries: RecordEntry[]): RecordEntry[] =>
-  types.flatMap((type) => history(type, entries).paid);
+export const personalRecords = (types: RecordType[], entries: RecordEntry[], known?: Known): RecordEntry[] =>
+  types.flatMap((type) => history(type, entries, known).paid);
 
 /**
  * What the next STR point needs, or null before the baseline. A week pays each type only once.
@@ -70,15 +75,16 @@ export function nextRecord(
   type: RecordType,
   entries: RecordEntry[],
   today: LocalDate,
+  paid?: Set<string>,
 ): { value: number; above: boolean; paidThisWeek: boolean } | null {
-  const { sign, paid, best, reference } = history(type, entries);
+  const { sign, paid: records, best, reference } = history(type, entries, paid && { paid, before: addDays(today, 1) });
   if (best === null || reference === null) return null;
   const target = reference + sign * type.minStep;
   const above = (best - target) * sign >= 0;
   return {
     value: above ? best : target,
     above,
-    paidThisWeek: paid.some((entry) => weekStart(entry.date) === weekStart(today)),
+    paidThisWeek: records.some((entry) => weekStart(entry.date) === weekStart(today)),
   };
 }
 

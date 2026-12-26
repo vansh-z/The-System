@@ -67,6 +67,10 @@ function payFor(tx: Tx, quest: QuestInstance, action: MoneyAction, input: Comple
 function switchTemplates(tx: Tx, quest: QuestInstance, today: LocalDate, on: boolean): void {
   const template = tx.get('templates', quest.templateId);
   for (const id of template?.activates ?? []) {
+    // One that the player had switched on before stays as it was, now and after an undo.
+    const target = tx.get('templates', id);
+    const switchedOn = quest.resolvedAt !== null && target?.startDate === addDays(dateOf(quest.resolvedAt), 1);
+    if (on ? target?.status === 'active' : !switchedOn) continue;
     tx.update('templates', id, on ? { status: 'active', startDate: addDays(today, 1) } : { status: 'paused' });
     if (on) continue;
     // Undone the next morning: today's quest already exists and must not turn into a penalty.
@@ -413,6 +417,7 @@ export function voidRecord(state: State, now: Now, id: string): Result {
     need(entry.date === dateOf(at), 'too_late');
     if (entry.voided) return;
     tx.undoing = true;
+    tx.voidedType = entry.recordTypeId;
     tx.update('recordEntries', id, { voided: true });
     tx.audit(at, 'record', id, 'void', null);
   });

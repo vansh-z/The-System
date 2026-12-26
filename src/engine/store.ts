@@ -31,8 +31,12 @@ type Paid = Map<Channel, { net: number; events: number; at: Stamp }>;
 export class Tx {
   readonly effects: Effect[] = [];
   readonly state: State;
-  /** Set when a quest was reopened or a record voided: only then may streak and record rewards be taken back. */
+  /** Set when a quest was reopened or a record voided: only then may rewards be taken back. */
   undoing = false;
+  /** Days with a reopened quest. Only their Daily Quest clear may be taken back. */
+  readonly reopened = new Set<string>();
+  /** The record type of a voided entry. Only its STR may be taken back. */
+  voidedType: string | null = null;
   private readonly rows = new Map<TableName, Map<string, number>>();
   /** What each source has paid out so far, per channel. */
   private readonly paid = new Map<string, Paid>();

@@ -16,7 +16,7 @@ import { addDays, dateOf, daysBetween, eachDay, noonAfter, stamp } from './dates
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
 import { BLANK_TEMPLATE, createInstance, dayResults, firstDay, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
-import { personalRecords, recordValue } from './records';
+import { paidRecords, personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
 import { EngineError, Tx, type Reward } from './store';
@@ -45,6 +45,7 @@ export function fail(tx: Tx, quest: QuestInstance, at: Stamp, reason: string): v
 
 export function reopen(tx: Tx, quest: QuestInstance, at: Stamp): void {
   tx.undoing = true;
+  tx.reopened.add(quest.scheduledDate);
   tx.setReward(`quest:${quest.id}`, {}, at, `${quest.name} (reversed)`);
   tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null, tierCounts: null });
 }
@@ -124,7 +125,6 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     new Map(items.map((item) => [key(item), reward(item)]));
 
   const today = dateOf(at);
-  const recent = (date: LocalDate) => date >= addDays(today, -1);
 
   // A quest added after a clear, and then missed, must not cost XP. Only an undo takes a clear back.
   tx.syncRewards(
@@ -132,7 +132,7 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     rewards(days.filter(isClear), (d) => d.date, () => ({ xp: DAILY_CLEAR_XP })),
     at,
     'Daily Quest clear',
-    (date) => tx.undoing && recent(date),
+    (date) => tx.reopened.has(date),
   );
 
   const milestones = state.habits
@@ -145,16 +145,20 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     at,
     'Streak milestone',
     (key, paidAt) =>
-      tx.undoing && recent(dateOf(paidAt)) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
+      tx.undoing && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
   );
 
-  const records = personalRecords(state.recordTypes, state.recordEntries).filter((entry) => entry.date === today);
+  const known = { paid: paidRecords(state), before: today };
+  const records = personalRecords(state.recordTypes, state.recordEntries, known).filter((entry) => entry.date === today);
   tx.syncRewards(
     'record:',
     rewards(records, (r) => r.id, () => ({ xp: RECORD_XP, point: 'STR' })),
     at,
     'Personal record',
-    (id) => tx.undoing && tx.get('recordEntries', id)?.date === today,
+    (id) => {
+      const entry = tx.get('recordEntries', id);
+      return entry?.date === today && entry.recordTypeId === tx.voidedType;
+    },
   );
 
   const skills = state.instances.flatMap((q) => (q.status === 'COMPLETED' && q.skill ? [q.skill] : []));
@@ -257,7 +261,8 @@ function advance(tx: Tx, now: Now): Stamp {
   // Time never runs backwards, even if the phone clock does.
   const at = lastTickAt !== null && lastTickAt > stamp(now) ? lastTickAt : stamp(now);
   // Versions before 0.9 put every quest on hold until the journey starts. The trial needs them now.
-  if (dateOf(at) < JOURNEY_START) {
+  // On its last day that date is simply tomorrow.
+  if (dateOf(at) < addDays(JOURNEY_START, -1)) {
     for (const quest of tx.state.templates) {
       const startDate = firstDay(quest, now);
       if (quest.startDate === JOURNEY_START && startDate < JOURNEY_START) tx.update('templates', quest.id, { startDate });
