@@ -1,6 +1,6 @@
 /** Personal records → STR (plan §5.4). */
 import { weekStart } from './dates';
-import type { RecordEntry, RecordType } from './types';
+import type { LocalDate, RecordEntry, RecordType, State } from './types';
 
 /** Estimated one-rep max in grams (Epley). Sets above 10 reps don't count. */
 export function e1rm(weightG: number, reps: number): number | null {
@@ -52,4 +52,27 @@ export function personalRecords(types: RecordType[], entries: RecordEntry[]): Re
       return true;
     });
   });
+}
+
+/** What the next STR point needs, or null before the baseline. A week pays each type only once. */
+export function nextRecord(
+  type: RecordType,
+  entries: RecordEntry[],
+  today: LocalDate,
+): { value: number; paidThisWeek: boolean } | null {
+  const best = bestRecord(type, entries);
+  if (best === null) return null;
+  return {
+    value: type.measure === 'time' ? best - type.minStep : best + type.minStep,
+    paidThisWeek: personalRecords([type], entries).some((entry) => weekStart(entry.date) === weekStart(today)),
+  };
+}
+
+/** Ids of the entries that gave a STR point. Read from what was paid, so editing a type never changes it. */
+export function paidRecords(state: State): Set<string> {
+  const net = new Map<string, number>();
+  for (const { source, amount } of state.statEvents) {
+    if (source.startsWith('record:')) net.set(source, (net.get(source) ?? 0) + amount);
+  }
+  return new Set([...net].filter(([, amount]) => amount > 0).map(([source]) => source.slice('record:'.length)));
 }

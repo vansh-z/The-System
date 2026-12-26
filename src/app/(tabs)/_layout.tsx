@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/tabs';
 import { SymbolView } from 'expo-symbols';
 
 import { colors, fonts } from '@/ui/theme';
+import { useSound } from '@/ui/useSound';
 
 const TABS = [
   { name: 'index', title: 'Status', icon: 'shield_person' },
@@ -12,8 +13,10 @@ const TABS = [
 ] as const;
 
 export default function TabsLayout() {
+  const play = useSound();
   return (
     <Tabs
+      screenListeners={{ tabPress: () => play('panel') }}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,

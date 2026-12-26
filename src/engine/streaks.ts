@@ -44,4 +44,15 @@ export function questRun(templateIds: string[], instances: QuestInstance[]): Run
   return runs([...byDate.keys()].sort().map((date) => outcomeOf(byDate.get(date)!)));
 }
 
+/** Days until the closest DET point of any tracked streak, or null when none is tracked. */
+export function daysToNextPoint(habits: StreakHabit[], instances: QuestInstance[]): number | null {
+  const waits = habits
+    .filter((habit) => habit.active)
+    .map((habit) => {
+      const { current, best } = habitStreak(habit, instances);
+      return nextMilestone(best) - current;
+    });
+  return waits.length === 0 ? null : Math.min(...waits);
+}
+
 export const habitStreak = (habit: StreakHabit, instances: QuestInstance[]) => questRun(habit.templateIds, instances);

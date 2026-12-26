@@ -1,0 +1,1 @@
+ALTER TABLE `record_types` ADD `active` integer DEFAULT true NOT NULL;

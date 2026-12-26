@@ -1,5 +1,5 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { reverse, voidPenalty } from './penalties';
@@ -16,9 +16,11 @@ import type {
   QuestInstance,
   QuestStat,
   QuestTemplate,
+  RecordType,
   Result,
   Stamp,
   State,
+  StreakHabit,
   Transaction,
   WaiveReason,
   XpTiers,
@@ -392,6 +394,7 @@ export function logRecord(state: State, now: Now, input: RecordInput): Result {
   return act(state, now, (tx, at) => {
     const type = tx.get('recordTypes', input.recordTypeId);
     if (!type) throw new EngineError('not_found');
+    need(type.active, 'archived');
     const entry = {
       id: input.id,
       recordTypeId: input.recordTypeId,
@@ -405,6 +408,10 @@ export function logRecord(state: State, now: Now, input: RecordInput): Result {
     };
     const numbers = [entry.weightG, entry.reps, entry.distanceM, entry.timeCs].filter((n) => n !== null);
     need(numbers.every((n) => Number.isSafeInteger(n) && n > 0), 'bad_record');
+    need(
+      (Object.keys(RECORD_LIMITS) as (keyof typeof RECORD_LIMITS)[]).every((key) => (entry[key] ?? 0) <= RECORD_LIMITS[key]),
+      'bad_record',
+    );
     // A set above 10 reps is logged, but has no estimated max.
     const isLongSet = type.measure === 'e1rm' && entry.weightG !== null && entry.reps !== null;
     need(isLongSet || recordValue(type, entry) !== null, 'bad_record');
@@ -423,3 +430,46 @@ export function voidRecord(state: State, now: Now, id: string): Result {
     tx.audit(at, 'record', id, 'void', null);
   });
 }
+
+/** Adds a record type, or changes the name, step or use of an existing one. */
+export function saveRecordType(state: State, now: Now, input: RecordType): Result {
+  return act(state, now, (tx, at) => {
+    const name = text(input.name);
+    if (name === null) throw new EngineError('name_required');
+    need(Number.isSafeInteger(input.minStep) && input.minStep > 0, 'bad_step');
+    const existing = tx.get('recordTypes', input.id);
+    // Old entries would lose their meaning.
+    need(!existing || existing.measure === input.measure, 'bad_measure');
+    const { minStep, active } = input;
+    if (existing) tx.update('recordTypes', input.id, { name, minStep, active });
+    else tx.insert('recordTypes', { ...input, name });
+    tx.audit(at, 'record_type', input.id, existing ? 'edit' : 'add', null);
+  });
+}
+
+// ── Streaks ─────────────────────────────────────────────────────────────────
+
+/** Tracks daily quests as a streak, or renames one or switches it off. Past days count. */
+export function saveHabit(state: State, now: Now, input: StreakHabit): Result {
+  return act(state, now, (tx, at) => {
+    const { id, templateIds, active } = input;
+    const name = text(input.name);
+    if (name === null) throw new EngineError('name_required');
+    const existing = tx.get('habits', id);
+    if (existing) {
+      need(existing.templateIds.join() === templateIds.join(), 'bad_quests');
+      tx.update('habits', id, { name, active });
+    } else {
+      need(templateIds.length > 0 && templateIds.every((q) => tx.get('templates', q)?.category === 'daily'), 'bad_quests');
+      // Also when that streak is off, or the same days would pay DET twice.
+      need(!tx.state.habits.some((habit) => habit.templateIds.some((q) => templateIds.includes(q))), 'already_tracked');
+      tx.insert('habits', { id, name, templateIds, active });
+    }
+    tx.audit(at, 'habit', id, existing ? 'edit' : 'add', null);
+  });
+}
+
+// ── Settings ────────────────────────────────────────────────────────────────
+
+export const setSounds = (state: State, now: Now, sounds: boolean): Result =>
+  act(state, now, (tx) => tx.setSettings({ sounds }));

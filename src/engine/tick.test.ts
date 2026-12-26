@@ -117,6 +117,21 @@ describe('habits edited later', () => {
     expect(status(game.state).stats.DET).toBe(3);
   });
 
+  it('keep it when they are switched off and something else is undone', () => {
+    const game = start([QUESTS.awaken, QUESTS.lightsOut], { instances: history('D01', '2027-01-01', 2) });
+    game.run((s) => act.completeQuest(s, at(MON), `D01:${MON}`)).run((s) => act.completeQuest(s, at(MON), `D16:${MON}`));
+    game.run((s) => act.saveHabit(s, at(MON), { ...s.habits.find((h) => h.id === 'wake')!, active: false }));
+    game.run((s) => act.undoQuest(s, at(MON), `D16:${MON}`));
+    expect(status(game.state).stats.DET).toBe(2);
+  });
+
+  it('announce each milestone by name', () => {
+    const game = start([QUESTS.awaken], { instances: history('D01', '2027-01-01', 2) });
+    game.run((s) => act.completeQuest(s, at(MON), `D01:${MON}`));
+    expect(game.last.notices).toContainEqual({ kind: 'streak', name: 'Wake at 06:00', days: 3 });
+    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([]);
+  });
+
   it('give back a milestone when the day that earned it is undone', () => {
     const game = start([QUESTS.awaken], { instances: history('D01', '2027-01-01', 2) });
     game.run((s) => act.completeQuest(s, at(MON), `D01:${MON}`));
@@ -204,6 +219,9 @@ describe('milestone rules', () => {
     const rule = { kind: 'all_baselines' } as const;
     expect(done(rule, { recordTypes, recordEntries: [squat] })).toBe(false);
     expect(done(rule, { recordTypes, recordEntries: [squat, lift('b', '2026-12-01', 'bench', 60_000)] })).toBe(true);
+    const oneArchived = recordTypes.map((type) => ({ ...type, active: type.id === 'squat' }));
+    expect(done(rule, { recordTypes: oneArchived, recordEntries: [squat] })).toBe(true);
+    expect(done(rule, { recordTypes: recordTypes.map((type) => ({ ...type, active: false })) })).toBe(false);
   });
 
   it('needs an unbroken run', () => {

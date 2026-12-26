@@ -8,8 +8,10 @@ import { daysSinceBackup, monthSummary, spentToday, wealthTrack } from '@/engine
 import { dateOf, monthOf } from '@/engine/dates';
 import { dailyTarget } from '@/engine/ledger';
 import { dayResults, questsOn } from '@/engine/quests';
+import { paidRecords } from '@/engine/records';
 import { status } from '@/engine/status';
-import type { State } from '@/engine/types';
+import { daysToNextPoint } from '@/engine/streaks';
+import type { Stat, State } from '@/engine/types';
 import { formatINR } from '@/lib/money';
 import { Bar } from '@/ui/Bar';
 import { useGameState, useNotices } from '@/ui/GameProvider';
@@ -28,13 +30,28 @@ const STATS = [
   { key: 'HP', icon: 'favorite' },
   { key: 'INT', icon: 'menu_book' },
   { key: 'CHA', icon: 'auto_awesome' },
-  { key: 'STR', icon: 'fitness_center', source: 'New records' },
-  { key: 'DET', icon: 'local_fire_department', source: 'Streaks' },
+  { key: 'STR', icon: 'fitness_center' },
+  { key: 'DET', icon: 'local_fire_department' },
 ] as const;
+
+/** The latest record, by name. */
+function latestRecord(state: State): string | undefined {
+  const paid = paidRecords(state);
+  const entry = state.recordEntries.findLast(({ id }) => paid.has(id));
+  return state.recordTypes.find(({ id }) => id === entry?.recordTypeId)?.name;
+}
 
 export default function StatusScreen() {
   const state = useGameState();
   const { level, xpInLevel, xpForNext, rank, job, stats, statXp, wealthPaise } = status(state);
+  const wait = daysToNextPoint(state.habits, state.instances);
+  const hints: Record<Stat, string> = {
+    HP: `${statXp.HP}/${ATTRIBUTE_XP_PER_POINT} XP`,
+    INT: `${statXp.INT}/${ATTRIBUTE_XP_PER_POINT} XP`,
+    CHA: `${statXp.CHA}/${ATTRIBUTE_XP_PER_POINT} XP`,
+    STR: latestRecord(state) ?? 'New records',
+    DET: wait === null ? 'Streaks' : `+1 in ${wait} ${wait === 1 ? 'day' : 'days'}`,
+  };
   const started = dateOf(state.settings.lastTickAt!) >= JOURNEY_START;
   return (
     <Screen>
@@ -58,7 +75,9 @@ export default function StatusScreen() {
               <SymbolView name={{ android: stat.icon }} tintColor={colors.glowBlue} size={20} />
               <View style={styles.statName}>
                 <Text style={text.label}>{stat.key}</Text>
-                <Text style={text.muted}>{'source' in stat ? stat.source : `${statXp[stat.key]}/${ATTRIBUTE_XP_PER_POINT} XP`}</Text>
+                <Text style={text.muted} numberOfLines={1}>
+                  {hints[stat.key]}
+                </Text>
               </View>
               <Text style={text.value}>{stats[stat.key]}</Text>
             </View>

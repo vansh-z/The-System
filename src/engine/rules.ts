@@ -12,14 +12,7 @@ import type { QuestInstance, Rule, Stamp, State } from './types';
  */
 export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp, closing: boolean): boolean {
   const { periodStart: from, periodEnd: to } = quest;
-  const inPeriod = (templateIds: string[]) =>
-    state.instances.filter(
-      (q) =>
-        templateIds.includes(q.templateId) &&
-        q.scheduledDate >= from &&
-        q.scheduledDate <= to &&
-        q.status !== 'RESCHEDULED',
-    );
+  const inPeriod = (templateIds: string[]) => questsIn(quest, templateIds, state);
 
   switch (rule.kind) {
     case 'count_completed':
@@ -84,6 +77,32 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       return best !== null && best >= rule.value;
     }
     case 'all_baselines':
-      return state.recordTypes.every((type) => bestRecord(type, state.recordEntries) !== null);
+      return (
+        state.recordTypes.some((type) => type.active) &&
+        state.recordTypes.every((type) => !type.active || bestRecord(type, state.recordEntries) !== null)
+      );
   }
+}
+
+const questsIn = ({ periodStart, periodEnd }: QuestInstance, templateIds: string[], state: State) =>
+  state.instances.filter(
+    (q) =>
+      templateIds.includes(q.templateId) &&
+      q.scheduledDate >= periodStart &&
+      q.scheduledDate <= periodEnd &&
+      q.status !== 'RESCHEDULED',
+  );
+
+/** How far each counted part of a goal is, for QUEST INFO. Empty for goals that are not a count. */
+export function ruleProgress(
+  rule: Rule,
+  quest: QuestInstance,
+  state: State,
+): { templateIds: string[]; done: number; goal: number }[] {
+  if (rule.kind === 'all_of') return rule.rules.flatMap((part) => ruleProgress(part, quest, state));
+  if (rule.kind !== 'count_completed' && rule.kind !== 'all_completed') return [];
+  const { templateIds } = rule;
+  const quests = questsIn(quest, templateIds, state);
+  const done = quests.filter((q) => q.status === 'COMPLETED').length;
+  return [{ templateIds, done, goal: rule.kind === 'count_completed' ? rule.min : quests.length }];
 }

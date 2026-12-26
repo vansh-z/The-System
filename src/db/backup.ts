@@ -70,10 +70,13 @@ function linksHold(state: State): boolean {
   );
 }
 
-/**
- * Reads a backup, or throws `not_a_backup`, `newer_backup` or `damaged_backup`.
- * ponytail: a backup must have today's columns. When the second migration lands, upgrade older files here.
- */
+/** Fills in what a migration added since the file was written. Each migration that changes a table needs a line here. */
+function upgrade(saved: Fields, schema: number): Fields {
+  if (schema >= 2 || !Array.isArray(saved.recordTypes)) return saved;
+  return { ...saved, recordTypes: saved.recordTypes.map((row) => ({ ...row, active: true })) };
+}
+
+/** Reads a backup, or throws `not_a_backup`, `newer_backup` or `damaged_backup`. */
 export function parseBackup(text: string, now: Now): State {
   let file: unknown;
   try {
@@ -89,8 +92,9 @@ export function parseBackup(text: string, now: Now): State {
   const state = newGame();
   if (!isObject(settings) || !isObject(saved) || !settingsFit(settings, state.settings)) throw damaged();
   state.settings = { ...state.settings, ...settings };
+  const current = upgrade(saved, file.schema as number);
   for (const name of Object.keys(tables) as TableName[]) {
-    const rows = saved[name];
+    const rows = current[name];
     if (!Array.isArray(rows) || !rows.every((row) => fits(name, row))) throw damaged();
     if (new Set(rows.map((row) => row.id)).size !== rows.length) throw damaged();
     Object.assign(state, { [name]: rows });
