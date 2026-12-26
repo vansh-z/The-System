@@ -26,6 +26,14 @@ describe('charts', () => {
     expect(dailyXp(state(), '2027-06-05')).toHaveLength(30);
   });
 
+  it('starts with the trial, when there is one', () => {
+    const trial = state();
+    trial.settings = { ...trial.settings, onboardedAt: '2026-12-27T18:00', lastTickAt: '2026-12-28T09:00' };
+    expect(dailyXp(trial, '2026-12-28').map(({ date }) => date)).toEqual(['2026-12-27', '2026-12-28']);
+    expect(weeklyAdherence(trial, '2026-12-28').map(({ from }) => from)).toEqual(['2026-12-21', '2026-12-28']);
+    expect(wealthByMonth(trial, '2026-12-28').map(({ month }) => month)).toEqual(['2026-12']);
+  });
+
   it('shows each stat at the end of each week', () => {
     const statEvents = [point('a', '2027-01-05T18:00'), point('b', '2027-01-19T18:00')];
     const history = statHistory(state({ statEvents }), '2027-01-20');

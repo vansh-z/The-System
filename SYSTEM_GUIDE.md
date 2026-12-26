@@ -10,9 +10,21 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 8 are done. Every planned feature is in the app:** quests, money, backups, reminders, and an APK for your phone. Next come two weeks of real use, then tuning.
+**Phases 0 to 8 are done. Every planned feature is in the app:** quests, money, backups, reminders, and an APK for your phone. Now come two weeks of real use, then tuning.
 
-**Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
+**Day 1 is Friday 1 January 2027. Until then you play a trial.** It works exactly like the real game: quests, XP, penalties, money and reminders. Use it to learn the app.
+
+**On 1 January everything starts again by itself**, at midnight or when you next open the app:
+
+| Starts again | Stays |
+|---|---|
+| Level, XP, stats, titles and records | Your name |
+| Quests, and every change you made to them | Opening balances and pay dates |
+| Penalties, streaks, expenses and history | Sound, notifications and app lock |
+
+- Expenses you log in the trial disappear, and the balances go back to the ones you entered at the start. If your real balances differ on day 1, set them with *Reconcile* in the Wallet.
+- No copy of the trial is kept. To keep one, export a backup before 1 January.
+- Weekly goals of the real game start on Monday 4 January, the first full week.
 
 | Working today |
 |---|
@@ -40,7 +52,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | P6 | Quest editor, week schedule, main chains, urgent quests, days off | Done |
 | P7 | Achievements, titles, skills, ranks, job, history, charts | Done |
 | P8 | Notifications, app lock, release | Done |
-| **P9** | **Two weeks of real use, then tuning** | **Next** |
+| **P9** | **Two weeks of real use, then tuning** | **In progress** |
 
 ---
 

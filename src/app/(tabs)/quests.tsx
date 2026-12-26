@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { CHAINS, JOURNEY_START } from '@/config/rules';
+import { CHAINS } from '@/config/rules';
 import { dateOf } from '@/engine/dates';
 import { DAY_PARTS, dayResults, partOfDay, questsIn, questsOn, stillOpen } from '@/engine/quests';
 import type { QuestInstance } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { Choices } from '@/ui/Choices';
 import { useGameState } from '@/ui/GameProvider';
-import { JourneyCountdown } from '@/ui/JourneyCountdown';
 import { Panel } from '@/ui/Panel';
 import { newQuest, QuestManager } from '@/ui/QuestManager';
 import { deadlineText, QuestRow } from '@/ui/QuestRow';
@@ -39,13 +38,6 @@ export default function QuestsScreen() {
   const at = settings.lastTickAt!;
   const today = dateOf(at);
 
-  if (today < JOURNEY_START) {
-    return (
-      <Screen>
-        <JourneyCountdown today={today} />
-      </Screen>
-    );
-  }
   return (
     <Screen>
       <Choices label="Quest list" options={TABS} value={tab} onChange={setTab} />

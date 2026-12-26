@@ -1,5 +1,5 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, JOURNEY_START, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
@@ -200,7 +200,6 @@ export type TodoInput = { id: string; title: string; date: LocalDate; stat: Ques
 
 export function addTodo(state: State, now: Now, todo: TodoInput): Result {
   need(todo.date >= now.date, 'bad_date');
-  need(todo.date >= JOURNEY_START, 'before_start');
   need(todo.time === undefined || isTime(todo.time), 'bad_time');
   return saveTemplate(state, now, {
     ...BLANK_TEMPLATE,

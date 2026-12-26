@@ -98,11 +98,14 @@ export function occurrence(template: QuestTemplate, date: LocalDate): Occurrence
 }
 
 /**
- * Quests start on day 1 of the journey. After that, a quest whose time is over today starts tomorrow,
- * so adding it in the evening can't fail Awaken.
+ * Day 1 of this game: the start of the journey, or the day the trial before it began (plan §13).
+ * A game that was already played after the start is the real one, even if an older version set it up in December.
  */
+export const startDay = ({ onboardedAt, lastTickAt }: Settings): LocalDate =>
+  onboardedAt !== null && onboardedAt < JOURNEY_START && lastTickAt! < JOURNEY_START ? dateOf(onboardedAt) : JOURNEY_START;
+
+/** A quest whose time is over today starts tomorrow, so adding it in the evening can't fail Awaken. */
 export function firstDay(quest: QuestTemplate, now: Now): LocalDate {
-  if (now.date < JOURNEY_START) return JOURNEY_START;
   const ends = quest.timeEnd ?? quest.timeStart;
   return ends !== null && ends <= now.time ? addDays(now.date, 1) : now.date;
 }

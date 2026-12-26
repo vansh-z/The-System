@@ -50,10 +50,11 @@ export default function StatusScreen() {
     STR: latestRecord(state) ?? 'New records',
     DET: wait === null ? 'Streaks' : `+1 in ${wait} ${wait === 1 ? 'day' : 'days'}`,
   };
-  const started = dateOf(state.settings.lastTickAt!) >= JOURNEY_START;
+  const today = dateOf(state.settings.lastTickAt!);
   return (
     <Screen>
-      {started ? <Alerts state={state} /> : <JourneyCountdown today={dateOf(state.settings.lastTickAt!)} />}
+      {today < JOURNEY_START && <JourneyCountdown today={today} />}
+      <Alerts state={state} />
       <Panel title="Status" corners action={<SettingsButton />}>
         <Row label="Name" value={state.settings.playerName} />
         <View style={styles.levelRow}>
@@ -91,8 +92,8 @@ export default function StatusScreen() {
           </View>
         </View>
       </Panel>
-      {started && <DailyQuest state={state} />}
-      {started && <MainQuests state={state} />}
+      <DailyQuest state={state} />
+      <MainQuests state={state} />
       <Money state={state} />
     </Screen>
   );

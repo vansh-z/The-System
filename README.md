@@ -19,7 +19,7 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 | 6. Quest editor, schedule, urgent quests, days off | Done |
 | 7. Achievements, ranks, history and charts | Done |
 | 8. Notifications, app lock and release | Done |
-| 9. Two weeks of real use, then tuning | Next |
+| 9. Two weeks of real use, then tuning | In progress |
 
 ## How it works
 
