@@ -1,4 +1,5 @@
 /** Auto-rules: does a quest's own period meet its goal? (plan §7.7) */
+import { MAX_TRANSACTION_PAISE } from '../config/rules';
 import { addDays, dateOf } from './dates';
 import { savedBetween, spent, wealth } from './ledger';
 import { adherence, clearRun, dayResults, isClear } from './quests';
@@ -76,6 +77,10 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       const best = type ? bestRecord(type, state.recordEntries) : null;
       return best !== null && best >= rule.value;
     }
+    case 'chain_completed': {
+      const others = chainQuests(quest, state);
+      return others.length > 0 && others.every((q) => q.status === 'COMPLETED');
+    }
     case 'all_baselines':
       return (
         state.recordTypes.some((type) => type.active) &&
@@ -83,6 +88,10 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       );
   }
 }
+
+/** The other milestones of a quest's chain. An archived one is excused and doesn't count. */
+const chainQuests = ({ id, chain }: QuestInstance, state: State) =>
+  state.instances.filter((q) => q.category === 'main' && q.chain === chain && q.id !== id && q.status !== 'EXCUSED');
 
 const questsIn = ({ periodStart, periodEnd }: QuestInstance, templateIds: string[], state: State) =>
   state.instances.filter(
@@ -100,9 +109,57 @@ export function ruleProgress(
   state: State,
 ): { templateIds: string[]; done: number; goal: number }[] {
   if (rule.kind === 'all_of') return rule.rules.flatMap((part) => ruleProgress(part, quest, state));
+  if (rule.kind === 'chain_completed') {
+    const others = chainQuests(quest, state);
+    const done = others.filter((q) => q.status === 'COMPLETED').length;
+    return [{ templateIds: others.map((q) => q.templateId), done, goal: others.length }];
+  }
   if (rule.kind !== 'count_completed' && rule.kind !== 'all_completed') return [];
   const { templateIds } = rule;
   const quests = questsIn(quest, templateIds, state);
   const done = quests.filter((q) => q.status === 'COMPLETED').length;
   return [{ templateIds, done, goal: rule.kind === 'count_completed' ? rule.min : quests.length }];
+}
+
+/** True when the goal counts this quest. */
+export function mentions(rule: Rule, templateId: string): boolean {
+  if (rule.kind === 'all_of') return rule.rules.some((part) => mentions(part, templateId));
+  if (rule.kind === 'run_at_least') return rule.templateId === templateId;
+  return 'templateIds' in rule && rule.templateIds.includes(templateId);
+}
+
+/** The numbers of a goal that the player may change, in order. */
+export type RuleLimit = { rule: Rule; value: number; min: number; max: number };
+
+/** Rebuilds a goal, asking `change` for each number in it. */
+function mapLimits(rule: Rule, change: (limit: RuleLimit) => number): Rule {
+  const ask = (value: number, min: number, max: number) => change({ rule, value, min, max });
+  switch (rule.kind) {
+    case 'all_of':
+      return { ...rule, rules: rule.rules.map((part) => mapLimits(part, change)) };
+    case 'count_completed':
+    case 'todos_planned':
+      return { ...rule, min: ask(rule.min, 1, 1_000) };
+    case 'adherence_at_least':
+      return { ...rule, pct: ask(rule.pct, 1, 100) };
+    case 'savings_at_least':
+    case 'spend_at_most':
+      return { ...rule, paise: ask(rule.paise, 0, MAX_TRANSACTION_PAISE) };
+    case 'penalties_at_most':
+      return { ...rule, count: ask(rule.count, 0, 1_000) };
+    default:
+      return rule;
+  }
+}
+
+export function ruleLimits(rule: Rule): RuleLimit[] {
+  const limits: RuleLimit[] = [];
+  mapLimits(rule, (limit) => (limits.push(limit), limit.value));
+  return limits;
+}
+
+/** The same goal with new numbers, in the order of `ruleLimits`. */
+export function withLimits(rule: Rule, values: number[]): Rule {
+  let next = 0;
+  return mapLimits(rule, () => values[next++]);
 }

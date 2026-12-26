@@ -1,8 +1,8 @@
 /** Quest schedules, daily results and completion rewards (plan §6.5, §7). */
-import { REVISION_XP, SYSTEM_STREAK_PCT } from '../config/rules';
+import { CORRECTION_MAX_DAYS, JOURNEY_START, REVISION_XP, SYSTEM_STREAK_PCT } from '../config/rules';
 import { addDays, dateOf, daysBetween, monthEnd, monthOf, monthStart, noonAfter, weekStart, weekday } from './dates';
 import { runs, type Outcome, type Run } from './streaks';
-import type { Category, LocalDate, QuestInstance, QuestTemplate, Settings, Stamp, XpTiers } from './types';
+import type { Category, LocalDate, Now, QuestInstance, QuestTemplate, Settings, Stamp, State, XpTiers } from './types';
 
 const ALWAYS = { periodStart: '0000-01-01', periodEnd: '9999-12-31' };
 
@@ -92,9 +92,19 @@ export function occurrence(template: QuestTemplate, date: LocalDate): Occurrence
   if (status !== 'active' || (startDate && date < startDate) || (endDate && date > endDate)) return null;
   const found = scheduled(template, date);
   if (!found || !startDate) return found;
-  // A week or month that was already running when the quest started would be unfair to judge.
-  const firstDay = recurrence.kind === 'period' ? found.periodStart : found.scheduledDate;
-  return firstDay < startDate ? null : found;
+  // A week or month that was already running when the quest started would be unfair to judge. A side quest can't fail.
+  const judged = recurrence.kind === 'period' && template.category !== 'side';
+  return (judged ? found.periodStart : found.scheduledDate) < startDate ? null : found;
+}
+
+/**
+ * Quests start on day 1 of the journey. After that, a quest whose time is over today starts tomorrow,
+ * so adding it in the evening can't fail Awaken.
+ */
+export function firstDay(quest: QuestTemplate, now: Now): LocalDate {
+  if (now.date < JOURNEY_START) return JOURNEY_START;
+  const ends = quest.timeEnd ?? quest.timeStart;
+  return ends !== null && ends <= now.time ? addDays(now.date, 1) : now.date;
 }
 
 export const isRestDay = (settings: Settings, date: LocalDate) => settings.restDays.includes(weekday(date));
@@ -193,6 +203,18 @@ export const questsOn = (instances: QuestInstance[], date: LocalDate): QuestInst
     .filter((quest) => quest.scheduledDate === date && TODAY_CATEGORIES.includes(quest.category))
     .sort((a, b) => (a.timeStart ?? '99:99').localeCompare(b.timeStart ?? '99:99') || a.sortOrder - b.sortOrder);
 
+/** The list for any date. Days ahead are worked out from the templates and never stored (plan §7.5). */
+export function scheduleOn(state: State, date: LocalDate): QuestInstance[] {
+  const { instances, templates, settings } = state;
+  if (date <= dateOf(settings.lastTickAt!)) return questsOn(instances, date);
+  const stored = new Set(instances.map((quest) => quest.id));
+  const ahead = templates.flatMap((template) => {
+    const when = occurrence(template, date);
+    return when && !stored.has(`${template.id}:${when.periodKey}`) ? [createInstance(template, when, settings)] : [];
+  });
+  return questsOn([...instances, ...ahead], date);
+}
+
 /**
  * Quests from earlier dates that still need an answer: last night's until noon, and money tasks until the month ends.
  * One answered today stays on the list, so a mis-tap can be undone.
@@ -212,8 +234,13 @@ export const stillOpen = (instances: QuestInstance[], at: Stamp): QuestInstance[
 export const questsIn = (instances: QuestInstance[], category: Category, date: LocalDate): QuestInstance[] =>
   instances
     .filter((quest) => quest.category === category)
-    .filter((quest) => quest.status === 'PENDING' || (quest.periodStart <= date && date <= quest.periodEnd))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .filter((quest) => {
+      if (quest.status === 'PENDING') return true;
+      // An urgent quest stays as long as it can be corrected.
+      if (category === 'urgent') return daysBetween(quest.scheduledDate, date) <= CORRECTION_MAX_DAYS;
+      return quest.periodStart <= date && date <= quest.periodEnd;
+    })
+    .sort((a, b) => (category === 'urgent' ? a.scheduledDate.localeCompare(b.scheduledDate) : 0) || a.sortOrder - b.sortOrder);
 
 export const DAY_PARTS = ['Morning', 'Midday', 'Evening', 'Night', 'Anytime'] as const;
 

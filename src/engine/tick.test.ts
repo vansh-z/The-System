@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as act from './actions';
 import { addDays, eachDay } from './dates';
+import { addOverride } from './manage';
 import { status } from './status';
 import { Game, MON_SAT, QUESTS, at, instance, state, template, tx, OPENING } from './testkit';
 import { tick } from './tick';
@@ -61,7 +62,7 @@ describe('tick', () => {
 
   it('excuses mandatory quests inside an override, and only those', () => {
     const sick = { id: 'o', startDate: MON, endDate: '2027-01-05', kind: 'sick' as const };
-    const game = start([QUESTS.awaken]).run((s) => act.addOverride(s, at(MON, '07:00'), sick));
+    const game = start([QUESTS.awaken]).run((s) => addOverride(s, at(MON, '07:00'), sick));
     game.tick(at('2027-01-06', '08:00'));
     expect(game.quest(`D01:${MON}`).status).toBe('EXCUSED');
     expect(game.quest('D01:2027-01-05').status).toBe('EXCUSED');

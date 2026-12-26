@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as act from './actions';
 import { eachDay } from './dates';
+import { saveTemplate } from './manage';
 import { paidRecords } from './records';
 import { status } from './status';
 import { OPENING, QUESTS, Game, at, state, template, tx } from './testkit';
@@ -176,12 +177,12 @@ describe('to-dos', () => {
 describe('templates', () => {
   it('never lets a quest feed STR or DET', () => {
     const bad = template('Q', { stat: 'STR' as never });
-    expect(() => act.saveTemplate(state(), at(MON), bad)).toThrow('bad_stat');
+    expect(() => saveTemplate(state(), at(MON), bad)).toThrow('bad_stat');
   });
 
   it('changes only future quests when edited', () => {
     const game = start([template('Q', { xp: 10 })]);
-    game.run((s) => act.saveTemplate(s, at(MON), template('Q', { xp: 40 }))).tick(at(TUE, '06:00'));
+    game.run((s) => saveTemplate(s, at(MON), template('Q', { xp: 40 }))).tick(at(TUE, '06:00'));
     expect(game.quest(`Q:${MON}`).xp).toBe(10);
     expect(game.quest(`Q:${TUE}`).xp).toBe(40);
   });

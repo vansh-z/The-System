@@ -9,6 +9,10 @@ export class EngineError extends Error {
   }
 }
 
+export const need = (ok: boolean, code: string): void => {
+  if (!ok) throw new EngineError(code);
+};
+
 /** Writes effects to an in-memory state. A repeated insert is ignored, like the UNIQUE keys in SQLite. */
 export function applyEffects(state: State, effects: Effect[]): State {
   const tx = new Tx(state);

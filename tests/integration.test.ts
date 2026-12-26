@@ -167,20 +167,38 @@ describe('copy before a migration (plan §16)', () => {
     expect(copy.prepare('select count(*) n from quest_templates').get()).toEqual({ n: game.getState().templates.length });
   });
 
-  it('keeps every row of version 0.4.0, and leaves its record types in use', () => {
-    // The first migration alone, as version 0.4.0 shipped it.
-    const first = join(folder, 'first');
-    mkdirSync(join(first, 'meta'), { recursive: true });
-    cpSync('src/db/migrations/0000_init.sql', join(first, '0000_init.sql'));
-    writeFileSync(join(first, 'meta/_journal.json'), JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }));
+  /** The database as an earlier version left it, with only its first migrations. */
+  function launchOld(migrations: number) {
+    const old = join(folder, 'old');
+    mkdirSync(join(old, 'meta'), { recursive: true });
+    const entries = journal.entries.slice(0, migrations);
+    for (const { tag } of entries) cpSync(`src/db/migrations/${tag}.sql`, join(old, `${tag}.sql`));
+    writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify({ ...journal, entries }));
     const file = new Sqlite(join(folder, 'game.db'));
     open.push(file);
-    migrate(drizzle(file), { migrationsFolder: first });
+    const db = drizzle(file, { casing: 'snake_case' });
+    migrate(db, { migrationsFolder: old });
+    return { db, file };
+  }
+
+  it('keeps every row of version 0.4.0, and leaves its record types in use', () => {
+    const { file } = launchOld(1);
     file.exec(`insert into record_types (id, name, measure, min_step) values ('squat', 'Squat', 'e1rm', 2500)`);
 
     expect(launch().game.getState().recordTypes).toEqual([
       { id: 'squat', name: 'Squat', measure: 'e1rm', minStep: 2_500, active: true },
     ]);
+  });
+
+  it('makes Departure of version 0.5.0 wait for the whole chain, and changes nothing else', () => {
+    const { db, file } = launchOld(2);
+    const game = createGame(db, () => now);
+    game.run((s, at) => onboard(s, at, ANSWERS));
+    const before = game.getState();
+    for (const [table, key] of [['quest_templates', 'id'], ['quest_instances', 'template_id']]) {
+      file.prepare(`update ${table} set rule = ? where ${key} = 'G20'`).run('{"kind":"all_of","rules":[]}');
+    }
+    expect(launch().game.getState()).toEqual(before);
   });
 
   it('has nothing to copy on a fresh install', () => {
@@ -222,6 +240,16 @@ describe('backup (plan §16)', () => {
     file.schema = 1;
     delete file.settings.sounds;
     file.tables.recordTypes.forEach((type: { active?: boolean }) => delete type.active);
+    expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
+  });
+
+  it('restores a backup from version 0.5.0, whose Departure had a fixed list of milestones', () => {
+    const state = play().game.getState();
+    const file = JSON.parse(backupText(state, now));
+    file.schema = 2;
+    for (const row of [...file.tables.templates, ...file.tables.instances]) {
+      if ((row.templateId ?? row.id) === 'G20') row.rule = { kind: 'all_of', rules: [] };
+    }
     expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
   });
 
