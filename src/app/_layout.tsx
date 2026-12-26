@@ -6,9 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppLock } from '@/ui/AppLock';
 import { GameProvider, useGameState } from '@/ui/GameProvider';
 import { SystemWindows } from '@/ui/SystemWindows';
 import { colors } from '@/ui/theme';
+import { useReminders } from '@/ui/useReminders';
 
 SplashScreen.preventAutoHideAsync();
 const hideSplash = () => void SplashScreen.hideAsync();
@@ -21,11 +23,12 @@ export default function RootLayout() {
     <>
       <StatusBar style="light" />
       <GameProvider onReady={hideSplash}>
-        {/* The app draws behind the system bars, so Android doesn't shrink it for the keyboard. */}
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.void }}>
-          <Navigator />
-        </KeyboardAvoidingView>
-        <SystemWindows />
+        <AppLock windows={<SystemWindows />}>
+          {/* The app draws behind the system bars, so Android doesn't shrink it for the keyboard. */}
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.void }}>
+            <Navigator />
+          </KeyboardAvoidingView>
+        </AppLock>
       </GameProvider>
     </>
   );
@@ -34,6 +37,7 @@ export default function RootLayout() {
 function Navigator() {
   const onboarded = useGameState().settings.onboardedAt !== null;
   const { bottom } = useSafeAreaInsets();
+  useReminders();
   // The tab bar keeps clear of the system buttons by itself. The other screens need the space.
   const aboveButtons = { contentStyle: { backgroundColor: colors.void, paddingBottom: bottom } };
   return (

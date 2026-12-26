@@ -5,3 +5,8 @@ export const STATS = [
   { value: 'INT', label: 'INT' },
   { value: 'CHA', label: 'CHA' },
 ] as const;
+
+export const ON_OFF = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+] as const;

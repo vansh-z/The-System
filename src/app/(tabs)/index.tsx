@@ -82,8 +82,12 @@ export default function StatusScreen() {
           ))}
           <View style={styles.stat} accessibilityLabel={`Wealth ${formatINR(wealthPaise)}`}>
             <SymbolView name={{ android: 'currency_rupee' }} tintColor={colors.glowBlue} size={20} />
-            <Text style={[text.label, styles.statName]}>Wealth</Text>
-            <Text style={text.value}>{formatINR(wealthPaise)}</Text>
+            <View style={styles.statName}>
+              <Text style={text.label}>Wealth</Text>
+              <Text style={text.value} numberOfLines={1} adjustsFontSizeToFit>
+                {formatINR(wealthPaise)}
+              </Text>
+            </View>
           </View>
         </View>
       </Panel>

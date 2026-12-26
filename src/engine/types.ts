@@ -210,6 +210,11 @@ export type Settings = {
   penaltyPerMonthPaise: number;
   penaltyMonthBudgetPct: number;
   sounds: boolean;
+  notifications: boolean;
+  /** Templates that remind you when they start. */
+  reminderQuests: string[];
+  /** Asks for the fingerprint or the phone's PIN at launch. */
+  appLock: boolean;
   /** Id of the unlock whose title STATUS shows. */
   equippedTitle: string;
   onboardedAt: Stamp | null;

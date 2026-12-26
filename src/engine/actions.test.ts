@@ -539,9 +539,9 @@ describe('wallet actions', () => {
   });
 });
 
-it('switches the sounds off and on', () => {
-  const game = start([]);
-  expect(game.state.settings.sounds).toBe(true);
-  expect(game.run((s) => act.setSounds(s, at(MON), false)).state.settings.sounds).toBe(false);
-  expect(game.run((s) => act.setSounds(s, at(MON), true)).state.settings.sounds).toBe(true);
+it('switches the sounds, the notifications and the app lock', () => {
+  const game = new Game(state(), at(MON));
+  expect(game.state.settings).toMatchObject({ sounds: true, notifications: true, appLock: false });
+  game.run((s) => act.setOptions(s, at(MON), { sounds: false })).run((s) => act.setOptions(s, at(MON), { appLock: true }));
+  expect(game.state.settings).toMatchObject({ sounds: false, notifications: true, appLock: true });
 });
