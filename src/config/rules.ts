@@ -46,6 +46,8 @@ export const URGENT_SOON_DAYS = 3;
 
 /** ₹1,00,00,000. */
 export const MAX_TRANSACTION_PAISE = 1_000_000_000;
+/** An opening balance is no typing mistake below this, and sums stay exact. 0.9 set no limit, so saved ones can be high. */
+export const MAX_OPENING_PAISE = 10_000_000_000_000;
 
 export const WEALTH_LADDER = [
   { paise: 2_500_000, xp: 100, title: 'First Reserve' },

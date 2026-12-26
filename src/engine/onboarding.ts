@@ -1,5 +1,5 @@
 /** First launch: turns the player's answers and the seed data into a playable state (plan §13). */
-import { DEFAULT_SETTINGS, JOURNEY_START, MAX_TRANSACTION_PAISE } from '../config/rules';
+import { DEFAULT_SETTINGS, JOURNEY_START, MAX_OPENING_PAISE } from '../config/rules';
 import { BUDGET_CATEGORIES, QUEST_TEMPLATES, RECORD_TYPES, STREAK_HABITS, WALLETS } from '../config/seed';
 import { addDays, dateOf, monthOf, stamp } from './dates';
 import { firstDay, startDay } from './quests';
@@ -39,7 +39,7 @@ export const newGame = (): State => ({
   auditLog: [],
 });
 
-const isAmount = (paise: number) => Number.isSafeInteger(paise) && paise >= 0 && paise <= MAX_TRANSACTION_PAISE;
+const isAmount = (paise: number) => Number.isSafeInteger(paise) && paise >= 0 && paise <= MAX_OPENING_PAISE;
 const isDay = (day: MonthDay) => typeof day === 'string' || (Number.isInteger(day) && day >= 1 && day <= 31);
 
 export function onboard(state: State, now: Now, input: OnboardingInput): Result {

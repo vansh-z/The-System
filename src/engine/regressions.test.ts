@@ -18,7 +18,7 @@ import {
 import { leftover, monthSummary } from './budget';
 import { limitFor, walletBalance } from './ledger';
 import { timeline } from './log';
-import { addOverride, saveTemplate, setTemplateStatus } from './manage';
+import { addOverride, endOverride, saveTemplate, setTemplateStatus } from './manage';
 import { newGame, newJourney, onboard } from './onboarding';
 import { reminders } from './reminders';
 import { status } from './status';
@@ -232,6 +232,51 @@ describe('quests', () => {
     game.run((s) => addOverride(s, at('2027-01-07', '13:00'), { id: 'o', kind: 'sick', startDate: MON, endDate: '2027-01-06' }));
     expect(game.quest(`D01:${MON}`).status).toBe('EXCUSED');
     expect(game.state.penalties.filter((p) => p.status === 'pending')).toEqual([]);
+  });
+
+  it('leaves optional quests alone when days off are entered afterwards', () => {
+    const game = new Game(state({ templates: [template('A', { mandatory: false })] }));
+    game.tick(at(MON)).tick(at(TUE, '12:00'));
+    game.run((s) => addOverride(s, at(TUE, '12:00'), { id: 'o', kind: 'sick', startDate: MON, endDate: MON }));
+    expect(game.quest(`A:${MON}`).status).toBe('FAILED');
+  });
+
+  it('takes back a clear that only a cancelled day off made', () => {
+    const game = new Game(state({ templates: [template('A'), template('B')] }));
+    game.tick(at(MON)).run((s) => completeQuest(s, at(MON), `A:${MON}`));
+    game.run((s) => addOverride(s, at(MON), { id: 'o', kind: 'sick', startDate: MON, endDate: MON }));
+    const cleared = status(game.state).totalXp;
+    game.run((s) => endOverride(s, at(MON), 'o')).tick(at(TUE, '12:00'));
+    expect(status(game.state).totalXp).toBe(cleared - 20);
+  });
+
+  it('keeps a milestone that was no longer met before an undo of something else', () => {
+    const rich = template('W', { category: 'main', chain: 'startup', mandatory: false, recurrence: { kind: 'once' }, rule: { kind: 'wealth_at_least', paise: 500_000 }, xp: 200 });
+    const game = start(MON).run((s) => saveTemplate(s, at(MON), template('A'))).run((s) => saveTemplate(s, at(MON), rich));
+    game.run((s) => addTransaction(s, at(MON), { id: 'in', type: 'income', amountPaise: 500_000, fromWalletId: null, toWalletId: 'savings' }));
+    game.run((s) => addTransaction(s, at(MON), { id: 'out', type: 'transfer', amountPaise: 300_000, fromWalletId: 'savings', toWalletId: 'spending', note: 'rent' }));
+    expect(game.quest('W:once').status).toBe('COMPLETED');
+    game.run((s) => completeQuest(s, at(MON), `A:${MON}`)).run((s) => undoQuest(s, at(MON), `A:${MON}`));
+    expect(game.quest('W:once').status).toBe('COMPLETED');
+    // Its own cause still takes it back.
+    const DAY1 = at('2027-01-01');
+    const other = start('2027-01-01').run((s) => saveTemplate(s, DAY1, rich));
+    other.run((s) => addTransaction(s, DAY1, { id: 'in', type: 'income', amountPaise: 500_000, fromWalletId: null, toWalletId: 'savings' }));
+    other.run((s) => reverseTransaction(s, DAY1, 'in'));
+    expect(other.quest('W:once').status).toBe('PENDING');
+    // So does the undo of the quest that brought the money.
+    const PAY = 'M02:month-2027-01';
+    other.run((s) => completeQuest(s, DAY1, PAY, { money: { amountPaise: 500_000 } }));
+    expect(other.quest('W:once').status).toBe('COMPLETED');
+    other.run((s) => undoQuest(s, DAY1, PAY));
+    expect(other.quest('W:once').status).toBe('PENDING');
+  });
+
+  it('starts the journey of a trial whose opening balance is above one entry\u2019s limit', () => {
+    const trial = new Game(newGame()).run((s) =>
+      onboard(s, at('2026-12-28'), { name: 'P', savingsPaise: 1_200_000_000, spendingPaise: 0, salaryDay: 1, startupDay: 1 }),
+    );
+    expect(walletBalance(new Game(newJourney(trial.state)).tick(at('2027-01-01')).state, 'savings')).toBe(1_200_000_000);
   });
 
   it('lets an untouched side quest end without failing', () => {

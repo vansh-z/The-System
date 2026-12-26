@@ -43,8 +43,21 @@ export function fail(tx: Tx, quest: QuestInstance, at: Stamp, reason: string): v
   chargePenalty(tx, quest);
 }
 
+/** Call this before the change that takes something back. */
+export function startUndo(tx: Tx, at: Stamp): void {
+  tx.undoing ??= new Set(
+    tx.state.instances
+      .filter((quest) => isOpenMilestone(quest, at) && isMet(quest.rule!, quest, tx.state, at, false))
+      .map(({ id }) => id),
+  );
+}
+
+/** A milestone never locks, so its undo ends at noon the day after. */
+const isOpenMilestone = (quest: QuestInstance, at: Stamp) =>
+  quest.rule !== null && quest.lockAt === null && quest.status === 'COMPLETED' && quest.statusReason === AUTO && at < undoUntil(quest);
+
 export function reopen(tx: Tx, quest: QuestInstance, at: Stamp): void {
-  tx.undoing = true;
+  startUndo(tx, at);
   tx.reopened.add(quest.scheduledDate);
   tx.setReward(`quest:${quest.id}`, {}, at, `${quest.name} (reversed)`);
   tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null, tierCounts: null });
@@ -73,9 +86,9 @@ function applyRules(tx: Tx, at: Stamp): void {
     const open = quest.lockAt === null || at < quest.lockAt;
     if (!quest.rule || !open) continue;
     if (quest.status === 'PENDING' && isMet(quest.rule, quest, tx.state, at, false)) complete(tx, quest, at, AUTO);
-    // A milestone never locks, so only an undo that can still reach it takes it back.
+    // Only an undo takes a milestone back, and only one that was still met before it.
     const undoable =
-      quest.status === 'COMPLETED' && quest.statusReason === AUTO && (quest.lockAt !== null || (tx.undoing && at < undoUntil(quest)));
+      quest.status === 'COMPLETED' && quest.statusReason === AUTO && (quest.lockAt !== null || tx.undoing?.has(quest.id));
     if (undoable && !isMet(quest.rule, quest, tx.state, at, false)) reopen(tx, quest, at);
   }
 }
@@ -145,7 +158,7 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     at,
     'Streak milestone',
     (key, paidAt) =>
-      tx.undoing && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
+      tx.undoing !== null && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
   );
 
   const known = { paid: paidRecords(state), before: today };

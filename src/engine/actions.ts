@@ -7,7 +7,7 @@ import { reverse, voidPenalty } from './penalties';
 import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, startDay, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
-import { act, complete, correctionProblem, fail, reopen, undoUntil } from './tick';
+import { act, complete, correctionProblem, fail, reopen, startUndo, undoUntil } from './tick';
 import type {
   LocalDate,
   MoneyAction,
@@ -118,6 +118,7 @@ export function undoQuest(state: State, now: Now, id: string): Result {
     const quest = questById(tx, id);
     const problem = undoProblem(quest, at);
     if (problem) throw new EngineError(problem);
+    startUndo(tx, at);
     if (quest.transactionId) {
       reverse(tx, quest.transactionId, at);
       tx.update('instances', id, { transactionId: null });
@@ -297,7 +298,7 @@ export function reverseTransaction(state: State, now: Now, id: string): Result {
     const original = tx.get('transactions', id);
     need(original !== undefined && original.type !== 'reversal', 'not_found');
     need(!isLinked(tx.state, original!, at), 'linked_transaction');
-    tx.undoing = true;
+    startUndo(tx, at);
     reverse(tx, id, at);
   });
 }
@@ -416,7 +417,7 @@ export function voidRecord(state: State, now: Now, id: string): Result {
     if (!entry) throw new EngineError('not_found');
     need(entry.date === dateOf(at), 'too_late');
     if (entry.voided) return;
-    tx.undoing = true;
+    startUndo(tx, at);
     tx.voidedType = entry.recordTypeId;
     tx.update('recordEntries', id, { voided: true });
     tx.audit(at, 'record', id, 'void', null);

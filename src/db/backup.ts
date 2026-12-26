@@ -1,7 +1,7 @@
 /** The backup file: the whole state as JSON (plan §16). Reading one checks everything before anything is replaced. */
 import { getTableColumns } from 'drizzle-orm';
 
-import { MAX_TRANSACTION_PAISE } from '../config/rules';
+import { MAX_OPENING_PAISE } from '../config/rules';
 import { isStamp, stamp } from '../engine/dates';
 import { newGame } from '../engine/onboarding';
 import { status } from '../engine/status';
@@ -91,7 +91,7 @@ function linksHold(state: State): boolean {
 function moneyHolds({ transactions, penalties }: State): boolean {
   const unique = (values: (string | null)[]) => new Set(values).size === values.length;
   return (
-    transactions.every(({ amountPaise }) => amountPaise > 0 && amountPaise <= MAX_TRANSACTION_PAISE) &&
+    transactions.every(({ amountPaise }) => amountPaise > 0 && amountPaise <= MAX_OPENING_PAISE) &&
     unique(transactions.map((t) => t.reversesId).filter((id) => id !== null)) &&
     unique(penalties.map((p) => p.instanceId))
   );

@@ -137,7 +137,8 @@ export function addOverride(state: State, now: Now, override: DayOverride): Resu
     // Someone who was ill enters the days afterwards. What failed by itself then can still be corrected, so it is excused.
     for (const quest of tx.state.instances) {
       const covered = startDate <= quest.periodStart && endDate >= quest.periodEnd;
-      if (!covered || quest.statusReason !== 'locked' || correctionProblem(quest, at) !== null) continue;
+      const mandatory = quest.mandatory || quest.category === 'system';
+      if (!covered || !mandatory || quest.statusReason !== 'locked' || correctionProblem(quest, at) !== null) continue;
       voidPenalty(tx, quest.id, at);
       tx.update('instances', quest.id, { status: 'EXCUSED', statusReason: overrideReason(override), resolvedAt: at });
     }
@@ -157,6 +158,7 @@ export function endOverride(state: State, now: Now, id: string): Result {
       if (quest.status !== 'EXCUSED' || quest.statusReason !== overrideReason(override)) continue;
       if (quest.periodEnd <= yesterday || !(cancelled || isSingleDay(quest))) continue;
       tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null });
+      tx.reopened.add(quest.scheduledDate);
     }
     tx.audit(at, 'override', id, 'end', override.kind);
   });
