@@ -271,7 +271,7 @@ Your rank is the highest one whose level **and** trial are both met. A trial can
 - More job changes are parked until V2.
 
 ### 6.5 Daily Quest clear (the "Preparation" equivalent)
-- The **DAILY QUEST** is the set of all mandatory quests scheduled today.
+- The **DAILY QUEST** is the set of all mandatory **daily** quests scheduled today. Bills, reviews, goals and urgent quests are not part of it.
 - **Clear** means every one of them is completed. Excused quests are allowed; at least one must be completed, and none failed.
 - Reward: **+20 XP** and the `[DAILY QUEST CLEAR]` notification. A clear also counts toward the Job Change and the Penalty Zone.
 - The **System streak** counts days with ≥ 80% of mandatory quests done. It feeds the D-rank trial and some achievements.
@@ -323,12 +323,12 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 - The tick creates instances lazily: today's quests plus the current week and month. Future days are projected for the schedule view and never stored.
 - `UNIQUE(template_id, period_key)` prevents duplicate instances.
 - Lock times: daily quests at 12:00 the next day, weekly on Monday 12:00, monthly on the 1st at 12:00, urgent at the deadline. Main milestones have soft deadlines: when overdue they show as *Overdue* and never fail.
-- A weekly or monthly goal starts with the first **full** week or month after the quest is added or resumed, so installing the app on a Friday can't cost a weekly minimum. A side quest can't fail, so it is offered at once.
+- A weekly or monthly goal starts with the first **full** week or month after the quest is added or resumed, so installing the app on a Friday can't cost a weekly minimum. A side quest can't fail, so it is offered at once, and withdrawn when its month ends.
 - A new or resumed daily quest starts today, or tomorrow when its time has already passed.
 
 ### 7.6 Rest days and overrides
 - The default rest day is **Sunday**. Quests on a rest day give XP if done, never cost money, and don't count toward adherence. A missed rest-day quest still breaks its streak.
-- **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays.
+- **Overrides** (`rest`, `sick`, `emergency`, `travel`, `pause`) cover a date range and excuse the mandatory quests inside it. A weekly or monthly quest is excused only when the range covers its whole period. *Pause System* is for holidays. Days entered afterwards, for example after an illness, also excuse the quests that failed by themselves, for as long as those can still be corrected.
 - An **urgent** quest keeps its real deadline: it can still be done during days off, and is excused only if the deadline passes inside them.
 - Days off can end early. Today's quests come back, and the days already passed stay excused. Cancelled on the first day, everything comes back.
 
@@ -449,14 +449,14 @@ Main milestones have **soft** deadlines: an overdue one shows as overdue and nev
 | # | Milestone | Deadline | XP | Unlocks |
 |---|---|---|---|---|
 | G01 | Start the German course | **31 Mar 2027** | 100 | Activates D17 and retires D21 (Duolingo) |
-| G02 | Pay each course installment (urgent quests) | per installment | 20 each | none |
+| G02 | Pay each course installment (not in the seed data: add an urgent quest for each) | per installment | 20 each | none |
 | G03 | German **A1** complete | TBD | 100 | Skill *German A1* (+1 INT) |
 | G04 | German **A2** complete | TBD | 100 | Skill *German A2* (+1 INT) |
 | G05 | German **B1** complete (Goethe, telc or ÖSD) | TBD | 200 | Skill *German B1* (+1 INT), title *Sprachbrücke* |
 | G06 | Target intake decided (semester and year) | TBD | 40 | none |
 | G07 | Shortlist ≥ 10 programs with a requirements sheet | TBD | 40 | none |
 | G08 | APS documents gathered | TBD | 40 | none |
-| G09 | APS application submitted (hard deadline, so an urgent quest) | TBD | 40 | none |
+| G09 | APS application submitted (a milestone, because the date is not known yet; add an urgent quest once it is) | TBD | 40 | none |
 | G10 | APS certificate received | TBD | 100 | Title *Verified* |
 | G11 | CV in German/Europass format | TBD | 40 | none |
 | G12 | Statement of Purpose final | TBD | 40 | none |
@@ -594,7 +594,7 @@ German A1, German A2, German B1, ML Foundations, PyTorch, Transformers, LLMs & R
 ### 10.3 Flow
 1. A **FAIL** tap or the tick creates the penalty as `pending`. The red **[PENALTY]** window appears: *"₹100 · Transfer Spending → Savings"*.
 2. **CONFIRM** records the transfer. Your spending money drops by ₹100 (that is the sting), and Wealth rises by ₹100 (the money is forced into savings, not lost).
-3. **WAIVE** needs a reason: emergency, illness, wrong status, or other. Waives are counted and shown in the Monthly Review.
+3. **WAIVE** needs a reason: emergency, illness, wrong status, or other. Waives are listed in the Log.
 4. If Spending has less than the amount, CONFIRM is disabled until the next payday.
 5. The app **never moves real money** and never moves recorded money without your tap. You make the real bank transfer yourself.
 6. An undo or correction voids the penalty and reverses a confirmed transfer.
@@ -617,7 +617,7 @@ Optional, side and to-do quests; rest days; excused or rescheduled quests; main 
 |---|---|---|---|---|
 | **Spending** | spending | No | Salary lands here. Bills, send-home, diet and misc are paid from it, and so are penalties. | **₹2,500** (what is left this month; enter the real figure on launch day) |
 | **Savings** | savings | **Yes** | All savings: ₹5,020 from salary, ₹20,000 from the startup, penalties, leftover sweeps | **₹1,000** |
-| *Optional, add when needed:* Germany Fund, Emergency, Investments (FD/RD/MF) | savings | Yes | Earmarks inside your savings | ₹0 |
+| *Optional, add when needed:* Germany Fund, Emergency, Investments (FD/RD/MF) | savings | Yes | Earmarks inside your savings. **Not built:** the app has the two wallets above. | ₹0 |
 
 Savings wallets are **locked**: spending from them or moving money out asks for a second confirmation and a reason.
 
@@ -640,7 +640,7 @@ Savings wallets are **locked**: spending from them or moving money out asks for 
 | Budget check (salary − fixed − diet − misc − salary savings) | **₹0** | | | |
 
 - Every amount is editable per month in the `budgets` table. A month you don't edit copies the previous one.
-- **Survival month (now):** until your next salary, the budget is one *Survival* line of **₹2,500** covering every category.
+- **Survival month (now):** when you begin after this month's payday, the budget until the next one is one *Survival* line of **₹2,500** covering every category.
 - Extra categories that are not budgeted: *Germany/Education* (usually paid from Savings or a Germany Fund) and *Other*.
 
 ### 11.3 The daily expense tracker (Wallet tab)
@@ -667,7 +667,7 @@ The on-track meter follows a straight line by day from the opening Wealth on 1 J
 - Wallet balance = money in − money out. **Wealth = sum of savings wallets.** Total tracked money = sum of all wallets, and no transfer ever changes it.
 - Effect on Wealth: income into Savings **+**, Spending → Savings transfer **+**, Savings → Spending transfer **−**, expense from Savings **−**, transfer between two savings wallets 0, adjustment ±.
 - **Monthly savings** = Wealth at month end − Wealth at month start. M08 and M09 use this.
-- Amount check: > ₹0 and ≤ ₹1,00,00,000. A future date needs a confirmation.
+- Amount check: > ₹0 and ≤ ₹1,00,00,000. The app refuses a future date.
 
 ### 11.6 Wealth goal and ladder (MQ2)
 - At ₹25,020 a month from ₹1,000 (first full month January 2027): ₹1L in month 4, ₹2L in month 8, and **₹3L by month 12 (≈ ₹3,01,000 by Dec 2027)**.

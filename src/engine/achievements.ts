@@ -4,7 +4,7 @@ import { JOB_CHANGE, SYSTEM_STREAK_PCT } from '../config/rules';
 import { peakWealth } from './ledger';
 import { RANK_LEVEL, RANKS, rankFor, type Rank, type Trials } from './progression';
 import { adherence, clearRun, dayResults, isClear, systemStreak, type DayResult } from './quests';
-import { bestRecord, personalRecords } from './records';
+import { bestRecord, paidRecords } from './records';
 import { ruleProgress } from './rules';
 import { rankUnlock, status } from './status';
 import type { Tx } from './store';
@@ -52,7 +52,7 @@ export function facts(state: State, days: DayResult[]): Facts {
     clears: days.filter(isClear).length,
     clearRun: clearRun(days),
     systemStreak: systemStreak(days),
-    records: personalRecords(state.recordTypes, state.recordEntries).length,
+    records: paidRecords(state).size,
     bestLiftG: best('e1rm'),
     bestSwimM: best('distance'),
     peakWealth: peakWealth(state),
@@ -79,7 +79,8 @@ export function unlockEarned(tx: Tx, days: DayResult[], at: Stamp): void {
     ...f.milestones,
     ...ACHIEVEMENTS.filter(({ id, target }) => target && !tx.get('unlocks', id) && isReached(target, f)).map(({ id }) => id),
     ...Array.from({ length: f.cleanMonths }, (_, i) => `CLEAN_MONTH#${i + 1}`),
-    rankUnlock(rankFor(f.level, trials)),
+    // A higher rank includes the ones below, so none of their titles stays out of reach.
+    ...RANKS.slice(0, RANKS.indexOf(rankFor(f.level, trials)) + 1).map(rankUnlock),
   ];
   for (const id of earned) tx.insert('unlocks', { id, at });
 }

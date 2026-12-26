@@ -203,8 +203,9 @@ describe('milestone rules', () => {
 
   it('counts qualifying records', () => {
     const recordEntries = [lift('a', '2026-12-01', 'squat', 100_000), lift('b', '2026-12-10', 'squat', 105_000)];
-    expect(done({ kind: 'records_at_least', count: 1 }, { recordEntries })).toBe(true);
-    expect(done({ kind: 'records_at_least', count: 2 }, { recordEntries })).toBe(false);
+    const paid = { id: 'point:STR:record:b:0', at: '2026-12-10T18:00', source: 'record:b', stat: 'STR', kind: 'point', amount: 1, reason: '' } as const;
+    expect(done({ kind: 'records_at_least', count: 1 }, { recordEntries, statEvents: [paid] })).toBe(true);
+    expect(done({ kind: 'records_at_least', count: 2 }, { recordEntries, statEvents: [paid] })).toBe(false);
   });
 
   it('checks the best value of one record', () => {

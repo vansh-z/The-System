@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   completeQuest,
-  correctionProblem,
   correctQuest,
   excuseQuest,
   failQuest,
@@ -19,7 +18,7 @@ import { dateOf } from '@/engine/dates';
 import { penaltyAmount } from '@/engine/penalties';
 import { NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
-import { overrideReason } from '@/engine/tick';
+import { correctionProblem, overrideReason } from '@/engine/tick';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
 import type { QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
@@ -91,7 +90,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
           value={`${habit.name} · ${streak.current} ${streak.current === 1 ? 'day' : 'days'} · ${nextMilestone(streak.best)} = DET +1`}
         />
       )}
-      {quest.lockAt !== null && (
+      {quest.lockAt !== null && quest.category !== 'side' && (
         <Row
           label="On fail"
           value={[penalty, habit && 'streak resets'].filter(Boolean).join(' · ') || 'No penalty'}
@@ -212,7 +211,7 @@ function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalt
       {!automatic && (
         <View style={styles.buttons}>
           <SystemButton label="Complete" disabled={!ready} onPress={() => run((state, now) => completeQuest(state, now, quest.id, input))} />
-          {quest.lockAt !== null && <SystemButton label="Fail" tone="danger" onPress={() => setStep('fail')} />}
+          {quest.lockAt !== null && quest.category !== 'side' && <SystemButton label="Fail" tone="danger" onPress={() => setStep('fail')} />}
         </View>
       )}
       <Problem text={problem} />

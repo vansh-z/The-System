@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { QUEST_TEMPLATES } from '../config/seed';
-import { completeQuest, correctQuest, correctionProblem, failQuest, undoQuest } from './actions';
+import { completeQuest, correctQuest, failQuest, undoQuest } from './actions';
 import { addOverride, endOverride, goalsCounting, saveTemplate, setTemplateStatus } from './manage';
 import { BLANK_TEMPLATE, chainProgress, questsIn, scheduleOn, urgentSoon } from './quests';
 import { isMet, ruleLimits, ruleProgress, withLimits } from './rules';
 import { Game, QUESTS, at, state, template } from './testkit';
+import { correctionProblem } from './tick';
 import type { DayOverride, QuestTemplate, Rule, State } from './types';
 
 const MON = '2027-01-04';

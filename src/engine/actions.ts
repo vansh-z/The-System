@@ -1,5 +1,5 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
@@ -7,7 +7,7 @@ import { reverse, voidPenalty } from './penalties';
 import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
-import { act, complete, fail, reopen, undoUntil } from './tick';
+import { act, complete, correctionProblem, fail, reopen, undoUntil } from './tick';
 import type {
   LocalDate,
   MoneyAction,
@@ -151,10 +151,13 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
     need(dates.length > 0, 'cannot_reschedule');
     need(dates.includes(to), 'bad_date');
     tx.update('instances', id, { status: 'RESCHEDULED', statusReason: to, resolvedAt: at });
+    // Another day of the same quest may have moved there before.
+    const taken = tx.get('instances', `${quest.templateId}:${to}-moved`) !== undefined;
+    const periodKey = taken ? `${to}-moved-${quest.scheduledDate}` : `${to}-moved`;
     tx.insert('instances', {
       ...quest,
-      id: `${quest.templateId}:${to}-moved`,
-      periodKey: `${to}-moved`,
+      id: `${quest.templateId}:${periodKey}`,
+      periodKey,
       periodStart: to,
       periodEnd: to,
       scheduledDate: to,
@@ -166,13 +169,6 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
 }
 
 export type Correction = CompleteInput & { to: 'COMPLETED' | 'EXCUSED'; reason: string };
-
-/** Why this quest can't be corrected now, or null when it can. */
-export function correctionProblem(quest: QuestInstance, at: Stamp): string | null {
-  if (quest.status !== 'FAILED') return 'not_failed';
-  if (quest.lockAt === null || at < quest.lockAt) return 'not_locked';
-  return daysBetween(dateOf(quest.lockAt), dateOf(at)) <= CORRECTION_MAX_DAYS ? null : 'too_late';
-}
 
 /** Fixes a quest that failed at its lock, for example because the player forgot to tap. */
 export function correctQuest(state: State, now: Now, id: string, input: Correction): Result {
@@ -295,6 +291,7 @@ export function reverseTransaction(state: State, now: Now, id: string): Result {
     const original = tx.get('transactions', id);
     need(original !== undefined && original.type !== 'reversal', 'not_found');
     need(!isLinked(tx.state, original!, at), 'linked_transaction');
+    tx.undoing = true;
     reverse(tx, id, at);
   });
 }

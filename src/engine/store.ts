@@ -109,6 +109,11 @@ export class Tx {
     return changed;
   }
 
+  /** XP that a source has paid so far, minus what was taken back. */
+  paidXp(source: string): number {
+    return this.paid.get(source)?.get('xp')?.net ?? 0;
+  }
+
   /**
    * Pays every wanted reward under `prefix`, and takes back the others that `revocable` allows.
    * Limit `revocable` when settings the player can edit decide what is wanted: an edit must not rewrite history.

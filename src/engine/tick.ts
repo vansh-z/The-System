@@ -1,5 +1,6 @@
 /** The System tick (plan §4.1): brings the world up to `now`. Idempotent, and the same however often it runs. */
 import {
+  CORRECTION_MAX_DAYS,
   DAILY_CLEAR_XP,
   JOB_CHANGE,
   JOURNEY_START,
@@ -11,7 +12,7 @@ import {
   XP,
 } from '../config/rules';
 import { unlockEarned } from './achievements';
-import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
+import { addDays, dateOf, daysBetween, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
 import { BLANK_TEMPLATE, createInstance, dayResults, firstDay, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
@@ -30,7 +31,7 @@ const pending = (state: State) => state.instances.filter((quest) => quest.status
 
 export function complete(tx: Tx, quest: QuestInstance, at: Stamp, reason: string | null): void {
   const todosPaid = tx.state.instances.filter(
-    (q) => q.category === 'todo' && q.status === 'COMPLETED' && q.scheduledDate === quest.scheduledDate,
+    (q) => q.category === 'todo' && q.scheduledDate === quest.scheduledDate && tx.paidXp(`quest:${q.id}`) > 0,
   ).length;
   const xp = quest.category === 'todo' && todosPaid >= TODO_XP_PER_DAY ? 0 : questXp(quest);
   tx.setReward(`quest:${quest.id}`, { xp, attr: quest.stat, point: quest.bonusPoint }, at, quest.name);
@@ -71,7 +72,9 @@ function applyRules(tx: Tx, at: Stamp): void {
     const open = quest.lockAt === null || at < quest.lockAt;
     if (!quest.rule || !open) continue;
     if (quest.status === 'PENDING' && isMet(quest.rule, quest, tx.state, at, false)) complete(tx, quest, at, AUTO);
-    const undoable = quest.status === 'COMPLETED' && quest.statusReason === AUTO && quest.lockAt !== null;
+    // A milestone never locks, so only an undo that can still reach it takes it back.
+    const undoable =
+      quest.status === 'COMPLETED' && quest.statusReason === AUTO && (quest.lockAt !== null || (tx.undoing && at < undoUntil(quest)));
     if (undoable && !isMet(quest.rule, quest, tx.state, at, false)) reopen(tx, quest, at);
   }
 }
@@ -100,7 +103,11 @@ function lockExpired(tx: Tx, at: Stamp): void {
         return false;
       });
     }
-    for (const quest of open) fail(tx, quest, at, 'locked');
+    for (const quest of open) {
+      // A side quest is an offer. When its month ends it is withdrawn, not failed.
+      if (quest.category === 'side') tx.update('instances', quest.id, { status: 'EXCUSED', statusReason: NOT_NEEDED, resolvedAt: at });
+      else fail(tx, quest, at, 'locked');
+    }
   }
 }
 
@@ -116,20 +123,29 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
   const rewards = <T>(items: T[], key: (item: T) => string, reward: (item: T) => Reward) =>
     new Map(items.map((item) => [key(item), reward(item)]));
 
-  tx.syncRewards('clear:', rewards(days.filter(isClear), (d) => d.date, () => ({ xp: DAILY_CLEAR_XP })), at, 'Daily Quest clear');
+  const today = dateOf(at);
+  const recent = (date: LocalDate) => date >= addDays(today, -1);
+
+  // A quest added after a clear, and then missed, must not cost XP. Only an undo takes a clear back.
+  tx.syncRewards(
+    'clear:',
+    rewards(days.filter(isClear), (d) => d.date, () => ({ xp: DAILY_CLEAR_XP })),
+    at,
+    'Daily Quest clear',
+    (date) => tx.undoing && recent(date),
+  );
 
   const milestones = state.habits
     .filter((habit) => habit.active)
     .flatMap((habit) => milestonesUpTo(habitStreak(habit, state.instances).best).map((days) => `${habit.id}:${days}`));
   // Habits and record types can be edited, so their rewards are taken back only by an undo that can still reach them.
-  const today = dateOf(at);
   tx.syncRewards(
     'streak:',
     rewards(milestones, String, () => ({ xp: STREAK_XP, point: 'DET' })),
     at,
     'Streak milestone',
     (key, paidAt) =>
-      tx.undoing && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
+      tx.undoing && recent(dateOf(paidAt)) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
   );
 
   const records = personalRecords(state.recordTypes, state.recordEntries).filter((entry) => entry.date === today);
@@ -226,13 +242,14 @@ function settle(tx: Tx, at: Stamp): void {
   }
 }
 
-/** Days change at midnight and lock at noon, so a catch-up replays both for every day missed. */
-function checkpoints(last: Stamp | null, now: Stamp): Stamp[] {
+/** Days change at midnight and lock at noon, so a catch-up replays both for every day missed, and each urgent deadline. */
+function checkpoints(state: State, last: Stamp | null, now: Stamp): Stamp[] {
   if (last === null) return [now];
   const missed = eachDay(dateOf(last), dateOf(now))
     .flatMap((day) => [`${day}T00:00`, `${day}T12:00`])
+    .concat(pending(state).flatMap((quest) => (quest.category === 'urgent' ? quest.lockAt! : [])))
     .filter((at) => at > last && at < now);
-  return [...missed, now];
+  return [...[...new Set(missed)].sort(), now];
 }
 
 function advance(tx: Tx, now: Now): Stamp {
@@ -246,7 +263,7 @@ function advance(tx: Tx, now: Now): Stamp {
       if (quest.startDate === JOURNEY_START && startDate < JOURNEY_START) tx.update('templates', quest.id, { startDate });
     }
   }
-  for (const checkpoint of checkpoints(lastTickAt, at)) settle(tx, checkpoint);
+  for (const checkpoint of checkpoints(tx.state, lastTickAt, at)) settle(tx, checkpoint);
   if (at !== lastTickAt) tx.setSettings({ lastTickAt: at });
   return at;
 }
@@ -320,3 +337,10 @@ export const tick = (state: State, now: Now): Result => act(state, now, () => {}
 
 /** Until when a resolved quest can be undone. Quests that never lock stay open until noon the next day. */
 export const undoUntil = (quest: QuestInstance): Stamp => quest.lockAt ?? noonAfter(dateOf(quest.resolvedAt!));
+
+/** Why this quest can't be corrected now, or null when it can. */
+export function correctionProblem(quest: QuestInstance, at: Stamp): string | null {
+  if (quest.status !== 'FAILED') return 'not_failed';
+  if (quest.lockAt === null || at < quest.lockAt) return 'not_locked';
+  return daysBetween(dateOf(quest.lockAt), dateOf(at)) <= CORRECTION_MAX_DAYS ? null : 'too_late';
+}

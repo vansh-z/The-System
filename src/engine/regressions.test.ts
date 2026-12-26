@@ -1,12 +1,28 @@
 /** One test per bug found in the audit before the 1.0 release. */
 import { describe, expect, it } from 'vitest';
 
-import { addTransaction, completeQuest, correctQuest, reverseTransaction, setBudget, undoQuest } from './actions';
+import {
+  addTodo,
+  addTransaction,
+  completeQuest,
+  correctQuest,
+  logRecord,
+  recordExport,
+  rescheduleQuest,
+  reverseTransaction,
+  saveRecordType,
+  setBudget,
+  undoQuest,
+  voidRecord,
+} from './actions';
 import { leftover, monthSummary } from './budget';
 import { limitFor, walletBalance } from './ledger';
-import { saveTemplate } from './manage';
+import { addOverride, saveTemplate } from './manage';
 import { newGame, newJourney, onboard } from './onboarding';
-import { at, Game } from './testkit';
+import { reminders } from './reminders';
+import { status } from './status';
+import { at, Game, state, template } from './testkit';
+import type { State } from './types';
 
 const start = (date: string, salaryDay = 1) =>
   new Game(newGame()).run((s) =>
@@ -52,5 +68,129 @@ describe('money', () => {
     game.run((s) => saveTemplate(s, at('2026-12-28', '06:00'), { ...salary, recurrence: { kind: 'monthly', day } }));
     const journey = new Game(newJourney(game.state)).tick(at('2027-01-01', '05:00'));
     expect(journey.quest('M01:month-2027-01').scheduledDate).toBe('2027-01-31');
+  });
+});
+
+describe('quests', () => {
+  const [MON, TUE, SAT] = ['2027-01-04', '2027-01-05', '2027-01-09'];
+  const xpOf = ({ xpEvents }: State, source: string) =>
+    xpEvents.filter((event) => event.source.startsWith(source)).reduce((sum, { amount }) => sum + amount, 0);
+
+  it('keeps both quests when two days move to the same date', () => {
+    const game = start(MON).run((s) => rescheduleQuest(s, at(MON), `D09:${MON}`, SAT));
+    game.tick(at(TUE)).run((s) => rescheduleQuest(s, at(TUE), `D09:${TUE}`, SAT));
+    expect(game.state.instances.filter((q) => q.rescheduledFromId !== null && q.scheduledDate === SAT)).toHaveLength(2);
+  });
+
+  it('does not count a week as complete when one of its quests moved out of it', () => {
+    const SUN = '2027-01-10';
+    const game = new Game(state({ templates: [template('A'), template('W', { category: 'weekly', recurrence: { kind: 'period', period: 'week' }, rule: { kind: 'all_completed', templateIds: ['A'] } })] }));
+    for (const day of ['04', '05', '06', '07', '08', '09']) {
+      game.tick(at(`2027-01-${day}`)).run((s) => completeQuest(s, at(`2027-01-${day}`), `A:2027-01-${day}`));
+    }
+    game.tick(at(SUN)).run((s) => rescheduleQuest(s, at(SUN), `A:${SUN}`, '2027-01-11'));
+    game.tick(at('2027-01-11', '12:00'));
+    expect(game.quest('W:week-2027-01-04').status).toBe('FAILED');
+  });
+
+  it('pays five to-dos a day, also after an undo', () => {
+    const game = start(MON);
+    const ids = ['t1', 't2', 't3', 't4', 't5', 't6'];
+    for (const id of ids) game.run((s) => addTodo(s, at(MON), { id, title: id, date: MON, stat: null }));
+    for (const id of ids) game.run((s) => completeQuest(s, at(MON), `${id}:once`));
+    game.run((s) => undoQuest(s, at(MON), 't1:once')).run((s) => completeQuest(s, at(MON), 't1:once'));
+    expect(xpOf(game.state, 'quest:t')).toBe(50);
+  });
+
+  it('takes back a milestone that a voided record had completed', () => {
+    const game = start(MON).run((s) => logRecord(s, at(MON), { id: 'r1', recordTypeId: 'long_swim', distanceM: 5_000 }));
+    expect(game.quest('P07:once').status).toBe('COMPLETED');
+    game.run((s) => voidRecord(s, at(MON), 'r1'));
+    expect(game.quest('P07:once').status).toBe('PENDING');
+    expect(xpOf(game.state, 'quest:P0')).toBe(0);
+  });
+
+  it('takes back a milestone that a wrong amount had completed', () => {
+    const rich = template('M', { category: 'main', mandatory: false, recurrence: { kind: 'once' }, rule: { kind: 'wealth_at_least', paise: 500_000 } });
+    const game = new Game(state({ templates: [rich] })).run((s) =>
+      addTransaction(s, at(MON), { id: 'typo', type: 'income', amountPaise: 30_000_000, fromWalletId: null, toWalletId: 'savings' }),
+    );
+    expect(game.quest('M:once').status).toBe('COMPLETED');
+    game.run((s) => reverseTransaction(s, at(MON), 'typo'));
+    expect(game.quest('M:once').status).toBe('PENDING');
+  });
+
+  it('unlocks the titles of the ranks below, too', () => {
+    const game = start(MON);
+    game.state = { ...game.state, xpEvents: [{ id: 'x', at: `${MON}T00:00`, amount: 221_730, source: 'test', reason: '' }] };
+    game.run((s) => addTransaction(s, at(MON), { id: 'w', type: 'income', amountPaise: 20_000_000, fromWalletId: null, toWalletId: 'savings' }));
+    game.run((s) => completeQuest(s, at(MON), 'G14:once'));
+    expect(status(game.state).rank).toBe('S');
+    const ranks = game.state.unlocks.map(({ id }) => id).filter((id) => id.endsWith('_RANK'));
+    expect(ranks).toEqual(['E_RANK', 'D_RANK', 'C_RANK', 'B_RANK', 'A_RANK', 'S_RANK']);
+  });
+
+  it('keeps the XP of a clear when a quest added later is missed', () => {
+    const game = new Game(state({ templates: [template('A')] })).tick(at(MON, '06:00'));
+    game.run((s) => completeQuest(s, at(MON, '06:00'), `A:${MON}`));
+    const { totalXp } = status(game.state);
+    game.run((s) => saveTemplate(s, at(MON, '07:00'), template('C'))).tick(at(TUE, '12:00'));
+    expect(status(game.state).totalXp).toBe(totalXp);
+  });
+
+  it('counts records by what they paid, whatever the step is now', () => {
+    const game = start(MON).run((s) => logRecord(s, at(MON), { id: 'a', recordTypeId: 'squat', weightG: 100_000, reps: 1 }));
+    const NEXT = at('2027-01-11');
+    game.tick(NEXT).run((s) => logRecord(s, NEXT, { id: 'b', recordTypeId: 'squat', weightG: 101_000, reps: 1 }));
+    const LATER = at('2027-01-12');
+    game.tick(LATER).run((s) => saveRecordType(s, LATER, { id: 'squat', name: 'Squat', measure: 'e1rm', minStep: 1_000, active: true }));
+    expect(status(game.state).stats.STR).toBe(1);
+    expect(game.state.unlocks.map(({ id }) => id)).not.toContain('FIRST_RECORD');
+  });
+
+  it('dates the recovery of an urgent quest by its deadline, however late the app is opened', () => {
+    const urgent = template('U', { category: 'urgent', recurrence: { kind: 'once' }, deadlineAt: '2027-01-06T17:00' });
+    const play = (...times: string[]) => {
+      const game = start(MON).run((s) => saveTemplate(s, at(MON), urgent));
+      for (const time of times) game.tick(at(time.slice(0, 10), time.slice(11)));
+      return game.quest('X03:U:once').scheduledDate;
+    };
+    expect(play('2027-01-06T17:00', '2027-01-08T09:00')).toBe('2027-01-06');
+    expect(play('2027-01-08T09:00')).toBe('2027-01-06');
+  });
+
+  it('excuses quests that already failed when sick days are entered afterwards', () => {
+    const game = start(MON).tick(at('2027-01-07', '13:00'));
+    expect(game.state.penalties.filter((p) => p.status === 'pending').length).toBeGreaterThan(0);
+    game.run((s) => addOverride(s, at('2027-01-07', '13:00'), { id: 'o', kind: 'sick', startDate: MON, endDate: '2027-01-06' }));
+    expect(game.quest(`D01:${MON}`).status).toBe('EXCUSED');
+    expect(game.state.penalties.filter((p) => p.status === 'pending')).toEqual([]);
+  });
+
+  it('lets an untouched side quest end without failing', () => {
+    const game = start('2027-01-01').tick(at('2027-02-01', '12:00'));
+    const side = game.state.instances.filter((q) => q.category === 'side' && q.periodStart === '2027-01-01');
+    expect(side.length).toBeGreaterThan(0);
+    expect(side.map((q) => q.status)).not.toContain('FAILED');
+  });
+});
+
+describe('reminders', () => {
+  it('announces a payday on the last day of the month in the morning', () => {
+    const game = new Game(newGame()).run((s) =>
+      onboard(s, at('2027-01-25', '05:00'), { name: 'P', savingsPaise: 0, spendingPaise: 0, salaryDay: 31, startupDay: 31 }),
+    );
+    const money = reminders(game.state, at('2027-01-25')).filter((r) => r.kind === 'money' && r.at.startsWith('2027-01-31'));
+    expect(money.map((r) => r.at)).toEqual(['2027-01-31T09:00', '2027-01-31T20:00']);
+    expect(money[0]).toMatchObject({ names: expect.arrayContaining(['Payday: Salary']) });
+    expect(money[1]).toMatchObject({ names: ['Sweep the Leftovers', 'Reconcile'] });
+  });
+
+  it('asks for a backup only when the week has none, also before the first weekly goals', () => {
+    const DAY = at('2027-01-02');
+    const game = start('2027-01-01').tick(DAY);
+    const review = (s: State) => reminders(s, DAY).find((r) => r.kind === 'review');
+    expect(review(game.state)).toMatchObject({ backup: true });
+    expect(review(game.run((s) => recordExport(s, DAY)).state)).toMatchObject({ backup: false });
   });
 });
