@@ -279,6 +279,42 @@ describe('quests', () => {
     expect(walletBalance(new Game(newJourney(trial.state)).tick(at('2027-01-01')).state, 'savings')).toBe(1_200_000_000);
   });
 
+  it('keeps the XP of a goal reached this month when money leaves Savings later', () => {
+    const goal = template('M', {
+      category: 'monthly', mandatory: false, recurrence: { kind: 'monthly', day: 'last' },
+      rule: { kind: 'savings_at_least', paise: 500_000 }, xp: 100,
+    });
+    const DAY1 = at('2027-01-01');
+    const game = start('2027-01-01').run((s) => saveTemplate(s, DAY1, goal));
+    const save = { id: 'in', type: 'transfer', amountPaise: 250_000, fromWalletId: 'spending', toWalletId: 'savings' } as const;
+    game.run((s) => addTransaction(s, DAY1, { id: 'pay', type: 'income', amountPaise: 250_000, fromWalletId: null, toWalletId: 'savings' }));
+    game.run((s) => addTransaction(s, DAY1, save));
+    const goals = () => game.state.instances.filter((q) => q.templateId === 'M').map((q) => q.status);
+    expect(goals()).toEqual(['COMPLETED']);
+    const { totalXp } = status(game.state);
+    const fee = { id: 'fee', type: 'expense', amountPaise: 100_000, fromWalletId: 'savings', toWalletId: null, categoryKey: 'education', note: 'fee' } as const;
+    game.run((s) => addTransaction(s, DAY1, fee));
+    expect(goals()).toEqual(['COMPLETED']);
+    expect(status(game.state).totalXp).toBe(totalXp + 10); // the Expense Log
+    // Reversing the saving itself is an undo.
+    game.run((s) => reverseTransaction(s, DAY1, 'fee')).run((s) => reverseTransaction(s, DAY1, 'in'));
+    expect(goals()).toEqual(['PENDING']);
+  });
+
+  it('starts a weekday added today with the next day', () => {
+    const MWF = template('A', { recurrence: { kind: 'weekly', days: [1, 3, 5] }, timeStart: '07:00', penaltyPaise: 10_000 });
+    const game = start(MON).run((s) => saveTemplate(s, at(MON, '00:00'), MWF)).tick(at(TUE, '22:00'));
+    game.run((s) => saveTemplate(s, at(TUE, '22:00'), { ...MWF, recurrence: { kind: 'weekly', days: [1, 2, 3, 4, 5] } }));
+    game.tick(at('2027-01-13', '06:00'));
+    const days = game.state.instances.filter((q) => q.templateId === 'A').map((q) => q.scheduledDate);
+    expect(days).toEqual([MON, '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-11', '2027-01-12', '2027-01-13']);
+  });
+
+  it('ignores a status change of a to-do from an earlier day', () => {
+    const game = start(MON).run((s) => addTodo(s, at(MON), { id: 't', title: 'Old', date: MON, stat: null })).tick(at(TUE));
+    expect(() => game.run((s) => setTemplateStatus(s, at(TUE), ['t'], 'archived'))).not.toThrow();
+  });
+
   it('lets an untouched side quest end without failing', () => {
     const game = start('2027-01-01').tick(at('2027-02-01', '12:00'));
     const side = game.state.instances.filter((q) => q.category === 'side' && q.periodStart === '2027-01-01');
@@ -303,6 +339,15 @@ describe('reminders', () => {
     const game = start('2027-01-01').tick(DAY);
     const review = (s: State) => reminders(s, DAY).find((r) => r.kind === 'review');
     expect(review(game.state)).toMatchObject({ backup: true });
+    expect(review(game.state)).toMatchObject({ open: true });
     expect(review(game.run((s) => recordExport(s, DAY)).state)).toMatchObject({ backup: false });
+  });
+
+  it('still asks for the backup when the review itself is done', () => {
+    const SUN = at('2027-01-10', '10:00');
+    const game = start('2027-01-04').tick(SUN).run((s) => completeQuest(s, SUN, 'D20:2027-01-10'));
+    const review = (s: State) => reminders(s, SUN).find((r) => r.at === '2027-01-10T19:00' && r.kind === 'review');
+    expect(review(game.state)).toMatchObject({ backup: true, open: false });
+    expect(review(game.run((s) => recordExport(s, SUN)).state)).toBeUndefined();
   });
 });

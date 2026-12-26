@@ -98,7 +98,9 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
     // After days away the same line can come up for each day.
     const lines = [...new Set(notices.map(bannerText).filter((line) => line !== null))];
     const next = notices.filter((notice) => bannerText(notice) === null);
-    setInbox((inbox) => ({ windows: [...inbox.windows, ...next], banner: lines.length ? lines : inbox.banner }));
+    // A new morning report replaces one that was never answered.
+    const newDay = next.some(({ kind }) => kind === 'new_day');
+    setInbox((inbox) => ({ windows: [...inbox.windows.filter(({ kind }) => !newDay || kind !== 'new_day'), ...next], banner: lines.length ? lines : inbox.banner }));
   }, []);
 
   /** The same game, with every notice passed on to the screen. */

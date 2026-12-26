@@ -47,14 +47,14 @@ export function fail(tx: Tx, quest: QuestInstance, at: Stamp, reason: string): v
 export function startUndo(tx: Tx, at: Stamp): void {
   tx.undoing ??= new Set(
     tx.state.instances
-      .filter((quest) => isOpenMilestone(quest, at) && isMet(quest.rule!, quest, tx.state, at, false))
+      .filter((quest) => isUndoable(quest, at) && isMet(quest.rule!, quest, tx.state, at, false))
       .map(({ id }) => id),
   );
 }
 
-/** A milestone never locks, so its undo ends at noon the day after. */
-const isOpenMilestone = (quest: QuestInstance, at: Stamp) =>
-  quest.rule !== null && quest.lockAt === null && quest.status === 'COMPLETED' && quest.statusReason === AUTO && at < undoUntil(quest);
+/** Completed by its rule, and an undo can still reach it. */
+const isUndoable = (quest: QuestInstance, at: Stamp) =>
+  quest.rule !== null && quest.status === 'COMPLETED' && quest.statusReason === AUTO && at < undoUntil(quest);
 
 export function reopen(tx: Tx, quest: QuestInstance, at: Stamp): void {
   startUndo(tx, at);
@@ -80,15 +80,14 @@ function applyOverrides(tx: Tx, at: Stamp): void {
   }
 }
 
-/** Completes quests whose rule is now met, and reopens unlocked ones whose rule no longer is. */
+/** Completes quests whose rule is now met, and reopens unlocked ones that an undo leaves unmet. */
 function applyRules(tx: Tx, at: Stamp): void {
   for (const quest of tx.state.instances) {
     const open = quest.lockAt === null || at < quest.lockAt;
     if (!quest.rule || !open) continue;
     if (quest.status === 'PENDING' && isMet(quest.rule, quest, tx.state, at, false)) complete(tx, quest, at, AUTO);
-    // Only an undo takes a milestone back, and only one that was still met before it.
-    const undoable =
-      quest.status === 'COMPLETED' && quest.statusReason === AUTO && (quest.lockAt !== null || tx.undoing?.has(quest.id));
+    // Only an undo takes a reward back, and only one whose rule was still met before it (plan §7.7).
+    const undoable = quest.status === 'COMPLETED' && quest.statusReason === AUTO && tx.undoing?.has(quest.id);
     if (undoable && !isMet(quest.rule, quest, tx.state, at, false)) reopen(tx, quest, at);
   }
 }

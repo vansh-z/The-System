@@ -15,7 +15,6 @@ import {
 import { RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
-import { penaltyAmount } from '@/engine/penalties';
 import { NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
 import { correctionProblem, overrideReason } from '@/engine/tick';
@@ -31,7 +30,7 @@ import { Field } from './Field';
 import { useAction } from './GameProvider';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
-import { costsMoney, deadlineText } from './QuestRow';
+import { missCost, deadlineText } from './QuestRow';
 import { RecordForm } from './RecordForm';
 import { Row } from './Row';
 import { SystemButton } from './SystemButton';
@@ -63,9 +62,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
   const streak = habit && habitStreak(habit, state.instances);
   const time = [quest.timeStart, quest.timeEnd].filter(Boolean).join('–');
   const pending = quest.status === 'PENDING';
-  // The caps can lower it, so this shows what a miss really costs now, or what it did cost.
-  const charged = state.penalties.find((row) => row.instanceId === quest.id && row.status !== 'voided');
-  const cost = costsMoney(quest) ? (charged?.amountPaise ?? penaltyAmount(state, quest.penaltyPaise, quest.scheduledDate)) : 0;
+  const cost = missCost(state, quest);
   const penalty = cost > 0 ? `${formatINR(cost)} penalty` : null;
   const goals = quest.rule ? ruleProgress(quest.rule, quest, state) : [];
   const nameOf = (id: string) => state.templates.find((template) => template.id === id)?.name ?? id;

@@ -354,19 +354,20 @@ None of these has a penalty.
 | Milestone | XP | Also gives |
 |---|---|---|
 | Start the German course, by **31 Mar 2027** | 100 | German Practice replaces Duolingo the next day |
-| Each course installment paid | 20 | |
 | German A1 / A2 complete | 100 each | +1 INT each |
 | German B1 complete | 200 | +1 INT, title *Sprachbrücke* |
 | Intake decided · 10+ programs shortlisted · APS documents gathered | 40 each | |
-| APS application submitted (urgent quest) | 40 | |
+| APS application submitted | 40 | |
 | APS certificate received | 100 | Title *Verified* |
 | CV · Statement of Purpose · recommendation letters | 40 each | |
-| Each application submitted | 40 | First one: title *Applicant* |
+| First application submitted | 40 | Title *Applicant* |
 | All applications submitted | 100 | |
 | Admission letter | 200 | Title *Admitted* |
 | Financing secured | 100 | |
 | Visa appointment / visa granted | 40 / 100 | |
 | **Whole chain complete** | **500** | Title *Gatebreaker* |
+
+Course installments and further applications or reports have dates only you know. Add each one yourself in **Quests → Urgent** or **Quests → Edit**.
 
 **2. Annual Treasury:** save ₹2,00,000 (base) or ₹3,00,000 (stretch) by 31 Dec 2027. See the ladder in section 8.
 
@@ -379,7 +380,7 @@ None of these has a penalty.
 | Six AI stages, Foundations to Evaluation & LLMOps | 100 each | +1 INT each |
 | First paper / 10 papers noted | 40 / 100 | *Deep Diver* / *Scholar* |
 | First baseline reproduced | 100 | *Reproducer* |
-| Each technical report | 200 | First one: *Author* |
+| First technical report | 200 | *Author* |
 
 **4. Physical Development**
 

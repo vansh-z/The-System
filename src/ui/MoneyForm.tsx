@@ -80,6 +80,9 @@ export function MoneyForm({ state, today }: { state: State; today: string }) {
     setDate(null);
   };
 
+  // Startup pay belongs in Savings (plan §11.2).
+  const incomeInto = (from: string) => (from === 'startup' ? 'savings' : 'spending');
+
   return (
     <Panel title="Quick add">
       <Choices
@@ -88,7 +91,7 @@ export function MoneyForm({ state, today }: { state: State; today: string }) {
         value={kind}
         onChange={edit((next: Kind) => {
           setKind(next);
-          setWallet('spending');
+          setWallet(next === 'income' ? incomeInto(source) : 'spending');
         })}
       />
       <Field label="Amount (₹)" value={amount} onChange={edit(setAmount)} placeholder="120" hint={HINTS[kind]} numeric />
@@ -102,7 +105,7 @@ export function MoneyForm({ state, today }: { state: State; today: string }) {
           value={source}
           onChange={edit((next: string) => {
             setSource(next);
-            setWallet(next === 'startup' ? 'savings' : 'spending');
+            setWallet(incomeInto(next));
           })}
         />
       )}

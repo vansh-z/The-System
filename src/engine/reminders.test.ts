@@ -60,10 +60,10 @@ describe('reminders', () => {
 
   it('asks for the weekly review on Sunday, and for a backup unless this week has one', () => {
     const game = begin();
-    expect(day(game, SUN)).toContainEqual({ at: '19:00', kind: 'review', backup: true });
+    expect(day(game, SUN)).toContainEqual({ at: '19:00', kind: 'review', open: true, backup: true });
     game.run((s) => recordExport(s, at(TUE)));
-    expect(day(game, SUN)).toContainEqual({ at: '19:00', kind: 'review', backup: false });
-    expect(day(game, '2027-01-17')).toContainEqual({ at: '19:00', kind: 'review', backup: true });
+    expect(day(game, SUN)).toContainEqual({ at: '19:00', kind: 'review', open: true, backup: false });
+    expect(day(game, '2027-01-17')).toContainEqual({ at: '19:00', kind: 'review', open: true, backup: true });
   });
 
   it('reminds of payday, the bills on the 5th and the end of the month', () => {

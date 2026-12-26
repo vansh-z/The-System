@@ -96,7 +96,7 @@ function MorningReport({ date, state, onClose }: { date: string; state: State; o
         <>
           <Text style={text.label}>{formatDate(yesterday)}</Text>
           <Row label="Quests" value={`${report.done}/${report.total}${report.open ? ` · ${report.open} open until 12:00` : ''}`} />
-          <Row label="XP" value={`+${report.xp}`} />
+          <Row label="XP" value={`${report.xp < 0 ? '−' : '+'}${Math.abs(report.xp)}`} />
           <Row label="Spent" value={formatINR(report.spentPaise)} />
           {report.penaltyPaise > 0 && <Row label="Penalties" value={formatINR(report.penaltyPaise)} danger />}
           {report.streaks.map((streak) => (

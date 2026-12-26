@@ -335,7 +335,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 ### 7.7 Auto-rules
 `manual` · `count_completed(templates, min, period)` · `all_completed(templates, period)` · `all_of(rules)` · `adherence_at_least(pct, period)` · `wealth_at_least(₹)` · `savings_in_period_at_least(₹, period)` · `category_spend_at_most(categories, ₹, period)` · `penalties_at_most(n, period)` · `todos_planned(date, min)` · `export_done(period)` · `reconcile_done` (from the quest's own day) · `expense_logged(date)` · `daily_clear(date)` · `clears_in_a_row(n)` · `run_at_least(quest, n)` · `records_at_least(n)` · `best_at_least(record, value)` · `all_baselines` · `chain_completed` (every other milestone of the quest's own chain, without archived ones).
 
-Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock.
+Limits (`adherence_at_least`, `category_spend_at_most`, `penalties_at_most`) look met from the first minute, so they are judged only at the lock. A quest that a rule completed reopens if an undo breaks the rule before the lock. Nothing else reopens it: a course fee paid from Savings later in the month leaves *Savings: Planned* complete.
 
 A period quest completes as soon as its rule is met, and fails at lock if it is still unmet.
 

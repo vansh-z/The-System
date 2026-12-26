@@ -95,6 +95,7 @@ export function reminderText(reminder: Reminder): { title: string; body: string;
     case 'money':
       return { title: '[NOTIFICATION] Money due today', body: reminder.names.join(' · '), url: quests };
     case 'review':
+      if (!reminder.open) return { title: '[NOTIFICATION] Backup', body: 'This week has no backup yet. Export one.', url: '/settings' };
       return reminder.backup
         ? { title: '[NOTIFICATION] Weekly Review', body: 'Review the week. Export a backup too.', url: '/settings' }
         : { title: '[NOTIFICATION] Weekly Review', body: 'Review the week, and set 3 goals for the next one.', url: quests };
