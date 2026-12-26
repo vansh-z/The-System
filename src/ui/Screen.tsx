@@ -8,7 +8,7 @@ import { colors, space } from './theme';
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     </SafeAreaView>
   );
 }

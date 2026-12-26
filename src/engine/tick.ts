@@ -13,7 +13,7 @@ import { unlockEarned } from './achievements';
 import { addDays, dateOf, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
-import { createInstance, dayResults, isClear, isRestDay, isSingleDay, occurrence, questXp, type DayResult } from './quests';
+import { BLANK_TEMPLATE, createInstance, dayResults, isClear, isRestDay, isSingleDay, occurrence, questXp, type DayResult } from './quests';
 import { personalRecords } from './records';
 import { isMet } from './rules';
 import { status } from './status';
@@ -138,27 +138,7 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
   tx.syncRewards('wealth:', rewards(steps, (s) => String(s.paise / 100), (s) => ({ xp: s.xp })), at, 'Wealth milestone');
 }
 
-const SYSTEM_QUEST: Omit<QuestTemplate, 'id' | 'name' | 'xp'> = {
-  category: 'system',
-  stat: null,
-  mandatory: false,
-  penaltyPaise: 0,
-  requiresNote: false,
-  xpTiers: null,
-  rule: null,
-  moneyAction: null,
-  bonusPoint: null,
-  skill: null,
-  achievement: null,
-  sortOrder: 0,
-  recurrence: { kind: 'once' },
-  startDate: null,
-  endDate: null,
-  deadlineAt: null,
-  activates: [],
-  retires: [],
-  status: 'active',
-};
+const SYSTEM_QUEST: QuestTemplate = { ...BLANK_TEMPLATE, category: 'system' };
 
 /** Adds a System quest when it is wanted, and withdraws it if its cause was undone. */
 function syncSystemQuest(tx: Tx, template: QuestTemplate, wanted: boolean, at: Stamp): void {

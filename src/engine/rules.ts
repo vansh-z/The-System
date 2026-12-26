@@ -2,6 +2,8 @@
 import { addDays, dateOf } from './dates';
 import { savedBetween, spent, wealth } from './ledger';
 import { adherence, clearRun, dayResults, isClear } from './quests';
+import { bestRecord, personalRecords } from './records';
+import { questRun } from './streaks';
 import type { QuestInstance, Rule, Stamp, State } from './types';
 
 /**
@@ -69,5 +71,16 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
       return dayResults(state.instances).some((day) => day.date === quest.scheduledDate && isClear(day));
     case 'clears_in_a_row':
       return clearRun(dayResults(state.instances).filter((day) => day.date >= quest.scheduledDate)).best >= rule.count;
+    case 'run_at_least':
+      return questRun([rule.templateId], state.instances).best >= rule.count;
+    case 'records_at_least':
+      return personalRecords(state.recordTypes, state.recordEntries).length >= rule.count;
+    case 'best_at_least': {
+      const type = state.recordTypes.find((t) => t.id === rule.recordTypeId);
+      const best = type ? bestRecord(type, state.recordEntries) : null;
+      return best !== null && best >= rule.value;
+    }
+    case 'all_baselines':
+      return state.recordTypes.every((type) => bestRecord(type, state.recordEntries) !== null);
   }
 }

@@ -34,7 +34,11 @@ export type Rule =
   | { kind: 'expense_logged' }
   | { kind: 'export_done' }
   | { kind: 'daily_clear' }
-  | { kind: 'clears_in_a_row'; count: number };
+  | { kind: 'clears_in_a_row'; count: number }
+  | { kind: 'run_at_least'; templateId: string; count: number }
+  | { kind: 'records_at_least'; count: number }
+  | { kind: 'best_at_least'; recordTypeId: string; value: number }
+  | { kind: 'all_baselines' };
 
 export type XpTiers = { easy: number; medium: number; hard: number };
 
@@ -49,13 +53,22 @@ export type MoneyAction = {
 /** Settings copied from a template into each instance, so later edits never rewrite history. */
 type QuestSnapshot = {
   name: string;
+  description: string;
   category: Category;
+  /** Main quest line, for grouping: 'germany', 'engineer' or 'physical'. */
+  chain: string | null;
+  /** 'HH:MM'. Guidance for order and reminders, not a limit. */
+  timeStart: string | null;
+  timeEnd: string | null;
+  /** Soft deadline: shown as overdue, never fails. */
+  dueDate: LocalDate | null;
   xp: number;
   stat: QuestStat | null;
   mandatory: boolean;
   /** 0 = no penalty. */
   penaltyPaise: number;
-  requiresNote: boolean;
+  /** What the player must write down to complete it. null = no note. */
+  notePrompt: string | null;
   xpTiers: XpTiers | null;
   rule: Rule | null;
   moneyAction: MoneyAction | null;
@@ -185,6 +198,7 @@ export type AuditEntry = {
 };
 
 export type Settings = {
+  playerName: string;
   /** ISO weekdays. */
   restDays: number[];
   penaltyPerQuestPaise: number;

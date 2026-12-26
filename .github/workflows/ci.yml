@@ -23,6 +23,7 @@ jobs:
       matrix:
         include:
           - { name: Tests, run: npm test }
+          - { name: Migrations, run: npm run db:check }
           - { name: Types, run: npm run typecheck }
           - { name: Lint, run: npm run lint -- --max-warnings 0 }
           - { name: Android bundle, run: npx expo export --platform android --output-dir dist }

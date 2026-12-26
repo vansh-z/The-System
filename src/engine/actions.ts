@@ -3,7 +3,7 @@ import { CORRECTION_MAX_DAYS, MAX_TRANSACTION_PAISE, RESCHEDULE_MAX_DAYS, XP } f
 import { addDays, dateOf, daysBetween, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { reverse, voidPenalty } from './penalties';
-import { isRestDay, isSingleDay, tierXp } from './quests';
+import { BLANK_TEMPLATE, isRestDay, isSingleDay, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, type Tx } from './store';
 import { act, complete, fail, reopen, undoUntil } from './tick';
@@ -51,7 +51,7 @@ export type CompleteInput = {
 /** Checks the note and problem counts, and stores them on the quest. */
 function fillIn(tx: Tx, quest: QuestInstance, input: CompleteInput): QuestInstance {
   const note = text(input.note);
-  need(!quest.requiresNote || note !== null, 'note_required');
+  need(quest.notePrompt === null || note !== null, 'note_required');
   const solved = quest.xpTiers && input.tiers ? tierXp(quest.xpTiers, input.tiers) : null;
   need(!quest.xpTiers || solved !== null || input.revisionOnly === true, 'problems_required');
   tx.update('instances', quest.id, { note, tierCounts: solved === null ? null : input.tiers });
@@ -189,33 +189,19 @@ export function saveTemplate(state: State, now: Now, template: QuestTemplate): R
   });
 }
 
-export type TodoInput = { id: string; title: string; date: LocalDate; stat: QuestStat | null };
+export type TodoInput = { id: string; title: string; date: LocalDate; stat: QuestStat | null; time?: string };
 
 export function addTodo(state: State, now: Now, todo: TodoInput): Result {
   need(todo.date >= now.date, 'bad_date');
   return saveTemplate(state, now, {
+    ...BLANK_TEMPLATE,
     id: todo.id,
     name: todo.title.trim(),
     category: 'todo',
     recurrence: { kind: 'once', date: todo.date },
+    timeStart: todo.time ?? null,
     xp: XP.easy,
     stat: todo.stat,
-    mandatory: false,
-    penaltyPaise: 0,
-    requiresNote: false,
-    xpTiers: null,
-    rule: null,
-    moneyAction: null,
-    bonusPoint: null,
-    skill: null,
-    achievement: null,
-    sortOrder: 0,
-    startDate: null,
-    endDate: null,
-    deadlineAt: null,
-    activates: [],
-    retires: [],
-    status: 'active',
   });
 }
 

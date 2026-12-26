@@ -1,69 +1,32 @@
 /** Test helpers only. Never import this from app code. */
 import { DEFAULT_SETTINGS, DSA_TIERS } from '../config/rules';
 import { BUDGET_CATEGORIES, RECORD_TYPES, STREAK_HABITS, WALLETS } from '../config/seed';
+import { BLANK_TEMPLATE, createInstance } from './quests';
 import { applyEffects } from './store';
 import { tick } from './tick';
 import type { LocalDate, Now, QuestInstance, QuestTemplate, Result, State, Transaction } from './types';
 
 export const at = (date: LocalDate, time = '09:00'): Now => ({ date, time });
 
-const SNAPSHOT = {
-  category: 'daily',
-  xp: 10,
-  stat: null,
-  mandatory: true,
-  penaltyPaise: 0,
-  requiresNote: false,
-  xpTiers: null,
-  rule: null,
-  moneyAction: null,
-  bonusPoint: null,
-  skill: null,
-  achievement: null,
-  sortOrder: 0,
-} as const;
-
 export const DAILY = [1, 2, 3, 4, 5, 6, 7];
 export const MON_SAT = [1, 2, 3, 4, 5, 6];
 
 export function template(id: string, over: Partial<QuestTemplate> = {}): QuestTemplate {
   return {
-    ...SNAPSHOT,
+    ...BLANK_TEMPLATE,
     id,
     name: id,
+    category: 'daily',
+    mandatory: true,
     recurrence: { kind: 'weekly', days: DAILY },
-    startDate: null,
-    endDate: null,
-    deadlineAt: null,
-    activates: [],
-    retires: [],
-    status: 'active',
     ...over,
   };
 }
 
 /** A resolved daily instance, for tests that only read history. */
 export function instance(templateId: string, date: LocalDate, over: Partial<QuestInstance> = {}): QuestInstance {
-  return {
-    ...SNAPSHOT,
-    id: `${templateId}:${date}`,
-    name: templateId,
-    templateId,
-    periodKey: date,
-    periodStart: date,
-    periodEnd: date,
-    scheduledDate: date,
-    lockAt: null,
-    onRestDay: false,
-    status: 'COMPLETED',
-    statusReason: null,
-    note: null,
-    tierCounts: null,
-    resolvedAt: null,
-    rescheduledFromId: null,
-    transactionId: null,
-    ...over,
-  };
+  const single = { periodKey: date, periodStart: date, periodEnd: date, scheduledDate: date, lockAt: null };
+  return { ...createInstance(template(templateId), single, DEFAULT_SETTINGS), status: 'COMPLETED', onRestDay: false, ...over };
 }
 
 export function tx(id: string, over: Partial<Transaction>): Transaction {
@@ -119,7 +82,7 @@ export const QUESTS = {
     xp: 0,
     stat: 'INT',
     xpTiers: DSA_TIERS,
-    requiresNote: true,
+    notePrompt: 'Pattern, complexity, mistake',
     recurrence: { kind: 'weekly', days: MON_SAT },
     sortOrder: 1,
   }),
