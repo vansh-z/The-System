@@ -17,6 +17,9 @@ export function runs(outcomes: Outcome[]): Run {
   return { current, best };
 }
 
+/** How far a run is on the way to `goal`. A goal once reached stays reached; until then only the current run can get there. */
+export const towards = ({ current, best }: Run, goal: number) => (best >= goal ? goal : current);
+
 export function milestonesUpTo(days: number): number[] {
   const reached = STREAK_MILESTONES.filter((milestone) => milestone <= days);
   const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1];

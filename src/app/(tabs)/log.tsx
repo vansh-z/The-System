@@ -1,15 +1,24 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
 
-import { Panel } from '@/ui/Panel';
+import { dateOf } from '@/engine/dates';
+import { Charts } from '@/ui/Charts';
+import { Choices } from '@/ui/Choices';
+import { useGameState } from '@/ui/GameProvider';
+import { LogTimeline } from '@/ui/LogTimeline';
 import { Screen } from '@/ui/Screen';
-import { text } from '@/ui/theme';
+
+const VIEWS = [
+  { value: 'history', label: 'History' },
+  { value: 'charts', label: 'Charts' },
+] as const;
 
 export default function LogScreen() {
+  const state = useGameState();
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('history');
   return (
     <Screen>
-      <Panel title="System Log" alert>
-        <Text style={text.body}>The System history arrives in Phase 7.</Text>
-      </Panel>
+      <Choices label="Log view" options={VIEWS} value={view} onChange={setView} />
+      {view === 'history' ? <LogTimeline state={state} /> : <Charts state={state} today={dateOf(state.settings.lastTickAt!)} />}
     </Screen>
   );
 }

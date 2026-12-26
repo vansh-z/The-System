@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ACHIEVEMENTS } from '@/config/achievements';
-import { ATTRIBUTE_XP_PER_POINT, BACKUP_DUE_DAYS, JOURNEY_START } from '@/config/rules';
+import { ATTRIBUTE_XP_PER_POINT, BACKUP_DUE_DAYS, JOB_CHANGE, JOURNEY_START } from '@/config/rules';
 import { daysSinceBackup, monthSummary, spentToday, wealthTrack } from '@/engine/budget';
 import { dateOf, monthOf } from '@/engine/dates';
 import { dailyTarget } from '@/engine/ledger';
@@ -25,9 +24,6 @@ import { Screen } from '@/ui/Screen';
 import { SystemButton } from '@/ui/SystemButton';
 import { colors, space, text } from '@/ui/theme';
 
-// Choosing a title arrives with achievements in Phase 7. Until then everyone wears the first one.
-const TITLE = ACHIEVEMENTS.find(({ id }) => id === 'AWAKENED')!.title;
-
 const STATS = [
   { key: 'HP', icon: 'favorite' },
   { key: 'INT', icon: 'menu_book' },
@@ -45,7 +41,7 @@ function latestRecord(state: State): string | undefined {
 
 export default function StatusScreen() {
   const state = useGameState();
-  const { level, xpInLevel, xpForNext, rank, job, stats, statXp, wealthPaise } = status(state);
+  const { level, xpInLevel, xpForNext, rank, job, title, stats, statXp, wealthPaise } = status(state);
   const wait = daysToNextPoint(state.habits, state.instances);
   const hints: Record<Stat, string> = {
     HP: `${statXp.HP}/${ATTRIBUTE_XP_PER_POINT} XP`,
@@ -65,7 +61,7 @@ export default function StatusScreen() {
           <Text style={text.big}>{String(level).padStart(2, '0')}</Text>
         </View>
         <Row label="Job" value={job ?? 'None'} />
-        <Row label="Title" value={TITLE} />
+        <Row label="Title" value={title} />
         <Row label="Rank" value={rank} />
         <Text style={text.muted}>
           XP {xpInLevel} / {xpForNext}
@@ -130,7 +126,7 @@ function Alerts({ state }: { state: State }) {
   const pending = state.penalties.filter((penalty) => penalty.status === 'pending');
   const open = (id: string) => state.instances.filter((quest) => quest.templateId === id && quest.status === 'PENDING');
   const zone = open('X02');
-  const job = open('X04');
+  const job = open(JOB_CHANGE.quest);
   const today = dateOf(state.settings.lastTickAt!);
   const backupDays = daysSinceBackup(state, today);
   const urgent = urgentSoon(state.instances, today);

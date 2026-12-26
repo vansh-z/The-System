@@ -10,21 +10,21 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 ## 1. Current status
 
-**Phases 0 to 6 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
+**Phases 0 to 7 are done. The app is ready for daily use:** quests, money, backups, and an APK for your phone.
 
 **Day 1 is Friday 1 January 2027.** You can install and onboard earlier. Until then the app shows a countdown, with no quests, XP or penalties. Weekly goals start on Monday 4 January, the first full week.
 
 | Working today | Not built yet |
 |---|---|
-| Onboarding, live Status window, alerts and the morning report | Achievements page and history (P7) |
-| Quest lists, week schedule, quest editor, urgent quests and days off | Phone notifications (P8) |
+| Onboarding, live Status window, alerts and the morning report | Phone notifications (P8) |
+| Quest lists, week schedule, quest editor, urgent quests and days off | App lock (P8) |
 | COMPLETE, FAIL, Undo, Excuse, Reschedule, corrections and notes | |
 | To-dos for today and tomorrow | |
 | Personal records, streaks and sounds | |
+| Titles, ranks, job and skills with their progress | |
+| History of everything, and charts | |
 | Expense tracker, budgets, savings goals, reconcile and CSV | |
 | Backup and restore | |
-
-The Log tab is a placeholder.
 
 **Use the APK for real data, not Expo Go.** They keep separate data. To move from one to the other, export a backup in the first and restore it on the first screen of the second.
 
@@ -37,8 +37,8 @@ The Log tab is a placeholder.
 | P4 | Wallet, backup, first APK. Daily use with real data starts here. | Done |
 | P5 | Personal records, streaks, Glow Up | Done |
 | P6 | Quest editor, week schedule, main chains, urgent quests, days off | Done |
-| **P7** | **Achievements, titles, skills, ranks, job, history charts** | **Next** |
-| P8 | Notifications, app lock, release | |
+| P7 | Achievements, titles, skills, ranks, job, history, charts | Done |
+| **P8** | **Notifications, app lock, release** | **Next** |
 | P9 | Two weeks of real use, then tuning | |
 
 ---
@@ -219,6 +219,14 @@ You start with **Job: None**. At level 40 you get the **Job Change Quest**: clea
 | 90% | March–May 2028 |
 | 75% | June–July 2028 |
 | 60% | October–December 2028 |
+
+### See your progress
+- **Records → Rank** shows how far each part of every trial is, the Job Change, and your skills.
+- **Records → Titles** shows what you unlocked and what the rest still need.
+- **Log → History** lists everything that happened, newest first. A stat change stands on the line of the quest, record or streak that caused it. Filter it by quests, stats, levels and titles, money, or changes.
+- **Log → Charts** shows quests done per week, XP per day, your stats, Wealth against both goals, and spending per category. Tap or slide on a chart to read a column.
+
+For a count of days or weeks in a row, you see your current run. Once you reach the goal, it stays done, even if the run breaks later.
 
 ---
 
@@ -405,6 +413,7 @@ To correct a quest of a past day, open **Quests → Week**, tap the day, and tap
 - Milestones and urgent quests change at once, because there is only one of each.
 - If you pause a quest that a goal counts, such as Strength Training, the app offers to pause *Gym Minimum* and *Glow Up* too. Otherwise the goal fails, and *Gym Minimum* costs ₹100.
 - *Startup Ascension* and *LTM Professional* start empty. Add your own milestones.
+- A milestone can teach a skill: choose **A skill: INT +1** in its form. The skill has the name of the milestone.
 
 ### 5.10 Days off
 For illness, travel or holidays, open **Quests → Week → Plan days off**. Mandatory quests on those days are excused: no penalty, and streaks don't break.
@@ -436,7 +445,7 @@ For illness, travel or holidays, open **Quests → Week → Plan days off**. Man
 **A perfect weekday** with one medium DSA problem is worth 310 XP on Monday, Wednesday and Friday, and 290 XP on Tuesday and Thursday, plus the 20 XP clear bonus. Once German Practice replaces Duolingo, add 35.
 
 ### 6.2 Titles and achievements
-Titles are cosmetic. You equip one and it shows on your Status window.
+Titles are cosmetic. Tap **Wear** in **Records → Titles** and it shows on your Status window.
 
 | Area | Titles and conditions |
 |---|---|

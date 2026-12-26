@@ -26,8 +26,9 @@ Run test, typecheck and lint before calling any task done.
   - `actions.ts` is the entry point (plus `tick` in `tick.ts` and `status` in `status.ts`). `types.ts` holds the table shapes.
   - `manage.ts` holds the quest editor's actions, pause and archive, and days off.
   - Pay rewards only through `Tx.setReward` / `syncRewards`. They append the difference, so repeats and undo are safe.
+  - `log.ts` and `charts.ts` rebuild the history for the Log tab. A new audit action or reward source needs its wording in `src/ui/logText.ts`.
   - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
-- `src/config/` — fixed rules (`rules.ts`), achievements, and seed data (`seed.ts`, the whole quest list from plan §8).
+- `src/config/` — fixed rules (`rules.ts`), achievements and rank trials (`achievements.ts`), and seed data (`seed.ts`, the whole quest list from plan §8).
 - `src/db/` — `schema.ts` (Drizzle), `repo.ts` (load and save), `game.ts` (state in memory, saved on every action), `client.ts` (opens it on the phone).
   - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration also needs its line in `upgrade`.
   - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
@@ -51,6 +52,6 @@ Run test, typecheck and lint before calling any task done.
 
 ## Workflow
 
-One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks) and 6 (quest management) are done. Next is Phase 7, progression and the Log. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
+One phase per session (`plan.md` §20). Phases 0 (foundation), 1 (System Engine), 2 (storage, seed data, onboarding), 3 (quest loop UI), 4 (wallet, backup, first APK) and 5 (records and streaks), 6 (quest management) and 7 (progression and the Log) are done. Next is Phase 8, notifications and release. The app now holds real data: bump `version` and `android.versionCode` in `app.json` for each APK, never change the signing key, and never ship a schema change without a migration.
 
 Work on a branch and open a PR. CI (`.github/workflows/ci.yml`) must pass before a merge to `main`.

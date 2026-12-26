@@ -105,7 +105,7 @@ function lockExpired(tx: Tx, at: Stamp): void {
 }
 
 /** 'wake:21' → the habit and its days. An id made in the app can hold a colon itself. */
-const splitMilestone = (key: string) => {
+export const splitMilestone = (key: string) => {
   const colon = key.lastIndexOf(':');
   return { habitId: key.slice(0, colon), days: Number(key.slice(colon + 1)) };
 };
@@ -194,7 +194,7 @@ function issueSystemQuests(tx: Tx, days: DayResult[], at: Stamp): void {
   if (status(tx.state).level >= JOB_CHANGE.level) {
     const job: QuestTemplate = {
       ...SYSTEM_QUEST,
-      id: 'X04',
+      id: JOB_CHANGE.quest,
       name: 'Job Change Quest',
       xp: JOB_CHANGE.xp,
       achievement: 'ASCENDANT',

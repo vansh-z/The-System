@@ -6,10 +6,10 @@ import type { State, Transaction } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { transactionsCsv } from '@/lib/csv';
 import { shareText } from '@/lib/files';
-import { formatINR } from '@/lib/money';
 
 import { Choices } from './Choices';
 import { useAction } from './GameProvider';
+import { transactionText } from './logText';
 import { problemText } from './messages';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
@@ -62,26 +62,14 @@ export function WalletHistory({ state, today }: { state: State; today: string })
   );
 }
 
-const SIGN: Partial<Record<Transaction['type'], string>> = { expense: '−', income: '+', opening: '+' };
-
 function Entry({ entry, state, reversed }: { entry: Transaction; state: State; reversed: boolean }) {
   const { act, problem } = useAction();
   const [step, setStep] = useState<'closed' | 'open' | 'confirm'>('closed');
 
-  const nameOf = (list: { id: string; name: string }[], id: string | null) => list.find((row) => row.id === id)?.name;
-  const from = nameOf(state.wallets, entry.fromWalletId);
-  const to = nameOf(state.wallets, entry.toWalletId);
-  const titles: Record<Transaction['type'], string> = {
-    opening: 'Opening balance',
-    income: 'Income',
-    expense: 'Expense',
-    transfer: `${from} → ${to}`,
-    adjustment: 'Adjustment',
-    reversal: 'Reversal',
-  };
-  const title = nameOf(state.budgetCategories, entry.categoryKey) ?? titles[entry.type];
-  const sign = SIGN[entry.type] ?? (entry.type === 'adjustment' ? (entry.toWalletId ? '+' : '−') : '');
-  const amount = `${sign}${formatINR(entry.amountPaise)}`;
+  const nameOf = (id: string | null) => state.wallets.find((wallet) => wallet.id === id)?.name;
+  const from = nameOf(entry.fromWalletId);
+  const to = nameOf(entry.toWalletId);
+  const { title, amount } = transactionText(entry, state);
   const linked = entry.instanceId !== null || entry.penaltyId !== null;
 
   return (

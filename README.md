@@ -17,8 +17,9 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 | 4. Wallet, backup, first APK | Done |
 | 5. Personal records and streaks | Done |
 | 6. Quest editor, schedule, urgent quests, days off | Done |
-| 7. Achievements, ranks and history | Next |
-| 8 and 9. Notifications, release | Planned |
+| 7. Achievements, ranks, history and charts | Done |
+| 8. Notifications and release | Next |
+| 9. Two weeks of real use, then tuning | Planned |
 
 ## How it works
 

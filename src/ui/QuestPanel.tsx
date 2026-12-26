@@ -101,7 +101,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       {goals.map(({ templateIds, done, goal }) => (
         <Row
           key={templateIds.join()}
-          label={templateIds.length === 1 ? nameOf(templateIds[0]) : 'Quests so far'}
+          label={quest.rule?.kind === 'clears_in_a_row' ? 'Clears in a row' : templateIds.length === 1 ? nameOf(templateIds[0]) : 'Quests so far'}
           value={`${done} / ${goal}`}
         />
       ))}

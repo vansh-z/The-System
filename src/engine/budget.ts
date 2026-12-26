@@ -69,7 +69,7 @@ export const leftover = (state: State, date: LocalDate) =>
 
 export type GoalTrack = { name: string; goalPaise: number; expectedPaise: number; aheadPaise: number };
 
-/** Where Wealth should be today on a straight line to each goal. */
+/** Where Wealth should be on `date` on a straight line to each goal. */
 export function wealthTrack(state: State, date: LocalDate): GoalTrack[] {
   const savings = new Set(state.wallets.filter((wallet) => wallet.kind === 'savings').map((wallet) => wallet.id));
   const opening = effective(state.transactions)

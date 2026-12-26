@@ -4,7 +4,7 @@ import { addDays, dateOf } from './dates';
 import { savedBetween, spent, wealth } from './ledger';
 import { adherence, clearRun, dayResults, isClear } from './quests';
 import { bestRecord, personalRecords } from './records';
-import { questRun } from './streaks';
+import { questRun, towards } from './streaks';
 import type { QuestInstance, Rule, Stamp, State } from './types';
 
 /**
@@ -67,7 +67,7 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
     case 'daily_clear':
       return dayResults(state.instances).some((day) => day.date === quest.scheduledDate && isClear(day));
     case 'clears_in_a_row':
-      return clearRun(dayResults(state.instances).filter((day) => day.date >= quest.scheduledDate)).best >= rule.count;
+      return clearsSince(quest, state).best >= rule.count;
     case 'run_at_least':
       return questRun([rule.templateId], state.instances).best >= rule.count;
     case 'records_at_least':
@@ -93,6 +93,10 @@ export function isMet(rule: Rule, quest: QuestInstance, state: State, at: Stamp,
 const chainQuests = ({ id, chain }: QuestInstance, state: State) =>
   state.instances.filter((q) => q.category === 'main' && q.chain === chain && q.id !== id && q.status !== 'EXCUSED');
 
+/** Daily Quest clears in a row, from the day the quest was issued. */
+const clearsSince = ({ scheduledDate }: QuestInstance, state: State) =>
+  clearRun(dayResults(state.instances).filter((day) => day.date >= scheduledDate));
+
 const questsIn = ({ periodStart, periodEnd }: QuestInstance, templateIds: string[], state: State) =>
   state.instances.filter(
     (q) =>
@@ -102,7 +106,7 @@ const questsIn = ({ periodStart, periodEnd }: QuestInstance, templateIds: string
       q.status !== 'RESCHEDULED',
   );
 
-/** How far each counted part of a goal is, for QUEST INFO. Empty for goals that are not a count. */
+/** How far each counted part of a goal is, for QUEST INFO. Empty for goals that are not a count. No template ids means days with a clear. */
 export function ruleProgress(
   rule: Rule,
   quest: QuestInstance,
@@ -113,6 +117,11 @@ export function ruleProgress(
     const others = chainQuests(quest, state);
     const done = others.filter((q) => q.status === 'COMPLETED').length;
     return [{ templateIds: others.map((q) => q.templateId), done, goal: others.length }];
+  }
+  if (rule.kind === 'clears_in_a_row') return [{ templateIds: [], done: towards(clearsSince(quest, state), rule.count), goal: rule.count }];
+  if (rule.kind === 'run_at_least') {
+    const { templateId, count } = rule;
+    return [{ templateIds: [templateId], done: towards(questRun([templateId], state.instances), count), goal: count }];
   }
   if (rule.kind !== 'count_completed' && rule.kind !== 'all_completed') return [];
   const { templateIds } = rule;

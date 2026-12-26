@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { JOURNEY_START } from '@/config/rules';
+import { JOB_CHANGE, JOURNEY_START } from '@/config/rules';
 import { confirmPenalty, waivePenalty } from '@/engine/actions';
 import { addDays } from '@/engine/dates';
 import { walletBalance } from '@/engine/ledger';
@@ -38,7 +38,7 @@ export function SystemWindows() {
         <View style={styles.backdrop}>
           <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
             {current && (
-              <Window key={current.kind === 'penalty' ? current.penaltyId : current.kind} notice={current} state={state} onClose={close} />
+              <Window key={current.kind === 'penalty' ? current.penaltyId : current.kind === 'unlock' ? current.id : current.kind} notice={current} state={state} onClose={close} />
             )}
           </ScrollView>
         </View>
@@ -47,7 +47,7 @@ export function SystemWindows() {
   );
 }
 
-const WINDOW_SOUNDS: Partial<Record<Notice['kind'], SoundName>> = { level_up: 'level_up', penalty: 'penalty' };
+const WINDOW_SOUNDS: Partial<Record<Notice['kind'], SoundName>> = { level_up: 'level_up', unlock: 'level_up', penalty: 'penalty' };
 
 function Window({ notice, state, onClose }: { notice: Notice; state: State; onClose: () => void }) {
   useSoundOnOpen(WINDOW_SOUNDS[notice.kind] ?? 'window');
@@ -65,6 +65,17 @@ function Window({ notice, state, onClose }: { notice: Notice; state: State; onCl
           <SystemButton label="Continue" onPress={onClose} />
         </Panel>
       );
+    case 'unlock': {
+      const job = notice.id === 'ASCENDANT';
+      return (
+        <Panel title={job ? 'Job change' : 'Rank up'} alert corners style={styles.solid}>
+          <Text style={text.body}>{job ? 'The trial is complete. You have a job.' : 'The trial is complete. Your rank has risen.'}</Text>
+          <Text style={[text.big, styles.middle]}>{job ? JOB_CHANGE.job : notice.id[0]}</Text>
+          <Text style={text.muted}>Its title is waiting in Records → Titles.</Text>
+          <SystemButton label="Continue" onPress={onClose} />
+        </Panel>
+      );
+    }
     case 'penalty': {
       const penalty = state.penalties.find(({ id }) => id === notice.penaltyId)!;
       return <PenaltyWindow key={penalty.id} penalty={penalty} state={state} onClose={onClose} />;

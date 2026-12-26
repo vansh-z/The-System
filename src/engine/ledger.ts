@@ -20,6 +20,9 @@ const savingsIds = (state: State) => new Set(state.wallets.filter((w) => w.kind 
 
 export const walletBalance = (state: State, walletId: string) => total(state.transactions, new Set([walletId]));
 export const wealth = (state: State) => total(state.transactions, savingsIds(state));
+/** Wealth as it was at the end of `date`. */
+export const wealthOn = (state: State, date: LocalDate) =>
+  total(effective(state.transactions).filter((t) => t.occurredOn <= date), savingsIds(state));
 export const totalTracked = (state: State) => total(state.transactions, new Set(state.wallets.map((w) => w.id)));
 
 /** Highest Wealth ever held. Ladder steps use this, so spending later never takes one away. */
