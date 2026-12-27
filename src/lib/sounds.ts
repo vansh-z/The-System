@@ -2,7 +2,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 const FILES = {
-  /** A tab or Settings. */
+  /** The start of the app, a tab or Settings. */
   panel: require('../../assets/sounds/panel.wav'),
   /** QUEST INFO. */
   quest: require('../../assets/sounds/quest.wav'),

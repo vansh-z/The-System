@@ -2,8 +2,10 @@
 import { getTableColumns } from 'drizzle-orm';
 
 import { MAX_OPENING_PAISE } from '../config/rules';
-import { isStamp, stamp } from '../engine/dates';
+import { isDate, isStamp, isTime, stamp } from '../engine/dates';
 import { newGame } from '../engine/onboarding';
+import { ALWAYS } from '../engine/quests';
+import { reminders } from '../engine/reminders';
 import { status } from '../engine/status';
 import { EngineError } from '../engine/store';
 import { tick } from '../engine/tick';
@@ -32,6 +34,13 @@ export function isFromAhead(text: string, now: Now): boolean {
 type Fields = Record<string, unknown>;
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Text columns that hold a date or a time are recognised by their name. */
+function isWritten(key: string, value: string): boolean {
+  if (/^at$|At$/.test(key)) return isStamp(value);
+  if (/^date$|Date$|On$|^period(Start|End)$/.test(key)) return isDate(value) || (key === 'periodEnd' && value === ALWAYS.periodEnd);
+  return !/^time(Start|End)$/.test(key) || isTime(value);
+}
+
 /** True when the row has exactly the table's columns, each with the right type. */
 function fits(name: TableName, row: unknown): boolean {
   if (!isObject(row)) return false;
@@ -42,8 +51,8 @@ function fits(name: TableName, row: unknown): boolean {
       const value = row[key];
       if (value === null) return !column.notNull;
       if (column.dataType === 'json') return typeof value === 'object';
-      if (column.dataType === 'number') return Number.isSafeInteger(value);
-      return typeof value === column.dataType;
+      if (column.dataType === 'number') return Number.isSafeInteger(value) && Math.abs(value as number) <= MAX_OPENING_PAISE;
+      return typeof value === column.dataType && (typeof value !== 'string' || isWritten(key, value));
     })
   );
 }
@@ -55,6 +64,7 @@ const isPlayed = (value: unknown) => typeof value === 'string' && isStamp(value)
 function settingsFit(saved: Fields, defaults: Settings): boolean {
   return (
     isPlayed(saved.onboardedAt) &&
+    String(saved.playerName).trim() !== '' &&
     (saved.lastTickAt == null || isPlayed(saved.lastTickAt)) &&
     Object.entries(defaults).every(
       ([key, value]) =>
@@ -144,6 +154,7 @@ export function parseBackup(text: string, now: Now): State {
     // A trial run: a file the engine can't play must not replace one it can.
     status(state);
     tick(state, now);
+    reminders(state, now);
   } catch {
     throw damaged();
   }

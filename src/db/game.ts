@@ -87,7 +87,9 @@ export function createGame(db: Database, clock: () => Now, keep: (state: State, 
     },
     restore: (backup) => {
       const now = clock();
-      const base = trialOver(backup, now) ? newJourney(backup) : backup;
+      const saved = trialOver(backup, now) ? newJourney(backup) : backup;
+      // An older backup must not switch the lock off.
+      const base = { ...saved, settings: { ...saved.settings, appLock: saved.settings.appLock || state.settings.appLock } };
       const { effects, notices } = recordImport(base, now);
       const next = applyEffects(base, effects);
       replaceState(db, next);

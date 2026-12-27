@@ -57,9 +57,9 @@ function unlockText(id: string): string {
 
 export const signedXp = (xp: number) => `${xp < 0 ? '−' : '+'}${Math.abs(xp)}`;
 
-/** What a feat paid or cost, for example '−20 XP · HP −10 · DET −10'. */
+/** What a feat paid or cost, for example '−11 XP · DET −10 XP · HP −1 XP'. */
 export const featReward = (xp: number, statXp: StatXp): string =>
-  xp === 0 ? 'No XP' : [`${signedXp(xp)} XP`, ...Object.entries(statXp).map(([stat, amount]) => `${stat} ${signedXp(amount)}`)].join(' · ');
+  xp === 0 ? 'No XP' : [`${signedXp(xp)} XP`, ...Object.entries(statXp).map(([stat, amount]) => `${stat} ${signedXp(amount)} XP`)].join(' · ');
 
 /** The banner line for a notice, or null for the ones that open a window instead. */
 export function bannerText(notice: Notice): string | null {
@@ -71,10 +71,13 @@ export function bannerText(notice: Notice): string | null {
     case 'stat_up':
     case 'stat_down':
       return `[NOTIFICATION] ${notice.stat} ${notice.from} → ${notice.to}`;
+    case 'level_down':
+      return `[NOTIFICATION] Level ${notice.from} → ${notice.to}`;
+    // The stat has its own line, because a point that pays off a debt doesn't raise it.
     case 'record':
-      return `[NOTIFICATION] New record: ${notice.name} ${formatMeasure(notice.measure, notice.value)}. STR +1`;
+      return `[NOTIFICATION] New record: ${notice.name} ${formatMeasure(notice.measure, notice.value)}.`;
     case 'streak':
-      return `[NOTIFICATION] ${notice.name}: ${notice.days} days. DET +1`;
+      return `[NOTIFICATION] ${notice.name}: ${notice.days} days.`;
     case 'unlock':
       return isRise(notice.id) ? null : `[NOTIFICATION] ${unlockText(notice.id)}`;
     case 'daily_clear':

@@ -4,7 +4,7 @@ import { addDays, dateOf, daysBetween, monthEnd, monthOf, monthStart, noonAfter,
 import { runs, type Outcome, type Run } from './streaks';
 import type { Category, LocalDate, Now, QuestInstance, QuestTemplate, Settings, Stamp, State, XpTiers } from './types';
 
-const ALWAYS = { periodStart: '0000-01-01', periodEnd: '9999-12-31' };
+export const ALWAYS = { periodStart: '0000-01-01', periodEnd: '9999-12-31' };
 
 export const BLANK_TEMPLATE: QuestTemplate = {
   id: '',

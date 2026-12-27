@@ -11,7 +11,7 @@ import { backupText, isFromAhead, parseBackup } from '../src/db/backup';
 import { createGame } from '../src/db/game';
 import { copyBeforeMigration } from '../src/db/migrate';
 import { loadState, writeEffects } from '../src/db/repo';
-import { addTodo, addTransaction, completeQuest, confirmPenalty, failQuest, logRecord, recordFeat } from '../src/engine/actions';
+import { addTodo, addTransaction, completeQuest, confirmPenalty, failQuest, logRecord, recordFeat, setOptions } from '../src/engine/actions';
 import { walletBalance } from '../src/engine/ledger';
 import { onboard } from '../src/engine/onboarding';
 import { status } from '../src/engine/status';
@@ -365,9 +365,9 @@ describe('backup (plan §16)', () => {
   it('keeps a lapse and its lost XP through a restart and a backup', () => {
     const { game } = launch();
     game.run((s, at) => onboard(s, at, ANSWERS));
-    game.run((s, at) => recordFeat(s, at, { id: 'x', title: 'Ate an ice cream', details: '', rank: 'MINOR', stats: ['HP', 'DET'], reason: 'Sugar.' }));
+    game.run((s, at) => recordFeat(s, at, { id: 'x', title: 'Ate an ice cream', details: '', rank: 'MINOR', stats: ['DET', 'HP'], reason: 'Sugar.' }));
     const state = launch().game.getState();
-    expect(state.instances.find(({ id }) => id === 'FEAT:x')).toMatchObject({ xp: -20, statXp: { HP: -10, DET: -10 } });
+    expect(state.instances.find(({ id }) => id === 'FEAT:x')).toMatchObject({ xp: -11, statXp: { DET: -10, HP: -1 } });
     expect(state).toEqual(game.getState());
     expect(parseBackup(backupText(state, now), now)).toEqual(state);
   });
@@ -434,6 +434,21 @@ describe('backup (plan §16)', () => {
     expect(problem(altered((f) => (f.settings.lastTickAt = 'yesterday')))).toBe('damaged_backup');
     expect(problem(altered((f) => (f.settings.lastTickAt = '0001-01-01T00:00')))).toBe('damaged_backup');
     expect(problem(altered((f) => f.tables.penalties.push({ ...f.tables.penalties[0], id: 'twice' })))).toBe('damaged_backup');
+    // Each of these used to pass, and then crashed or froze the app at every start.
+    expect(problem(altered((f) => (f.settings.playerName = ' ')))).toBe('damaged_backup');
+    expect(problem(altered((f) => Object.assign(f.tables.templates[0], { recurrence: { kind: 'weekly' }, startDate: '2027-01-08' })))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.instances[0].scheduledDate = '9999-12-31')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.xpEvents[0].at = '')))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.penalties[0].amountPaise = 9e15)))).toBe('damaged_backup');
+    expect(problem(altered((f) => (f.tables.instances[0].timeStart = '25:00')))).toBe('damaged_backup');
     expect(problem(altered(() => {}))).toBeNull();
+  });
+
+  it('keeps the app lock on when the backup was made without it', () => {
+    const { game } = play();
+    const backup = parseBackup(backupText(game.getState(), now), now);
+    game.run((s, at) => setOptions(s, at, { appLock: true }));
+    game.restore(backup);
+    expect(game.getState().settings.appLock).toBe(true);
   });
 });

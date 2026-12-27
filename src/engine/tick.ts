@@ -58,7 +58,8 @@ const isUndoable = (quest: QuestInstance, at: Stamp) =>
 
 export function reopen(tx: Tx, quest: QuestInstance, at: Stamp): void {
   startUndo(tx, at);
-  tx.reopened.add(quest.scheduledDate);
+  if (quest.mandatory && quest.category === 'daily') tx.reopened.add(quest.scheduledDate);
+  tx.reopenedTemplates.add(quest.templateId);
   tx.setReward(`quest:${quest.id}`, {}, at, `${quest.name} (reversed)`);
   tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null, tierCounts: null, distanceM: null });
 }
@@ -156,8 +157,10 @@ function syncDerivedRewards(tx: Tx, days: DayResult[], at: Stamp): void {
     rewards(milestones, String, () => ({ xp: STREAK_XP, point: 'DET' })),
     at,
     'Streak milestone',
-    (key, paidAt) =>
-      tx.undoing !== null && dateOf(paidAt) >= addDays(today, -1) && tx.get('habits', splitMilestone(key).habitId)?.active === true,
+    (key, paidAt) => {
+      const habit = tx.get('habits', splitMilestone(key).habitId);
+      return dateOf(paidAt) >= addDays(today, -1) && habit?.active === true && habit.templateIds.some((id) => tx.reopenedTemplates.has(id));
+    },
   );
 
   const known = { paid: paidRecords(state), before: today };
@@ -316,12 +319,13 @@ function notices(before: State, tx: Tx): Notice[] {
     if (xp < 0) list.push({ kind: 'lapse', name: quest.name, xp });
     else if (quest.templateId !== FEAT || xp > 0) list.push({ kind: 'quest_complete', name: quest.name, xp });
   }
+  const lapse = list.some(({ kind }) => kind === 'lapse');
   if (is.level > was.level) list.push({ kind: 'level_up', from: was.level, to: is.level });
+  if (is.level < was.level && lapse) list.push({ kind: 'level_down', from: was.level, to: is.level });
   for (const stat of Object.keys(is.stats) as Stat[]) {
-    if (is.stats[stat] < was.stats[stat] && list.some(({ kind }) => kind === 'lapse')) list.push({ kind: 'stat_down', stat, from: was.stats[stat], to: is.stats[stat] });
-    // STR and DET are announced below, with the record or streak behind them.
-    if (stat === 'STR' || stat === 'DET') continue;
-    if (is.stats[stat] > was.stats[stat]) list.push({ kind: 'stat_up', stat, from: was.stats[stat], to: is.stats[stat] });
+    const change = { stat, from: was.stats[stat], to: is.stats[stat] };
+    if (change.to > change.from) list.push({ kind: 'stat_up', ...change });
+    if (change.to < change.from && lapse) list.push({ kind: 'stat_down', ...change });
   }
   // Compared by status, because failing again after an undo reopens the same penalty.
   const waiting = new Set(before.penalties.filter((penalty) => penalty.status === 'pending').map(({ id }) => id));

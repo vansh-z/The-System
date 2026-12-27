@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FEATS_PER_DAY, VERDICTS } from '../config/rules';
 import * as act from './actions';
 import { timeline } from './log';
+import { xpToNext } from './progression';
 import { questsOn } from './quests';
 import { status } from './status';
 import { at, Game, state } from './testkit';
@@ -11,7 +12,7 @@ import type { State } from './types';
 const MON = '2027-01-04';
 const chess: act.FeatInput = { id: 'a', title: 'Rated 1000 on chess.com', details: 'After 3 months', rank: 'C', stats: ['INT'], reason: 'Steady work.' };
 const report = (over: Partial<act.FeatInput> = {}, date = MON) => (s: State) => act.recordFeat(s, at(date), { ...chess, ...over });
-const iceCream: Partial<act.FeatInput> = { id: 'ice', title: 'Ate an ice cream', rank: 'MINOR', stats: ['HP', 'DET'], reason: 'Sugar.' };
+const iceCream: Partial<act.FeatInput> = { id: 'ice', title: 'Ate an ice cream', rank: 'MINOR', stats: ['DET', 'HP'], reason: 'Sugar.' };
 
 describe('feats', () => {
   it('pays the XP of the rank, also to the stat, once', () => {
@@ -37,11 +38,13 @@ describe('feats', () => {
     expect(game.last.notices).toEqual([]);
   });
 
-  it('takes XP and stat progress for a lapse', () => {
+  it('takes XP and stat progress for a lapse, most of it from the first stat', () => {
     const game = new Game(state(), at(MON)).run(report({ rank: 'C', stats: ['HP', 'DET'] })).run(report(iceCream));
-    expect(status(game.state)).toMatchObject({ totalXp: 30, statXp: { HP: 15, DET: 15 } });
+    expect(status(game.state)).toMatchObject({ totalXp: 39, statXp: { HP: 24, DET: 15 } });
     expect(game.quest('FEAT:ice').note).toBe('Minor lapse. Sugar.');
-    expect(game.last.notices).toEqual([{ kind: 'lapse', name: 'Ate an ice cream', xp: -20 }]);
+    expect(game.last.notices).toEqual([{ kind: 'lapse', name: 'Ate an ice cream', xp: -11 }]);
+    game.run(report({ id: 'b', rank: 'MINOR', stats: ['DET'] }));
+    expect(status(game.state)).toMatchObject({ totalXp: 29, statXp: { HP: 24, DET: 5 } });
   });
 
   it('lowers a stat when a lapse takes more than its progress, and says so', () => {
@@ -57,15 +60,15 @@ describe('feats', () => {
     const game = new Game(state(), at(MON)).run(report(iceCream));
     expect(status(game.state)).toMatchObject({ level: 1, xpInLevel: 0, stats: { HP: 1, DET: 1 }, statXp: { HP: 0, DET: 0 } });
     game.run(report({ rank: 'D', stats: ['HP'] }));
-    expect(status(game.state)).toMatchObject({ xpInLevel: 5, statXp: { HP: 15 } });
+    expect(status(game.state)).toMatchObject({ xpInLevel: 14, statXp: { HP: 24 } });
   });
 
   it('shows a lapse once in the Log, and its undo as one line', () => {
     const game = new Game(state({ transactions: [] }), at(MON, '10:00')).run((s) => act.recordFeat(s, at(MON, '10:00'), { ...chess, ...iceCream }));
     const lines = () => timeline(game.state).filter((entry) => entry.kind !== 'unlock');
-    expect(lines()).toMatchObject([{ kind: 'gain', xp: -20 }]);
+    expect(lines()).toMatchObject([{ kind: 'gain', xp: -11 }]);
     game.run((s) => act.undoQuest(s, at(MON, '11:00'), 'FEAT:ice'));
-    expect(lines()).toMatchObject([{ kind: 'gain', xp: 20 }, { kind: 'gain', xp: -20 }]);
+    expect(lines()).toMatchObject([{ kind: 'gain', xp: 11 }, { kind: 'gain', xp: -11 }]);
     expect(status(game.state).totalXp).toBe(0);
   });
 
@@ -90,12 +93,26 @@ describe('feats', () => {
     expect(() => game.run(report({ id: 'next' }, '2027-01-05'))).not.toThrow();
   });
 
-  it('does not move, and one taken back disappears at its lock', () => {
-    const game = new Game(state(), at(MON)).run(report()).run((s) => act.undoQuest(s, at(MON), 'FEAT:a'));
+  it('does not move, and one taken back is gone for good, so it is never paid twice', () => {
+    const game = new Game(state(), at(MON)).run(report());
     expect(act.canReschedule(game.quest('FEAT:a'))).toBe(false);
-    game.tick(at('2027-01-05', '12:00'));
-    expect(game.quest('FEAT:a').status).toBe('EXCUSED');
+    game.run((s) => act.undoQuest(s, at(MON), 'FEAT:a'));
+    expect(game.quest('FEAT:a')).toMatchObject({ status: 'EXCUSED', note: 'Rank C. Steady work.' });
     expect(questsOn(game.state.instances, MON)).toEqual([]);
+    game.run(report({ id: 'again' }));
+    expect(() => act.completeQuest(game.state, at(MON), 'FEAT:a')).toThrow('not_pending');
+    expect(status(game.state).totalXp).toBe(VERDICTS.C.xp);
+  });
+
+  it('announces a STR or DET that it raises, and a level that a lapse takes', () => {
+    const near = { id: 'n', at: '2027-01-03T10:00', stat: 'STR' as const, kind: 'attr_xp' as const, amount: 495, source: 'quest:x', reason: 'x' };
+    const xp = { id: 'x', at: '2027-01-03T10:00', amount: xpToNext(1) + 10, source: 'quest:x', reason: 'x' };
+    const game = new Game(state({ statEvents: [near], xpEvents: [xp] }), at(MON));
+    expect(status(game.state).level).toBe(2);
+    game.run(report(iceCream));
+    expect(game.last.notices).toContainEqual({ kind: 'level_down', from: 2, to: 1 });
+    game.run(report({ id: 'b', rank: 'E', stats: ['STR'] }));
+    expect(game.last.notices).toContainEqual({ kind: 'stat_up', stat: 'STR', from: 1, to: 2 });
   });
 
   it('does not count a lapse as a completed quest', () => {

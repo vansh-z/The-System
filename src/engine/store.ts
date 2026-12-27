@@ -36,8 +36,10 @@ export class Tx {
    * taken back. Holds the quests completed by their rule that were still met at that moment, so the undo is what ends them.
    */
   undoing: Set<string> | null = null;
-  /** Days with a reopened quest. Only their Daily Quest clear may be taken back. */
+  /** Days with a reopened daily quest. Only their Daily Quest clear may be taken back. */
   readonly reopened = new Set<string>();
+  /** Templates of the quests an undo reopened. Only the streaks they belong to may lose a milestone. */
+  readonly reopenedTemplates = new Set<string>();
   /** The record type of a voided entry. Only its STR may be taken back. */
   voidedType: string | null = null;
   private readonly rows = new Map<TableName, Map<string, number>>();

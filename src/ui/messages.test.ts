@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { Reminder } from '../engine/reminders';
 import { EngineError } from '../engine/store';
-import { bannerText, problemText, reminderText } from './messages';
+import { bannerText, featReward, problemText, reminderText } from './messages';
 
 describe('banner lines', () => {
   it('names every unlock instead of showing its id', () => {
@@ -20,12 +20,19 @@ describe('banner lines', () => {
     expect(bannerText({ kind: 'quest_complete', name: 'Swim', xp: 20 })).toBe('[QUEST COMPLETE] Swim. +20 XP');
   });
 
-  it('says what a STR or DET point was for', () => {
+  it('names a record and a streak, and leaves the stat to its own line', () => {
     expect(bannerText({ kind: 'record', name: 'Deadlift', measure: 'e1rm', value: 102_500 })).toBe(
-      '[NOTIFICATION] New record: Deadlift 102.5 kg. STR +1',
+      '[NOTIFICATION] New record: Deadlift 102.5 kg.',
     );
-    expect(bannerText({ kind: 'streak', name: 'Wake at 06:00', days: 7 })).toBe('[NOTIFICATION] Wake at 06:00: 7 days. DET +1');
+    expect(bannerText({ kind: 'streak', name: 'Wake at 06:00', days: 7 })).toBe('[NOTIFICATION] Wake at 06:00: 7 days.');
+    expect(bannerText({ kind: 'stat_up', stat: 'STR', from: 1, to: 2 })).toBe('[NOTIFICATION] STR 1 → 2');
+    expect(bannerText({ kind: 'level_down', from: 3, to: 2 })).toBe('[NOTIFICATION] Level 3 → 2');
   });
+});
+
+it('says that a feat moves the XP of a stat, not whole points', () => {
+  expect(featReward(-11, { DET: -10, HP: -1 })).toBe('−11 XP · DET −10 XP · HP −1 XP');
+  expect(featReward(0, {})).toBe('No XP');
 });
 
 it('explains a refused action, and never shows a raw error', () => {
