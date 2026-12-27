@@ -387,7 +387,7 @@ describe('personal records → STR', () => {
     expect(game.last.notices.filter((n) => n.kind === 'record')).toEqual([]);
     game.run(lift('b', '2027-01-11', 102.5));
     expect(game.last.notices).toContainEqual({ kind: 'record', name: 'Deadlift', measure: 'e1rm', value: 102_500 });
-    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([]);
+    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([{ kind: 'stat_up', stat: 'STR', from: 1, to: 2 }]);
     expect(paidRecords(game.state)).toEqual(new Set(['b']));
     game.run((s) => act.voidRecord(s, at('2027-01-11', '20:00'), 'b'));
     expect(paidRecords(game.state)).toEqual(new Set());

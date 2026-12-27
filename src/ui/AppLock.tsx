@@ -22,7 +22,7 @@ export function AppLock({ children, windows }: { children: ReactNode; /** They w
   const [entered, setEntered] = useState(!appLock);
   // Counts the late returns, so that each one asks again by itself, also when the last question was left open.
   const [visit, setVisit] = useState(0);
-  const leftAt = useRef(0);
+  const left = useRef<{ clock: number; running: number } | null>(null);
 
   useEffect(() => hideScreen(appLock), [appLock]);
 
@@ -30,13 +30,15 @@ export function AppLock({ children, windows }: { children: ReactNode; /** They w
     if (!appLock) return;
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'background') {
-        leftAt.current = Date.now();
+        left.current = { clock: Date.now(), running: performance.now() };
         setPhase((now) => (now === 'open' ? 'covered' : now));
       } else if (next === 'active') {
-        const away = Date.now() - leftAt.current;
-        const back = away >= 0 && away < AWAY_MS ? 'open' : 'locked';
+        const { clock, running } = left.current ?? { clock: 0, running: 0 };
+        // Two clocks: the phone's can be set back, and the running one stops while the phone sleeps.
+        const away = Date.now() - clock;
+        const back = away >= 0 && Math.max(away, performance.now() - running) < AWAY_MS ? 'open' : 'locked';
         setPhase((now) => (now === 'covered' ? back : now));
-        if (back === 'locked' && leftAt.current > 0) setVisit((count) => count + 1);
+        if (back === 'locked' && left.current) setVisit((count) => count + 1);
       }
     });
     return () => subscription.remove();

@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
-import { FEATS_PER_DAY, VERDICTS } from '@/config/rules';
-import { featsLeft, recordFeat, shareXp } from '@/engine/actions';
+import { ATTRIBUTE_XP_PER_POINT, FEATS_PER_DAY, VERDICTS } from '@/config/rules';
+import { featsLeft, recordFeat, verdictPay } from '@/engine/actions';
 import { dateOf } from '@/engine/dates';
 import { newId } from '@/lib/id';
 import { downloadModel, installModel, judge, judgeStatus } from '@/lib/judge';
@@ -31,6 +31,8 @@ export default function FeatScreen() {
   const [status, setStatus] = useState(judgeStatus);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  /** The judge failed here, so the model file may be damaged. */
+  const [suspect, setSuspect] = useState(false);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   useSoundOnOpen('quest');
 
@@ -48,28 +50,32 @@ export default function FeatScreen() {
   };
   const ask = () =>
     during(async () => {
-      const found = await judge(title, details, earlierFeats(state, `${title} ${details}`));
+      const found = await judge(title, details, earlierFeats(state, `${title} ${details}`)).catch(() => null);
+      setSuspect(!found);
       if (!found) setFailure(NO_ANSWER);
       // Recorded at once: nobody can throw a verdict away and ask for a better one.
       else if (act((s, now) => recordFeat(s, now, { id, title, details, ...found }))) setVerdict(found);
     }, NO_ANSWER);
   const install = () =>
     during(async () => {
-      if ((await installModel()) === 'wrong_file') setFailure('That is not the model, or its download is not complete. Pick the file that the browser saved.');
+      const picked = await installModel();
+      if (picked === 'wrong_file') setFailure('That is not the model, or its download is not complete. Pick the file that the browser saved.');
+      if (picked === 'ready') setSuspect(false);
       setStatus(judgeStatus());
     }, 'The model could not be copied. It needs 1.3 GB of free space.');
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/quests'));
 
   if (verdict) {
-    const { xp, label } = VERDICTS[verdict.rank];
+    const { xp, statXp } = verdictPay(verdict.rank, verdict.stats);
     return (
       <Screen>
         <Panel title="Verdict" alert corners tone={xp < 0 ? 'danger' : undefined}>
           <Text style={text.body}>{title}</Text>
-          <Text style={text.big}>{label}</Text>
+          <Text style={text.big}>{VERDICTS[verdict.rank].label}</Text>
           <Text style={text.body}>{verdict.reason}</Text>
-          <Row label={xp < 0 ? 'Cost' : 'Reward'} value={featReward(xp, shareXp(xp, verdict.stats))} danger={xp < 0} />
+          <Row label={xp < 0 ? 'Cost' : 'Reward'} value={featReward(xp, statXp)} danger={xp < 0} />
+          {xp !== 0 && <Text style={text.muted}>{ATTRIBUTE_XP_PER_POINT} XP make one point of a stat. A stat never falls below 1.</Text>}
           <SystemButton label="Close" onPress={close} />
         </Panel>
       </Screen>
@@ -80,9 +86,13 @@ export default function FeatScreen() {
       <Panel title="Report a feat" alert>
         <Text style={text.body}>Did you do something that no quest asked for? Tell the System, good or bad. It is strict: effort is rewarded, ordinary life earns nothing, and a lapse costs XP and stats.</Text>
         {status === 'unsupported' && <Text style={text.body}>The judge can’t run here. It needs the installed app on a 64-bit phone.</Text>}
-        {status === 'missing' && (
+        {(status === 'missing' || suspect) && (
           <>
-            <Text style={text.body}>The judge is an AI model that runs on your phone. It needs a one-time download of 1.3 GB, best on Wi-Fi.</Text>
+            <Text style={text.body}>
+              {status === 'missing'
+                ? 'The judge is an AI model that runs on your phone. It needs a one-time download of 1.3 GB, best on Wi-Fi.'
+                : 'If this happens every time, the model file may be damaged. Download it again and replace it.'}
+            </Text>
             <Text style={text.label}>1. Your browser saves the file</Text>
             <SystemButton label="Download the model" tone="quiet" onPress={() => during(downloadModel, 'No browser could open the download.')} />
             <Text style={text.label}>2. When it is complete, pick it from Downloads</Text>

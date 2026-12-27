@@ -316,7 +316,7 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 | `RESCHEDULED` | **Reschedule once**, for bonus quests and to-dos, at most 7 days later | none | none | no |
 
 - **FAIL** asks for confirmation once, then fails the quest immediately. Any penalty appears straight away. A quest you never tap fails on its own at the lock time.
-- **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
+- **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer. It takes back a Daily Quest clear only if the quest belongs to the Daily Quest, and a milestone only from a streak that the quest belongs to. A feat is the exception: its undo withdraws it (§7.11).
 - **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED. It is recorded in `audit_log`. Past days are in the Week schedule.
 
 - A quest that never locks (main milestones, Recovery, Job Change) can't be failed, because nothing could bring it back.
@@ -375,21 +375,22 @@ You beat a friend in a swimming race, reach 1000 on chess.com, or eat an ice cre
 | A | Exceptional, years of work | 200 |
 | S | Once in a lifetime | 400 |
 | No reward | Ordinary life, chores, rest, luck, or a daily quest that is paid already | 0 |
-| Minor lapse | One small slip, such as sweets | −20 |
-| Serious lapse | Hours lost, or a duty skipped | −50 |
-| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100 |
+| Minor lapse | One small slip, such as sweets | −10, or −10 and −1 |
+| Serious lapse | Hours lost, or a duty skipped | −50, or −40 and −10 |
+| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100, or −75 and −25 |
 
-- **Two stats share the XP.** Backstroke learned at rank E: +10 XP, INT +5, STR +5. An ice cream: −20 XP, HP −10, DET −10. The instance keeps the shares in `stat_xp`.
+- **Two stats share a gain evenly.** Backstroke learned at rank E: +10 XP, INT +5 XP, STR +5 XP.
+- **A lapse hurts mostly one stat.** The judge names first what really failed, and that stat pays almost everything. One bag of chips hardly changes the body, but it is weak willpower: −11 XP, DET −10 XP, HP −1 XP. The numbers are progress, and 500 XP make one point, so the app always writes "XP" behind them. The instance keeps the shares in `stat_xp`.
 - **The instructions are `src/config/judge.ts`**: the player's life and goals, what counts as a lapse, how strict to be, and examples. They are the place to change its character. The model follows examples more than rules.
 - **The judge is Qwen 3.5 2B** (Alibaba, Apache 2.0), an open model that runs in the app through `llama.rn`, the React Native version of llama.cpp. It needs no API key, no account and no internet.
 - **Why this one.** Qwen 4 exists only with 35 billion parameters, about 20 GB, which no phone can hold. Virtual RAM doesn't help, because it is storage and far too slow for a model. The 2B file is 1.3 GB, and the phone needs that much free memory only while the judge thinks.
-- **Installing the model.** It is too large for the APK, and the app has no internet permission. So the app opens the download in the browser, and you pick the finished file once. The app checks its size and keeps its own copy, which stays out of backups and of Android's cloud copy (`plugins/judge.js`). A new phone needs the download again.
+- **Installing the model.** It is too large for the APK, and the app has no internet permission. So the app opens the download in the browser, and you pick the finished file once. The app checks its size and keeps its own copy, and offers to replace it when the judge fails. The copy stays out of backups and of Android's cloud copy (`plugins/judge.js`). A new phone needs the download again.
 - **The model chooses only the rank and the stats** (HP, INT, CHA, STR, DET). The XP per rank is fixed in `rules.ts` (`VERDICTS`), and the engine checks both. A feat never moves Wealth, and never gives a whole stat point directly.
-- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one.
+- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one. Undo withdraws the feat. It can't be completed again, because a second report of the same thing would then pay twice.
 - The judge believes what you write. It can't check it.
-- **Context.** With the achievement, the judge gets your last three feats *of the same activity*, so that one thing isn't paid twice, and progress is. A shared word decides what is the same activity. Records and stats are left out: in tests they made this small model rank worse.
+- **Context.** With the achievement, the judge gets your last three feats *of the same activity*, so that one thing isn't paid twice, and progress is. A shared word decides what is the same activity. Records and stats are left out: in tests they made this small model rank worse. That was tried again in 1.2.1 with the current level and stats, and reaching 1000 on chess.com became "No reward". So the instructions explain the scale once: everybody starts at 1, nothing falls below 1, what a point is worth, and what each size of lapse takes.
 - **Practice time first.** Before the rank of a gain, the model writes how long an ordinary person must practise for this. That fixed most of the wrong ranks in a test with typical feats.
-- **How good it is.** On 61 test reports, 53 verdicts were as expected and every real lapse was found. Most of the others were one rank too low, or a real effort that it called ordinary. Undo is there for that.
+- **How good it is.** On 94 test reports, 86 verdicts were as expected and every lapse was found. Most of the others were one step too low, or a real effort that it called ordinary. Undo is there for that.
 - A feat is a completed quest instance with the template id `FEAT` and the verdict as its note. It shows in Today and in the Log, can be undone until noon the next day, and is in every backup. It can't be rescheduled.
 - The question and the reading of the answer are in `src/lib/verdict.ts`. A grammar lets the model write only a reason, a kind, the stats and a rank. An answer that still doesn't fit is refused, and nothing is recorded.
 
@@ -563,7 +564,7 @@ Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20,
 | Daily, weekly and monthly quests | 5–100 | Attribute XP for HP, INT or CHA (500 = +1) |
 | Weekend bonus quests | 40–120, by distance | The same XP to HP |
 | To-dos (first 5 a day) | 10 | Optional HP, INT or CHA attribute XP |
-| Feats (at most 3 a day, §7.11) | 10–400 by rank, 0, or −20 to −100 for a lapse | The same XP, shared by one or two of the five stats |
+| Feats (at most 3 a day, §7.11) | 10–400 by rank, 0, or −10 to −100 for a lapse | The same XP, shared by one or two of the five stats |
 | Daily Quest clear | 20 | none |
 | **PR** | 20 | **+1 STR** |
 | **Streak milestone** | 20 | **+1 DET** |
@@ -857,7 +858,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - Rajdhani for headers and numbers, Roboto for body text.
 
 ### 14.3 Messages (original wording, System format)
-`[NOTIFICATION] The Daily Quest has arrived.` · `[QUEST COMPLETE] Morning DSA. +10 XP` · `[LEVEL UP] Level 12 → 13` · `[NOTIFICATION] Wake-up streak: 7 days. DET +1` · `[NOTIFICATION] New record: Deadlift 102.5 kg. STR +1` · `[WARNING] Lights Out is due in 30 minutes. Failing it results in a penalty.` · `[PENALTY] ₹100 · Transfer Spending → Savings` · `[NOTIFICATION] Job Change Quest is available.`
+`[NOTIFICATION] The Daily Quest has arrived.` · `[QUEST COMPLETE] Morning DSA. +10 XP` · `[LEVEL UP] Level 12 → 13` · `[NOTIFICATION] Wake at 06:00: 7 days.` · `[NOTIFICATION] DET 1 → 2` · `[NOTIFICATION] New record: Deadlift 102.5 kg.` · `[WARNING] Lights Out is due in 30 minutes. Failing it results in a penalty.` · `[PENALTY] ₹100 · Transfer Spending → Savings` · `[NOTIFICATION] Job Change Quest is available.`
 
 ### 14.4 Quest list and QUEST INFO
 ```
@@ -893,7 +894,7 @@ The one for a completed quest (`complete.wav`) is different, so that finishing s
 
 | Sound | Plays when |
 |---|---|
-| `panel` | A tab or Settings opens |
+| `panel` | The app starts or comes back after a minute, or a tab or Settings opens |
 | `quest` | QUEST INFO opens |
 | `notice` | A banner appears |
 | `complete` | A banner reports a completed quest |
@@ -901,7 +902,7 @@ The one for a completed quest (`complete.wav`) is different, so that finishing s
 | `level_up` | LEVEL UP opens |
 | `penalty` | PENALTY opens |
 
-A window that opens together with a banner plays only its own sound. Sounds mix with other apps' music, stay silent when the phone is on silent or vibrate, and can be switched off in Settings.
+A window that opens together with a banner plays only its own sound. News at the start replaces the sound of the start, so the first launch of a day sounds like the morning report. Sounds mix with other apps' music, stay silent when the phone is on silent or vibrate, and can be switched off in Settings.
 
 ---
 
@@ -936,7 +937,8 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too: this is how the game moves to a **new phone**. Install the APK there, copy the file over, choose it on the first screen, and everything is back.
    - Money amounts, settings and dates outside what the app can write are refused. A backup that is ahead of the phone's date is allowed with a warning.
    - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). Once the phone's date is right again, the app goes back to that copy by itself if you entered nothing in the meantime. Otherwise STATUS says so and Settings offers *Go back to before the clock change*.
-   - If the game can't be read or saved, the warning screen still offers export and restore, behind the app lock.
+   - If the game can't be saved or shown, the warning screen offers export and restore, behind the app lock. That includes a screen that can't draw a strange backup. If the database itself can't be opened, the way back is to clear the app's storage and choose the backup on the first screen.
+  - A restore never switches the app lock off.
 3. **W11 Seal the Records** completes itself when you export during the week.
 4. **Before every database migration**, the app copies the database to `the-system-before-N.db` next to the original.
 5. **Android Auto Backup is on** (`allowBackup: true`) since P6, as a second safety net. Android copies the app's data (up to 25 MB) to a private folder in your Google Drive about once a day, when the phone is idle and on Wi-Fi, if backup is on in the phone's settings. With a screen lock set, the copy is encrypted with it. A reinstall or a new phone gets the latest copy back before the first launch. Android skips an app that was force-stopped until you open it again. It can be a day old and you can't open it, so keep exporting.
@@ -964,7 +966,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **DET:** reaching 3, 7, 10 and 21 gives 4 points. Break and restart does not re-pay 3/7/10/21. Passing the best streak pays the next milestones. Unscheduled and excused days skip. A failed day resets the streak.
 - **CHA:** Glow Up needs gym ≥ 3, swim ≥ 3 and every self-care instance done. A failed Sunday self-care quest blocks it. At most one per week.
 - **INT:** each skill unlock gives +1, once.
-- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots, and never a reward; one reschedule only, and none for daily quests; a feat pays by its rank, three a day, undone ones included; bonus levels by distance, with a secret one; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
+- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots, and never a reward; one reschedule only, and none for daily quests; a feat pays by its rank, three a day, undone ones included, and an undone one can't be completed again; an undo leaves clears and streaks alone that don't depend on the quest; a lapse costs XP and stats, two stats share the XP, and nothing shows less than level 1 or stat 1; bonus levels by distance, with a secret one; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
 - **Money actions:** COMPLETE records exactly one transaction (idempotency key). Undo reverses it.
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
@@ -1058,14 +1060,14 @@ The-System/
 │   │   ├── store.ts            # working copy: records effects, idempotent rewards
 │   │   ├── dates.ts  types.ts  testkit.ts
 │   │   └── *.test.ts
-│   ├── config/  rules.ts  achievements.ts  seed.ts
+│   ├── config/  rules.ts  achievements.ts  judge.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
 │   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, PhonePanels, AppLock, useReminders.ts, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
 │   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts  judge.ts  verdict.ts
 ├── plugins/judge.js            # what the judge needs in the Android project (§7.11)
 ├── scripts/  build-apk.sh  make-sounds.mjs  make-icons.sh
 ├── tests/integration.test.ts
-├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts
+├── PROJECT_EXPLAIN.md  plan.md  SYSTEM_GUIDE.md  README.md  CLAUDE.md  AGENTS.md  vitest.config.ts
 ```
 
 ---
@@ -1073,9 +1075,9 @@ The-System/
 ## 22. Rules that never bend
 1. A quest instance gives XP **once**, at most.
 2. Edits never rewrite history.
-3. Misses never take away XP, stats, titles, rank or job.
+3. Misses never take away XP, stats, titles, rank or job. Only a lapse that the player reports takes XP and stats (§7.11).
 4. Rest days, excused quests and rescheduled quests never cost money.
-5. STR rises **only** from PRs. DET rises **only** from streak milestones. Wealth changes **only** through your money entries. No free stat points exist.
+5. STR points come **only** from PRs and DET points **only** from streak milestones. A verdict on a feat can move the XP of both (§7.11). Wealth changes **only** through your money entries. No free stat points exist.
 6. Wealth = savings wallets, and can always be rebuilt from transactions.
 7. No transfer changes total tracked money.
 8. Every ladder step, milestone and once-only achievement fires once.
@@ -1090,7 +1092,7 @@ The-System/
 
 ## 23. Roadmap after V1 (still no backend)
 - **V2 (Intelligent System):** the phone calls the Claude API with *your own* key (kept in `expo-secure-store`). The AI proposes quests, a weekly analysis and training progressions (for example a plan after a failed 120 kg deadlift). Proposals land in an inbox and you approve each one. The AI never writes XP, stats or money. Only summaries are sent unless you opt in.
-- **V3 (Autonomous System):** Health Connect (workouts, steps and sleep as *evidence* you confirm), calendar-based rest days, push-to-talk voice logging with on-device speech recognition (never an always-on microphone), bank-statement CSV import, a home-screen widget.
+- **V3 (Autonomous System):** Health Connect with a smartwatch (workouts, steps, heart rate and sleep as *evidence*, so quests can complete themselves), calendar-based rest days, voice logging with on-device speech recognition. Later an **opt-in listening mode**: speech is turned into text on the phone, the audio is deleted at once, and the judge can issue an urgent quest on the spot, within the engine's limits. It needs a visible indicator, and the consent of the people around you. Also bank-statement CSV import, a home-screen widget.
 
 ## 24. Parked
 Store with a game currency · Fatigue meter · title effects on stats · more job changes · random "Gate" challenge events · database encryption (SQLCipher) · sync or a second device · web, iOS, Wear OS.

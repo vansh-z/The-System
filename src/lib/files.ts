@@ -35,11 +35,16 @@ export async function saveText(name: string, mimeType: string, text: string): Pr
   return true;
 }
 
+const MAX_TEXT_BYTES = 100_000_000;
+
 /** The text of a file the player picks, or null when they cancel. */
 export async function pickText(): Promise<string | null> {
   // Any type: cloud apps often label a JSON file as something else.
   const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
-  return picked.canceled ? null : picked.result.text();
+  if (picked.canceled) return null;
+  // The judge's model lies in the same folder, and reading its 1.3 GB as text would close the app.
+  if (picked.result.size > MAX_TEXT_BYTES) throw new Error('This file is too large.');
+  return picked.result.text();
 }
 
 const beforeImport = () => new File(Paths.document, 'before-import.json');

@@ -18,11 +18,15 @@ export type LogEntry = { id: string; at: Stamp } & (
 );
 type Gain = Extract<LogEntry, { kind: 'gain' }>;
 
+const isBack = (reason: string) => reason.endsWith('(reversed)');
+
 /** XP and stat events that belong together, in the order they happened. */
 function gains(state: State): Gain[] {
   const found = new Map<string, Gain>();
   const gainOf = (source: string, at: Stamp, reason: string): Gain => {
-    const id = `gain:${source}:${at}`;
+    const first = `gain:${source}:${at}`;
+    // Done again in the minute of its undo: two lines, not one with the difference.
+    const id = !isBack(reason) && isBack(found.get(first)?.reason ?? '') ? `${first}:again` : first;
     const gain = found.get(id) ?? { kind: 'gain', id, at, source, reason, xp: 0, stats: [] };
     found.set(id, gain);
     return gain;
@@ -67,7 +71,7 @@ function levels(state: State): LogEntry[] {
 export function timeline(state: State): LogEntry[] {
   const paid = gains(state);
   // By its reason, because a lapse costs XP and its undo gives it back.
-  const told = new Set(paid.map(({ source, at, reason }) => `${source}:${at}:${reason.endsWith('(reversed)')}`));
+  const told = new Set(paid.map(({ source, at, reason }) => `${source}:${at}:${isBack(reason)}`));
 
   const answers = state.instances.flatMap((quest): LogEntry[] => {
     const { id, resolvedAt: at, status, statusReason } = quest;

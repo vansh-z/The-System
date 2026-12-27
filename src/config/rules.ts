@@ -33,18 +33,21 @@ export const BONUS_LEVELS: Record<string, BonusLevel[]> = {
 /** Above it is a typing mistake, such as metres in the field for kilometres. */
 export const MAX_BONUS_METRES = 300_000;
 
-/** What each verdict of the judge pays (plan §7.11). A lapse costs more than an ordinary good deed gives. */
+/**
+ * What each verdict of the judge pays (plan §7.11): `xp` to one stat, or `pair` to two.
+ * A gain is shared evenly. A lapse hurts mostly the first stat, and the second one a little.
+ */
 export const VERDICTS = {
-  E: { xp: 10, label: 'Rank E' },
-  D: { xp: 25, label: 'Rank D' },
-  C: { xp: 50, label: 'Rank C' },
-  B: { xp: 100, label: 'Rank B' },
-  A: { xp: 200, label: 'Rank A' },
-  S: { xp: 400, label: 'Rank S' },
-  NOTHING: { xp: 0, label: 'No reward' },
-  MINOR: { xp: -20, label: 'Minor lapse' },
-  SERIOUS: { xp: -50, label: 'Serious lapse' },
-  SEVERE: { xp: -100, label: 'Severe lapse' },
+  E: { xp: 10, pair: [5, 5], label: 'Rank E' },
+  D: { xp: 25, pair: [13, 12], label: 'Rank D' },
+  C: { xp: 50, pair: [25, 25], label: 'Rank C' },
+  B: { xp: 100, pair: [50, 50], label: 'Rank B' },
+  A: { xp: 200, pair: [100, 100], label: 'Rank A' },
+  S: { xp: 400, pair: [200, 200], label: 'Rank S' },
+  NOTHING: { xp: 0, pair: [0, 0], label: 'No reward' },
+  MINOR: { xp: -10, pair: [-10, -1], label: 'Minor lapse' },
+  SERIOUS: { xp: -50, pair: [-40, -10], label: 'Serious lapse' },
+  SEVERE: { xp: -100, pair: [-75, -25], label: 'Severe lapse' },
 } as const;
 export type VerdictRank = keyof typeof VERDICTS;
 export const FEATS_PER_DAY = 3;

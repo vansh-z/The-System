@@ -174,6 +174,21 @@ describe('quests', () => {
     expect(status(game.state).totalXp).toBe(totalXp);
   });
 
+  it('keeps a clear and a streak when only a feat or a to-do of that day is undone', () => {
+    const WED = '2027-01-06';
+    const quests = [template('D01'), template('B', { category: 'side', mandatory: false })];
+    const game = new Game(state({ templates: quests }));
+    for (const day of [MON, TUE, WED]) game.tick(at(day, '06:00')).run((s) => completeQuest(s, at(day, '06:00'), `D01:${day}`));
+    game.run((s) => completeQuest(s, at(WED, '07:00'), `B:${WED}`));
+    // Both would not be earned any more after these edits, but only an undo of the quests behind them may take them back.
+    game.run((s) => saveTemplate(s, at(WED, '07:01'), template('C')));
+    game.state = { ...game.state, habits: game.state.habits.map((habit) => ({ ...habit, templateIds: habit.templateIds.includes('D01') ? ['C'] : habit.templateIds })) };
+    const { totalXp, stats } = status(game.state);
+    expect(stats.DET).toBe(2);
+    game.run((s) => undoQuest(s, at(WED, '07:02'), `B:${WED}`));
+    expect(status(game.state)).toMatchObject({ totalXp: totalXp - 10, stats: { DET: 2 } });
+  });
+
   it('counts records by what they paid, whatever the step is now', () => {
     const game = start(MON).run((s) => logRecord(s, at(MON), { id: 'a', recordTypeId: 'squat', weightG: 100_000, reps: 1 }));
     const NEXT = at('2027-01-11');
@@ -314,6 +329,11 @@ describe('quests', () => {
   it('ignores a status change of a to-do from an earlier day', () => {
     const game = start(MON).run((s) => addTodo(s, at(MON), { id: 't', title: 'Old', date: MON, stat: null })).tick(at(TUE));
     expect(() => game.run((s) => setTemplateStatus(s, at(TUE), ['t'], 'archived'))).not.toThrow();
+  });
+
+  it('refuses a year that the calendar can not count past', () => {
+    for (const date of ['9999-12-31', '2200-01-01'])
+      expect(() => start(MON).run((s) => addTodo(s, at(MON), { id: 't', title: 'Far', date, stat: null }))).toThrow('bad_date');
   });
 
   it('lets an untouched side quest end without failing', () => {

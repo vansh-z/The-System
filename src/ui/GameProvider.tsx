@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
 
 import { isFromAhead, parseBackup } from '@/db/backup';
@@ -8,6 +8,7 @@ import { dateOf } from '@/engine/dates';
 import type { Notice, State } from '@/engine/types';
 import { localTime } from '@/lib/clock';
 import { readBeforeGap } from '@/lib/files';
+import { playSound } from '@/lib/sounds';
 
 import { AppLock } from './AppLock';
 import { ExportPanel, ImportPanel } from './BackupPanels';
@@ -84,6 +85,22 @@ function rewound(game: Game): boolean {
 
 // ponytail: a tick per minute rescans all history. Tick only at midnight, noon and deadlines if phones lag.
 const TICK_MS = 60_000;
+/** Android often keeps a closed app in memory. Opening it after this long sounds like a start, and a short trip to another app doesn't. */
+const START_MS = 60_000;
+
+/** A game that a screen can't draw must not close the app at every start. The warning with export and restore replaces it. */
+class Guard extends Component<{ onError: (reason: unknown) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  componentDidCatch(reason: unknown) {
+    this.props.onError(reason);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : String(reason));
 
 /** Opens the game once, keeps it in step with the clock, and passes on what the System announces. */
 export function GameProvider({ children, onReady }: { children: ReactNode; onReady: () => void }) {
@@ -143,7 +160,7 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
   useEffect(() => {
     openGame()
       .then(setOpened)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+      .catch((reason: unknown) => setError(messageOf(reason)))
       .finally(onReady);
   }, [onReady]);
 
@@ -151,15 +168,24 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
     if (!game) return;
     const catchUp = () => {
       try {
-        game.tick();
+        return game.tick();
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : String(reason));
+        setError(messageOf(reason));
+        return [];
       }
     };
-    catchUp();
+    const start = () => {
+      const news = catchUp();
+      const { sounds, appLock } = game.getState().settings;
+      // A window or banner brings its own sound, but behind the lock it comes later.
+      if (sounds && (news.length === 0 || appLock)) playSound('panel');
+    };
+    start();
     const timer = setInterval(catchUp, TICK_MS);
+    let leftAt = Date.now();
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') catchUp();
+      if (next === 'background') leftAt = Date.now();
+      else if (next === 'active') (Date.now() - leftAt > START_MS ? start : catchUp)();
     });
     return () => {
       clearInterval(timer);
@@ -169,8 +195,12 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
 
   const warning = error && (
     <Panel title="Warning" alert tone="danger">
-      <Text style={text.body}>The System could not read or save its records. Restart the app.</Text>
-      {game && <Text style={text.body}>If this comes back, export a backup, then restore an older one.</Text>}
+      <Text style={text.body}>The System could not read, show or save its records. Restart the app.</Text>
+      <Text style={text.body}>
+        {game
+          ? 'If this comes back, export a backup, then restore an older one.'
+          : 'If this comes back and you have a backup file: clear the storage of the app in the phone settings, then choose the file on the first screen.'}
+      </Text>
       <Text style={text.muted}>{error}</Text>
     </Panel>
   );
@@ -187,7 +217,7 @@ export function GameProvider({ children, onReady }: { children: ReactNode; onRea
             </Screen>
           </AppLock>
         ) : (
-          children
+          <Guard onError={(reason) => setError(messageOf(reason))}>{children}</Guard>
         )}
       </NoticesContext>
     </GameContext>

@@ -14,6 +14,8 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
   <img src="docs/screenshots/verdict.png" width="19%" alt="The verdict of the on-device AI on an achievement">
 </p>
 
+**New here? [PROJECT_EXPLAIN.md](PROJECT_EXPLAIN.md) explains the whole project**: the idea, the architecture with diagrams, how the AI works, the challenges and what comes next.
+
 ## Features
 
 - **Quests** every day, week and month, with streaks, weekend bonus quests, main quest lines and to-dos.
@@ -41,7 +43,7 @@ The engine in [`src/engine`](src/engine) is pure TypeScript. It has no React, no
 - **Correct after days offline.** With no server, a tick replays each missed midnight and noon. A test proves that one 9-day catch-up equals opening the app every hour.
 - **All or nothing.** An action is saved in one transaction before the screen changes. Integration tests run on a real SQLite file.
 - **Exact money.** Amounts are integer paise, and transactions are corrected by reversal.
-- **On-device AI.** An open language model (Qwen 3.5 2B through llama.cpp) ranks achievements that no quest covers. A grammar limits its answer to a reason, a stat and a rank, the engine decides the XP, and nothing leaves the phone.
+- **On-device AI.** An open language model (Qwen 3.5 2B through llama.cpp) judges what no quest covers. It uses a small, keyword-based RAG step: earlier feats of the same activity are looked up in the database and added to the prompt, so nothing is rewarded twice. A grammar limits the form of its answer, the engine decides the XP, and nothing leaves the phone.
 - **Private.** The release APK has no internet permission. Backups are files the player exports, plus Android's own encrypted copy in the player's Google account. An import is checked in full before it replaces anything.
 
 ## Run it
@@ -67,10 +69,11 @@ GitHub Actions runs these on every pull request, builds the Android bundle and a
 
 ## Status
 
-Version 1.1. Phases 0 to 8 of the [plan](plan.md) are done; phase 9 is real use and tuning.
+Version 1.2. Phases 0 to 8 of the [plan](plan.md) are done; phase 9 is real use and tuning.
 
 ## Documents
 
+- [PROJECT_EXPLAIN.md](PROJECT_EXPLAIN.md): the project explained from start to end, for readers and reviewers
 - [plan.md](plan.md): the full specification
 - [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md): the player's handbook
 

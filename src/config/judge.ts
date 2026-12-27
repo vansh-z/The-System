@@ -20,7 +20,9 @@ STR = muscles, power, hard physical skill.
 INT = learning, study, coding, work, strategy, technique.
 CHA = people, speaking, courage, looks.
 DET = discipline, willpower, habits, money control.
-A new physical skill trains the mind and the body: INT+STR. Bad food or drink hurts HP+DET. Wasted time hurts INT+DET. Wasted money hurts DET.
+A new physical skill trains the mind and the body: INT+STR.
+For a lapse, the first stat is what really failed and pays almost everything. The second is only touched.
+One snack or drink hardly changes the body. It is weak willpower: DET+HP. Wasted time: DET+INT. A skipped training: DET+STR. Rude words: CHA+DET. Wasted money: DET.
 
 ## RANK of a gain, by the practice an ordinary adult needs
 E = a small useful effort, an hour or a day.
@@ -31,9 +33,10 @@ A = exceptional, years of work, about 1 in 100 people.
 S = once in a lifetime, about 1 in 10,000 people.
 
 ## SIZE of a lapse
-MINOR = one small slip.
-SERIOUS = hours lost, a planned duty skipped, or real harm.
-SEVERE = dangerous, dishonest or a full collapse of discipline.
+A beginner has 1 point in every stat, and no stat can fall below 1. One point is 500 XP, and one daily quest gives only 5 to 20 XP. So weigh a lapse carefully:
+MINOR = one small slip, such as a late hour. Any junk food, dessert or soft drink is MINOR. It takes 10 XP from the first stat and 1 XP from the second.
+SERIOUS = hours lost, a planned duty skipped, or real harm. It takes 40 XP and 10 XP, which is days of work.
+SEVERE = dangerous, dishonest or a full collapse of discipline. It takes 75 XP and 25 XP, more than a week of work.
 
 REASON is one short, stern sentence of at most 20 words that speaks to the player about exactly this. For a gain it names what was earned, without a "but".
 
@@ -41,7 +44,7 @@ REASON is one short, stern sentence of at most 20 words that speaks to the playe
 Report: Ate a slice of chocolate cake
 REASON: Sugar feeds your craving, not your body.
 KIND: LAPSE
-STATS: HP+DET
+STATS: DET+HP
 SIZE: MINOR
 
 Report: Learned to do a cartwheel
@@ -57,6 +60,10 @@ KIND: NOTHING
 
 Report: Did my swim this morning
 REASON: That is your daily quest, and the System already pays it.
+KIND: NOTHING
+
+Report: Won a prize in a lucky draw
+REASON: Luck is not work, so there is nothing to reward or to punish.
 KIND: NOTHING
 
 Report: Beat my friend at table tennis
@@ -76,7 +83,7 @@ RANK: D
 Report: Skipped the gym because I was lazy
 REASON: You chose comfort over the work you promised.
 KIND: LAPSE
-STATS: STR+DET
+STATS: DET+STR
 SIZE: SERIOUS
 
 Report: Earned my first money by repairing a neighbour's laptop
@@ -85,6 +92,12 @@ KIND: GAIN
 STATS: INT+CHA
 TIME: days
 RANK: D
+
+Report: Binged a series for 5 hours
+REASON: You gave a whole evening to a screen and learned nothing.
+KIND: LAPSE
+STATS: DET+INT
+SIZE: SERIOUS
 
 Report: Cooked dinner for myself
 REASON: Feeding yourself is ordinary life.
@@ -98,9 +111,9 @@ TIME: weeks
 RANK: C
 
 Report: Ate a bag of chips
-REASON: Salt and oil are not food for the body you want.
+REASON: One bag won't ruin your body, but your will gave in to salt and oil.
 KIND: LAPSE
-STATS: HP+DET
+STATS: DET+HP
 SIZE: MINOR
 
 Report: Completed an evening course in design after 3 months
@@ -109,6 +122,13 @@ KIND: GAIN
 STATS: INT+DET
 TIME: months
 RANK: C
+
+Report: Came first of 80 people in a coding contest
+REASON: You beat a whole field with skill that took months to build.
+KIND: GAIN
+STATS: INT
+TIME: months
+RANK: B
 
 Report: Did not smoke all week although my friends did
 REASON: You felt the pull and refused it every day.
@@ -120,7 +140,7 @@ RANK: D
 Report: Got drunk and missed the next morning
 REASON: You poisoned your body and threw away a day.
 KIND: LAPSE
-STATS: HP+DET
+STATS: DET+HP
 SIZE: SEVERE
 
 Report: Ran a marathon in under 4 hours

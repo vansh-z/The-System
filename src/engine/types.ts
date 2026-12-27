@@ -260,12 +260,14 @@ export type Notice =
   /** The judge found that a feat was a lapse. */
   | { kind: 'lapse'; name: string; xp: number }
   | { kind: 'level_up'; from: number; to: number }
+  /** Only after a lapse. */
+  | { kind: 'level_down'; from: number; to: number }
   | { kind: 'stat_up'; stat: Stat; from: number; to: number }
   /** Only after a lapse. */
   | { kind: 'stat_down'; stat: Stat; from: number; to: number }
-  /** A new personal record, which gave STR +1. */
+  /** A new personal record, which gave a STR point. */
   | { kind: 'record'; name: string; measure: RecordMeasure; value: number }
-  /** A streak milestone, which gave DET +1. */
+  /** A streak milestone, which gave a DET point. */
   | { kind: 'streak'; name: string; days: number }
   | { kind: 'unlock'; id: string }
   | { kind: 'penalty'; penaltyId: string; amountPaise: number }

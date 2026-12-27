@@ -133,6 +133,8 @@ export function undoQuest(state: State, now: Now, id: string): Result {
     if (quest.status === 'COMPLETED') switchTemplates(tx, quest, dateOf(at), false);
     voidPenalty(tx, id, at);
     reopen(tx, quest, at);
+    // A verdict is given once. A feat that could be completed again would pay twice next to a new report of it.
+    if (quest.templateId === FEAT) tx.update('instances', id, { status: 'EXCUSED', statusReason: NOT_NEEDED, resolvedAt: at });
     tx.audit(at, 'quest', id, 'undo', null);
   });
 }
@@ -205,7 +207,7 @@ export function correctQuest(state: State, now: Now, id: string, input: Correcti
 export type TodoInput = { id: string; title: string; date: LocalDate; stat: QuestStat | null; time?: string };
 
 export function addTodo(state: State, now: Now, todo: TodoInput): Result {
-  need(todo.date >= now.date, 'bad_date');
+  need(isDate(todo.date) && todo.date >= now.date, 'bad_date');
   need(todo.time === undefined || isTime(todo.time), 'bad_time');
   return saveTemplate(state, now, {
     ...BLANK_TEMPLATE,
@@ -224,11 +226,11 @@ export function addTodo(state: State, now: Now, todo: TodoInput): Result {
 /** Something the player did that no quest asked for, with the verdict of the judge (plan §7.11). */
 export type FeatInput = { id: string; title: string; details: string; rank: VerdictRank; stats: Stat[]; reason: string };
 
-/** Two stats share the XP. The first one gets the odd point. */
-export function shareXp(xp: number, [first, second]: Stat[]): StatXp {
-  if (!first) return {};
-  const half = second ? Math.trunc(xp / 2) : 0;
-  return { [first]: xp - half, ...(second && { [second]: half }) };
+/** What a verdict pays in total, and to each stat. */
+export function verdictPay(rank: VerdictRank, stats: Stat[]): { xp: number; statXp: StatXp } {
+  const { xp, pair } = VERDICTS[rank];
+  if (stats.length < 2) return { xp, statXp: Object.fromEntries(stats.map((stat) => [stat, xp])) };
+  return { xp: pair[0] + pair[1], statXp: { [stats[0]]: pair[0], [stats[1]]: pair[1] } };
 }
 
 /** Ones taken back count too, so nobody can ask again and again for a better verdict. */
@@ -241,13 +243,13 @@ export function recordFeat(state: State, now: Now, { id, title, details, rank, s
     if (tx.get('instances', `${FEAT}:${id}`)) return; // a double tap
     need(title.trim() !== '', 'name_required');
     need(rank in VERDICTS, 'bad_xp');
-    const { xp, label } = VERDICTS[rank];
     need(stats.every((stat) => ['HP', 'INT', 'CHA', 'STR', 'DET'].includes(stat)) && new Set(stats).size === stats.length, 'bad_stat');
-    need(xp === 0 ? stats.length === 0 : [1, 2].includes(stats.length), 'bad_stat');
+    need(rank === 'NOTHING' ? stats.length === 0 : [1, 2].includes(stats.length), 'bad_stat');
     need(featsLeft(tx.state, date) > 0, 'feat_limit');
+    const { xp, statXp } = verdictPay(rank, stats);
     const feat = { ...BLANK_TEMPLATE, id: FEAT, category: 'side' as const, name: title.trim(), description: details.trim(), xp };
     const day = { periodKey: id, periodStart: date, periodEnd: date, scheduledDate: date, lockAt: noonAfter(date) };
-    const quest = { ...createInstance(feat, day, tx.state.settings), statXp: shareXp(xp, stats), note: `${label}. ${reason}` };
+    const quest = { ...createInstance(feat, day, tx.state.settings), statXp, note: `${VERDICTS[rank].label}. ${reason}` };
     tx.insert('instances', quest);
     complete(tx, quest, at, null);
   });

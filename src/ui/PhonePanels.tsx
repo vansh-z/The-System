@@ -90,6 +90,7 @@ export function LockPanel() {
       <Text style={text.muted}>
         Off unless you switch it on. Asks for your fingerprint when the app starts, and after 5 minutes away. The phone&apos;s PIN works too. While
         it is on, screenshots are blocked and the list of recent apps shows a blank screen.
+        Notifications still show the names of your quests.
       </Text>
       {pinOnly && (
         <Text style={text.body}>

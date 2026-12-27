@@ -133,7 +133,7 @@ describe('habits edited later', () => {
     const game = start([QUESTS.awaken], { instances: history('D01', '2027-01-01', 2) });
     game.run((s) => act.completeQuest(s, at(MON), `D01:${MON}`));
     expect(game.last.notices).toContainEqual({ kind: 'streak', name: 'Wake at 06:00', days: 3 });
-    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([]);
+    expect(game.last.notices.filter((n) => n.kind === 'stat_up')).toEqual([{ kind: 'stat_up', stat: 'DET', from: 1, to: 2 }]);
   });
 
   it('give back a milestone when the day that earned it is undone', () => {

@@ -48,6 +48,17 @@ describe('the Log', () => {
     expect(kinds(game.state)).not.toContain('change');
   });
 
+  it('shows an undo and a new completion in the same minute as two lines', () => {
+    const id = `D01:${MON}`;
+    const game = start([QUESTS.awaken])
+      .run((s) => act.completeQuest(s, at(MON, '06:00'), id))
+      .run((s) => act.undoQuest(s, at(MON, '06:05'), id))
+      .run((s) => act.completeQuest(s, at(MON, '06:05'), id));
+    const lines = timeline(game.state).filter((entry) => ['gain', 'quest', 'change'].includes(entry.kind) && JSON.stringify(entry).includes(id));
+    expect(lines).toMatchObject([{ xp: 10 }, { xp: -10 }, { xp: 10 }]);
+    expect(new Set(lines.map((entry) => entry.id)).size).toBe(3);
+  });
+
   it('keeps an undo that moved no XP', () => {
     const id = `D01:${MON}`;
     const game = start([QUESTS.awaken])

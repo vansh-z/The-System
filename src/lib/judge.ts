@@ -1,6 +1,6 @@
 /** The judge of feats: an open language model that runs on the phone itself, so it needs no key and no internet (plan §7.11). */
 import { Directory, File, Paths } from 'expo-file-system';
-import { initLlama } from 'llama.rn';
+import { initLlama, type LlamaContext } from 'llama.rn';
 import { Linking, TurboModuleRegistry } from 'react-native';
 
 import { parseVerdict, VERDICT_GRAMMAR, verdictMessages, type Verdict } from './verdict';
@@ -36,10 +36,16 @@ export async function installModel(): Promise<'ready' | 'cancelled' | 'wrong_fil
   return judgeStatus() === 'ready' ? 'ready' : 'wrong_file';
 }
 
+let working = false;
+
 /** Null when the judge gave no usable answer. The model is in memory only while it works: it needs over 1 GB. */
 export async function judge(title: string, details: string, earlier: string[]): Promise<Verdict | null> {
-  const llama = await initLlama({ model: model().uri, n_ctx: 4096, n_parallel: 1, n_gpu_layers: 0 });
+  // The screen can be closed and opened again meanwhile. Two copies of the model would fill the memory.
+  if (working) throw new Error('The judge is still busy.');
+  working = true;
+  let llama: LlamaContext | null = null;
   try {
+    llama = await initLlama({ model: model().uri, n_ctx: 4096, n_parallel: 1, n_gpu_layers: 0 });
     const { text } = await llama.completion({
       messages: verdictMessages(title, details, earlier),
       enable_thinking: false,
@@ -49,6 +55,7 @@ export async function judge(title: string, details: string, earlier: string[]): 
     });
     return parseVerdict(text);
   } finally {
-    await llama.release();
+    await llama?.release().catch(() => {});
+    working = false;
   }
 }

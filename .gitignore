@@ -34,7 +34,15 @@ yarn-error.*
 /sound/
 
 # local env files
-.env*.local
+.env*
+
+# never publish your game, an app with your own sounds, or a signing key
+the-system-backup-*.json
+the-system-*.csv
+*.db
+*.apk
+*.keystore
+*.gguf
 
 # typescript
 *.tsbuildinfo

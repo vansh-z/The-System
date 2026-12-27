@@ -18,6 +18,9 @@ const RECURRENCE: Partial<Record<Category, Recurrence>> = {
   side: { kind: 'period', period: 'month' },
 };
 
+/** A link can ask for anything. */
+const CATEGORIES: Category[] = ['daily', 'weekly', 'monthly', 'side', 'main', 'urgent'];
+
 /** What a new quest starts from. Urgent quests cost money by default (plan §8.7). */
 function blankQuest(category: Category, finePaise: number): QuestTemplate {
   const urgent = category === 'urgent';
@@ -42,7 +45,7 @@ export default function QuestEditorScreen() {
   const [quest] = useState(
     () =>
       state.templates.find((template) => template.id === id) ??
-      (id === 'new' ? blankQuest(category ?? 'daily', state.settings.penaltyPerQuestPaise) : null),
+      (id === 'new' ? blankQuest(category && CATEGORIES.includes(category) ? category : 'daily', state.settings.penaltyPerQuestPaise) : null),
   );
   const close = () => (router.canGoBack() ? router.back() : router.replace('/quests'));
   if (!quest) return <Redirect href="/quests" />;

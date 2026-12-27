@@ -412,7 +412,7 @@ Course installments and further applications or reports have dates only you know
 
 - **Feat:** something you did that no quest asked for. See below.
 
-**Report a feat.** You beat a friend in a race, or reached 1000 on chess.com? Open **Quests → Today → Report a feat** and say what you did. Report bad things too, such as an ice cream. The judge is strict. It gives a rank and picks one or two stats, which share the XP.
+**Report a feat.** You beat a friend in a race, or reached 1000 on chess.com? Open **Quests → Today → Report a feat** and say what you did. Report bad things too, such as an ice cream. The judge is strict. It gives a rank and picks one or two stats. They share a gain evenly. A lapse hurts mostly the first one.
 
 | Rank | Meaning | XP |
 |---|---|---|
@@ -423,17 +423,17 @@ Course installments and further applications or reports have dates only you know
 | A | Years of work | 200 |
 | S | Once in a lifetime | 400 |
 | No reward | Ordinary life, luck, or a quest that is paid already | 0 |
-| Minor lapse | A small slip, such as sweets | −20 |
-| Serious lapse | Hours lost, or a duty skipped | −50 |
-| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100 |
+| Minor lapse | A small slip, such as sweets | −10 (and −1 for a second stat) |
+| Serious lapse | Hours lost, or a duty skipped | −50 (or −40 and −10) |
+| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100 (or −75 and −25) |
 
-Examples: backstroke learned gives +10 XP, INT +5 and STR +5. An ice cream costs 20 XP, HP 10 and DET 10. A lapse can lower a stat or a level.
+Examples: backstroke learned gives +10 XP: INT +5 XP and STR +5 XP. A bag of chips costs 11 XP: DET −10 XP and HP −1 XP. These are steps on the way to a point, and 500 XP make one point. A lapse can lower a stat or a level, but never below 1. What it took below that has to be earned back first.
 
 - The judge is Qwen, an open AI model that runs on your phone. It needs no key and works without internet.
 - It needs a one-time download of 1.3 GB. Tap **Download the model**, wait until your browser has finished, then tap **Choose the model file** and pick it from Downloads. Afterwards you can delete the file in Downloads.
 - It remembers your earlier feats of the same activity. Progress pays more than a repeat.
 - You get 3 verdicts a day. A verdict is final and is recorded at once.
-- Tapped it by mistake, or is the verdict clearly wrong? Open the feat in Today and use **Undo**. The verdict still counts as one of the 3.
+- Tapped it by mistake, or is the verdict clearly wrong? Open the feat in Today and use **Undo**. The feat disappears and its XP is reversed. The verdict still counts as one of the 3.
 
 ### 5.8 Buttons on a quest
 
@@ -606,7 +606,7 @@ The phone reminds you, also when the app is closed:
 The gear on Status → **App lock** is off until you switch it on. Then the app asks for your fingerprint when it starts, and after 5 minutes away. The phone's PIN works too, and is the only choice when the phone has no fingerprint saved. Your phone needs a screen lock for it. While it is on, screenshots are blocked and the list of recent apps shows a blank screen.
 
 ### Sounds
-Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status. The sound of phone notifications is separate: change it in the phone's settings.
+The start of the app, tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status. The sound of phone notifications is separate: change it in the phone's settings.
 
 ### Backup
 **Export a backup every week** from the gear on Status. **Send or upload** puts the file in Google Drive, for example. **Save to this phone** puts it in a folder you choose, but then copy it elsewhere too: a file on this phone is lost with the phone. It also completes *Seal the Records*. The file is readable text, so keep it private.

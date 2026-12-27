@@ -8,10 +8,10 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return new Date(toMs(date) + days * DAY_MS).toISOString().slice(0, 10); // throws RangeError on an invalid date
 }
 
-/** True for a real calendar date written as 'YYYY-MM-DD'. */
+/** True for a real calendar date written as 'YYYY-MM-DD'. Dates are compared as text, which breaks after the year 9999. */
 export function isDate(text: string): boolean {
   const ms = /^\d{4}-\d{2}-\d{2}$/.test(text) ? toMs(text) : Number.NaN;
-  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+  return !Number.isNaN(ms) && text < '2200' && new Date(ms).toISOString().slice(0, 10) === text;
 }
 
 /** 'HH:MM' on a 24-hour clock. */
