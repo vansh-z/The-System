@@ -47,7 +47,7 @@ Run test, typecheck and lint before calling any task done.
 - Stats: HP, INT and CHA come from quest attribute XP. **STR comes only from PRs. DET comes only from streak milestones. Wealth changes only through transactions the user enters.** There are no free stat points.
 - Quest schedules are seed data (`src/config/seed.ts`), never hard-coded logic.
 - No network calls in V1. Only Expo SDK modules and plain-JS libraries, so the app keeps running in Expo Go. Add packages with `npx expo install`.
-- Use the colours in `src/ui/theme.ts`: blue, navy, black. Red (`danger`) is only for penalties, FAIL, the Penalty Zone and over-budget figures.
+- Use the colours in `src/ui/theme.ts`: neon blue on true black. Red (`danger`) is only for penalties, FAIL, the Penalty Zone and over-budget figures.
 - Never ship Solo Leveling names, quotes, logos, artwork, fonts or sounds. All wording is original.
 - Write engine tests first (TDD). Every engine rule in `plan.md` §18 needs a test.
 

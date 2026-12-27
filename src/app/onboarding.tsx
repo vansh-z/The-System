@@ -69,7 +69,7 @@ export default function Onboarding() {
         <Field label="Startup pay day" hint="Day of the month." value={startupDay} onChange={setStartupDay} numeric />
       </Panel>
       <Panel title="Your quests">
-        <Row label="Weekdays" value="20–21 mandatory quests" />
+        <Row label="Weekdays" value="20–22 mandatory quests" />
         <Row label="Rest day" value="Sunday, no penalties" />
         <Row label="Penalties" value="₹100, at most ₹500 a month" />
         <Text style={text.muted}>

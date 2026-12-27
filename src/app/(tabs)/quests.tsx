@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { CHAINS } from '@/config/rules';
 import { dateOf } from '@/engine/dates';
-import { DAY_PARTS, dayResults, partOfDay, questsIn, questsOn, stillOpen } from '@/engine/quests';
+import { DAY_PARTS, dayResults, isBonus, partOfDay, questsIn, questsOn, stillOpen } from '@/engine/quests';
 import type { QuestInstance } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { Choices } from '@/ui/Choices';
@@ -94,8 +94,8 @@ function Today({ instances, at }: { instances: QuestInstance[]; at: string }) {
         <Text style={text.muted}>
           {formatDate(today)} · {total > 0 ? `${day!.done}/${total} mandatory quests done` : 'no mandatory quests'}
         </Text>
-        {DAY_PARTS.map((part) => {
-          const group = quests.filter((quest) => partOfDay(quest.timeStart) === part);
+        {[...DAY_PARTS, 'Bonus'].map((part) => {
+          const group = quests.filter((quest) => (isBonus(quest) ? 'Bonus' : partOfDay(quest.timeStart)) === part);
           return (
             group.length > 0 && (
               <View key={part} style={styles.group}>

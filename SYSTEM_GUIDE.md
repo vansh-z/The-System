@@ -31,7 +31,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | Onboarding, live Status window, alerts and the morning report |
 | Quest lists, week schedule, quest editor, urgent quests and days off |
 | Phone notifications and the app lock |
-| COMPLETE, FAIL, Undo, Excuse, Reschedule, corrections and notes |
+| COMPLETE, FAIL, Undo, one Reschedule, corrections and notes |
 | To-dos for today and tomorrow |
 | Personal records, streaks and sounds |
 | Titles, ranks, job and skills with their progress |
@@ -92,9 +92,9 @@ Five stats start at **1**. Wealth starts at **₹1,000**.
 No stat ever drops because you missed a quest. Wealth is the exception to "never drops", because it follows your real savings: it falls if you spend from them.
 
 ### HP
-Fed by Awaken, Swim, Morning Fuel, Strength Training, Evening Fuel, Evening Walk, Easy Swim, Lights Out, and the weekly gym and swim minimums.
+Fed by Awaken, Swim, Morning Fuel, Strength Training, Evening Fuel, Marinate Chicken, Evening Walk, Easy Swim, Lights Out, the weekly gym and swim minimums, and the weekend bonus quests.
 
-A perfect week gives **770 HP XP**, or about 1.5 points.
+A perfect week gives about **750 HP XP**, or 1.5 points, without bonus quests.
 
 ### INT
 Fed by Morning DSA, Startup Execution, AI/ML Study, LTM Office Work, Deep Study, Research Evening, Duolingo, German Practice, Weekend Project, their weekly minimums, contests and papers.
@@ -258,7 +258,7 @@ For a count of days or weeks in a row, you see your current run. Once you reach 
 | To-do | Your own tasks | No |
 | System | Created by the System: penalty, recovery, Job Change | No |
 
-Every number below is a default that you will be able to edit in the app.
+You can edit times, days, notes and penalties in the app. **Rewards are fixed.**
 
 ### 5.2 Daily quests
 
@@ -273,12 +273,13 @@ Every number below is a default that you will be able to edit in the app.
 | **AI/ML Study**: one topic, with a note | 12:30–13:15 | Mon–Fri | 20 | INT | Weekly minimum |
 | **LTM Office Work**: one outcome, no company data | 14:30–17:30 | Mon–Fri | 20 | INT | No money |
 | **Strength Training**: at least 30 min | 17:30–19:00 | Mon–Fri | 40 | HP | Weekly minimum |
-| **Evening Fuel**: 250 g chicken with curd + 500 ml milk | 19:00–20:30 | Daily | 10 | HP | No money |
+| **Evening Fuel**: 250 g chicken + 500 ml milk | 19:00–20:30 | Daily | 5 | HP | No money |
 | **Evening Walk**: 30 min | 20:30–21:00 | Mon–Sat | 10 | HP | No money |
 | **Close Work / Deep Study** *(optional)* | 21:00–22:15 | Mon–Fri | 20 | INT | Nothing |
 | **Research Evening**: paper notes | 22:15–22:45 | Mon, Wed, Fri | 20 | INT | Counts toward weekly minimum |
 | **Expense Log**: enter expenses or tap *No spend* | 22:45 | Daily | 10 | — | Expense streak resets |
 | **Plan Tomorrow**: completes at 3 to-dos | 22:45 | Daily | 10 | — | No money |
+| **Marinate Chicken**: curd and marinade, enough for 2 days | 22:45 | Every 2nd night, starting 1 January | 5 | HP | No money |
 | **Lights Out**: in bed, screens off | before 00:00 | Daily | 20 | HP | **₹100**, sleep streak resets |
 | **Duolingo**: one German lesson | Any time | Daily, until classes start | 5 | INT | No money |
 | **German Practice**: 30–45 min, with a note | To be decided | Mon–Sat, once classes start (expected March 2027) | 40 | INT | **₹100**, German streak resets |
@@ -398,6 +399,14 @@ Course installments and further applications or reports have dates only you know
 ### 5.7 Urgent, side and to-do quests
 - **Urgent:** a real deadline, such as an installment or an application. 20 XP, or 40 for Germany items. Missing it costs **₹100** and adds a Recovery quest worth 20 XP. Add one in **Quests → Urgent**. Status shows it from 3 days before the deadline.
 - **Side:** each is offered once a month. An online course, technical blog post, merged open-source PR and mock interview give 40 INT XP each. Portfolio update and full-stack practice give 20 INT XP each. A haircut or grooming gives 10 CHA XP.
+- **Bonus (Saturday and Sunday):** enter your distance, and go further for more. Never a penalty, and ignoring one costs nothing. The secret level also unlocks a hidden title.
+
+| Bonus quest | 40 XP | 70 XP | Secret |
+|---|---|---|---|
+| **Long Run** | 10 km | 15 km | 20 km |
+| **Long Swim** | 1.5 km | 2 km | 3 km |
+| **Long Ride** | 30 km | 50 km | 80 km |
+
 - **To-do:** 10 XP each, for the first **5 a day** only. You can tag one with HP, INT or CHA.
 
 ### 5.8 Buttons on a quest
@@ -406,10 +415,9 @@ Course installments and further applications or reports have dates only you know
 |---|---|
 | **COMPLETE** | Pays XP once. Some quests need a note first, Morning DSA asks for your problem counts, and bills open a prefilled money form. |
 | **FAIL** | Asks once to confirm, then fails the quest. Any penalty appears immediately. |
-| **Excuse** | Needs a reason. No XP, no penalty, streak safe. |
-| **Reschedule** | Once, up to 7 days later. No penalty, streak safe. |
+| **Reschedule once** | Bonus quests and to-dos: up to 7 days later. Main quests: moves the due date. Daily quests can't move. |
 | **Undo** | Available until the quest locks. Reverses the XP or the penalty. |
-| **Correction** | Up to 7 days after locking, with a reason. Changes a failed quest to completed or excused. |
+| **Correction** | Up to 7 days after locking, with a reason. For a quest that you did and forgot to tap: changes it from failed to completed. |
 
 To correct a quest of a past day, open **Quests → Week**, tap the day, and tap the quest.
 
@@ -417,12 +425,14 @@ To correct a quest of a past day, open **Quests → Week**, tap the day, and tap
 
 | You want to | Do this |
 |---|---|
-| Change a time, day, reward, stat or penalty | **Quests → Edit**, or **Edit quest** in the quest window |
+| Change a time, day, note or penalty | **Quests → Edit**, or **Edit quest** in the quest window |
 | Add a quest | **Quests → Edit → New quest**. Milestones: **Main**. Deadlines: **Urgent**. |
 | Stop a quest for a while | **Pause** in the editor |
 | Remove a quest | **Archive** in the editor. Its history stays, and it can come back from **Edit → Archived**. |
 | Change a goal's number, such as *Budget Discipline* or *Gym Minimum* | Open it in the editor |
 
+- A reward never changes. You choose it once, when you add your own quest.
+- Did you marinate on another night? Open *Marinate Chicken* in the editor and choose its next day.
 - A change starts with the next day, week or month. Quests already on your list stay as they are.
 - Milestones and urgent quests change at once, because there is only one of each.
 - If you pause a quest that a goal counts, such as Strength Training, the app offers to pause *Gym Minimum* and *Glow Up* too. Otherwise the goal fails, and *Gym Minimum* costs ₹100.
@@ -432,7 +442,7 @@ To correct a quest of a past day, open **Quests → Week**, tap the day, and tap
 ### 5.10 Days off
 For illness, travel or holidays, open **Quests → Week → Plan days off**. Mandatory quests on those days are excused: no penalty, and streaks don't break.
 
-- A weekly goal is excused only when the days off cover Monday to Sunday. For a shorter break, excuse or correct the goal yourself.
+- A weekly goal is excused only when the days off cover Monday to Sunday. A shorter break doesn't excuse it.
 - An urgent quest can still be done until its deadline. If the deadline passes during days off, it costs nothing.
 - You can end days off early. Today's quests come back.
 
@@ -454,9 +464,9 @@ For illness, travel or holidays, open **Quests → Week → Plan days off**. Man
 | Reach a Wealth step | 100–1,000 | Title |
 | Survive the Penalty Zone | 40 | First time: title *Comeback* |
 
-**Daily Quest clear** means every mandatory **daily** quest that day is done. Bills, reviews and goals don't count towards it. Excused quests are allowed, but none may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start).
+**Daily Quest clear** means every mandatory **daily** quest that day is done. Bills, reviews and goals don't count towards it. Days off are allowed, but no quest may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start), and one more on a marinating night.
 
-**A perfect weekday** with one medium DSA problem is worth 310 XP on Monday, Wednesday and Friday, and 290 XP on Tuesday and Thursday, plus the 20 XP clear bonus. Once German Practice replaces Duolingo, add 35.
+**A perfect weekday** with one medium DSA problem is worth 305 XP on Monday, Wednesday and Friday, and 285 XP on Tuesday and Thursday, plus 5 on a marinating night and the 20 XP clear bonus. Once German Practice replaces Duolingo, add 35.
 
 ### 6.2 Titles and achievements
 Titles are cosmetic. Tap **Wear** in **Records → Titles** and it shows on your Status window.
@@ -470,6 +480,7 @@ Titles are cosmetic. Tap **Wear** in **Records → Titles** and it shows on your
 | Self-care | *Well Kept* (first Self-Care Week) · *Glow Up* (first) · *Charismatic* (CHA 25) · *Magnetic* (12 Glow Ups, hidden) |
 | Records | *First Record* · *Record Breaker* (10) · *Limit Breaker* (50) · *Hundred Club* (any lift 100 kg estimated max, hidden) |
 | Gym and swim | Iron titles (10 sessions, 50 sessions, 12 weeks) · *Tide Walker* (25 swims) · *Tidebreaker* (2 km) |
+| Bonus | *Horizon Breaker* (run 20 km) · *Deep Current* (swim 3 km) · *Endless Road* (ride 80 km), all hidden |
 | Coding | *Pattern Seeker*, *Problem Slayer*, *Code Sage* · Arena titles (first contest, 10 contests, rating 1600) |
 | Startup | *Builder* (50 blocks) · *Founder's Grind* (200 blocks) |
 | Research | *Deep Diver* · *Scholar* · *Reproducer* · *Author* |
@@ -496,7 +507,7 @@ Hidden ones show as "???" in the app until you unlock them.
 | Your own quest with a penalty switched on | Your amount | Same caps |
 | Any other mandatory quest | **₹0** | Any linked streak resets, adherence drops |
 
-**Never penalized:** optional, side and to-do quests, rest-day quests, excused or rescheduled quests, main milestones, and money or review quests.
+**Never penalized:** optional, side and to-do quests, rest-day quests, quests on days off, rescheduled quests, main milestones, and money or review quests.
 
 ### 7.2 Caps
 
@@ -624,4 +635,4 @@ Month 1 is January 2027. Each step pays once. The plan ends 2027 at about ₹3,0
 
 **Strict by design, worth watching once you play:**
 - **A Daily Quest clear is strict.** One missed face wash on a 20-quest day blocks it, and the Job Change needs 14 clears in a row.
-- **Weekend Project has one chance a week.** It is scheduled only on Saturday and its weekly minimum is 1, so missing that session leads to the ₹100 penalty unless you move it to Sunday or excuse the weekly quest.
+- **Weekend Project has one chance a week.** It is scheduled only on Saturday and its weekly minimum is 1, so missing that session leads to the ₹100 penalty unless days off cover the whole week. It can't be moved.

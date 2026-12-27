@@ -3,24 +3,25 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  canReschedule,
   completeQuest,
   correctQuest,
-  excuseQuest,
   failQuest,
   rescheduleDates,
   rescheduleQuest,
   undoProblem,
   undoQuest,
 } from '@/engine/actions';
-import { RECORD_QUESTS } from '@/config/rules';
+import { BONUS_LEVELS, RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
-import { NOT_NEEDED } from '@/engine/quests';
+import { isBonus, NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
 import { correctionProblem, overrideReason } from '@/engine/tick';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
 import type { QuestInstance, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
+import { formatKm } from '@/lib/measures';
 import { formatINR } from '@/lib/money';
 
 import { Choices } from './Choices';
@@ -71,6 +72,9 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
   const template = state.templates.find(({ id }) => id === quest.templateId);
   // A one-off quest with an answer is history. A to-do and the System's own quests have no editor.
   const editable = template !== undefined && template.category !== 'todo' && (template.recurrence.kind !== 'once' || pending);
+  const levels = BONUS_LEVELS[quest.templateId];
+  /** The furthest so far, which decides whether the secret level still is one. */
+  const furthest = Math.max(0, ...state.instances.map((q) => (q.templateId === quest.templateId && q.distanceM) || 0));
   const overdue = quest.dueDate !== null && quest.dueDate < dateOf(at);
 
   return (
@@ -78,9 +82,13 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       <Text accessibilityRole="header" style={text.value}>
         {quest.name}
       </Text>
-      <Text style={text.label}>{[quest.category, time].filter(Boolean).join(' · ')}</Text>
+      <Text style={text.label}>{[isBonus(quest) ? 'bonus' : quest.category, time].filter(Boolean).join(' · ')}</Text>
       {quest.description !== '' && <Text style={text.body}>{quest.description}</Text>}
-      <Row label="Reward" value={rewardText(quest)} />
+      {!levels && <Row label="Reward" value={rewardText(quest)} />}
+      {levels?.map(({ metres, xp, secret }) => (
+        <Row key={metres} label={formatKm(metres)} value={secret && furthest < metres ? '??? · secret reward' : `+${xp} XP · ${quest.stat}${secret ? ' · title' : ''}`} />
+      ))}
+      {quest.distanceM !== null && <Row label="Distance" value={formatKm(quest.distanceM)} />}
       {streak && (
         <Row
           label="Streak"
@@ -142,8 +150,8 @@ type AnswerProps = { quest: QuestInstance; today: string; leftoverPaise: number 
 
 function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalty: string | null }) {
   const { act, problem } = useAction();
-  const [step, setStep] = useState<'answer' | 'fail' | 'excuse' | 'move'>('answer');
-  const [reason, setReason] = useState('');
+  const [step, setStep] = useState<'answer' | 'fail' | 'move'>('answer');
+  const [dueDate, setDueDate] = useState('');
   const { fields, input, ready } = useCompletion(quest, today, leftoverPaise);
 
   const run = (action: Parameters<typeof act>[0]) => {
@@ -165,23 +173,24 @@ function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalt
       </>
     );
   }
-  if (step === 'excuse') {
+  const dates = rescheduleDates(quest, today);
+  if (step === 'move' && quest.category === 'main') {
     return (
       <>
-        <Field label="Reason" value={reason} onChange={setReason} hint="Excused quests cost nothing and give no XP." />
+        <Text style={text.body}>You can move the due date once. After that it stays.</Text>
+        <Field label="New due date" hint="Year-month-day, for example 2027-09-30." value={dueDate} onChange={setDueDate} maxLength={10} />
         <View style={styles.buttons}>
           {back}
           <SystemButton
-            label="Excuse"
-            disabled={reason.trim() === ''}
-            onPress={() => run((state, now) => excuseQuest(state, now, quest.id, reason))}
+            label="Move once"
+            disabled={dueDate.trim() === ''}
+            onPress={() => run((state, now) => rescheduleQuest(state, now, quest.id, dueDate.trim()))}
           />
         </View>
         <Problem text={problem} />
       </>
     );
   }
-  const dates = rescheduleDates(quest, today);
   if (step === 'move') {
     return (
       <>
@@ -212,12 +221,7 @@ function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalt
         </View>
       )}
       <Problem text={problem} />
-      {quest.lockAt !== null && (
-        <View style={styles.buttons}>
-          <SystemButton label="Excuse" tone="quiet" onPress={() => setStep('excuse')} />
-          {dates.length > 0 && <SystemButton label="Reschedule" tone="quiet" onPress={() => setStep('move')} />}
-        </View>
-      )}
+      {canReschedule(quest) && <SystemButton label="Reschedule once" tone="quiet" onPress={() => setStep('move')} />}
     </>
   );
 }
@@ -226,31 +230,21 @@ function Answer({ quest, penalty, today, leftoverPaise }: AnswerProps & { penalt
 function Correct({ quest, today, leftoverPaise }: AnswerProps) {
   const { act, problem } = useAction();
   const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<'COMPLETED' | 'EXCUSED'>('COMPLETED');
   const [reason, setReason] = useState('');
   const { fields, input, ready } = useCompletion(quest, today, leftoverPaise);
   if (!open) return <SystemButton label="Correct" tone="quiet" onPress={() => setOpen(true)} />;
   return (
     <>
-      <Text style={text.body}>What really happened? The correction is recorded with your reason, and a penalty is taken back.</Text>
-      <Choices
-        label="Correct status"
-        options={[
-          { value: 'COMPLETED', label: 'I completed it' },
-          { value: 'EXCUSED', label: 'Excuse it' },
-        ]}
-        value={to}
-        onChange={setTo}
-      />
-      {to === 'COMPLETED' && fields}
+      <Text style={text.body}>Did you complete it, and forget to tap? The correction is recorded with your reason, and a penalty is taken back.</Text>
+      {fields}
       <Field label="Reason" value={reason} onChange={setReason} maxLength={120} />
       <View style={styles.buttons}>
         <SystemButton label="Back" tone="quiet" onPress={() => setOpen(false)} />
         <SystemButton
-          label="Correct"
-          disabled={reason.trim() === '' || (to === 'COMPLETED' && !ready)}
+          label="I completed it"
+          disabled={reason.trim() === '' || !ready}
           onPress={() => {
-            if (act((state, now) => correctQuest(state, now, quest.id, { ...input, to, reason }))) close();
+            if (act((state, now) => correctQuest(state, now, quest.id, { ...input, reason }))) close();
           }}
         />
       </View>

@@ -17,6 +17,8 @@ const PROBLEMS: Record<string, string> = {
   bad_time: 'Enter the time as 24-hour HH:MM, for example 18:30.',
   note_required: 'Write the note first.',
   problems_required: 'Enter how many problems you solved, or choose Revision only.',
+  bad_distance: 'Enter the distance in kilometres. It counts from the first level.',
+  cannot_reschedule: 'This quest can not be moved, or it was moved once already.',
   reason_required: 'Write a reason first.',
   not_pending: 'This quest already has an answer.',
   not_yet: 'This quest was moved to a later day.',

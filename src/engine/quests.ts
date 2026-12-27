@@ -1,5 +1,5 @@
 /** Quest schedules, daily results and completion rewards (plan §6.5, §7). */
-import { CHAINS, CORRECTION_MAX_DAYS, JOURNEY_START, REVISION_XP, SYSTEM_STREAK_PCT, URGENT_SOON_DAYS } from '../config/rules';
+import { BONUS_LEVELS, CHAINS, CORRECTION_MAX_DAYS, JOURNEY_START, REVISION_XP, SYSTEM_STREAK_PCT, URGENT_SOON_DAYS } from '../config/rules';
 import { addDays, dateOf, daysBetween, monthEnd, monthOf, monthStart, noonAfter, weekStart, weekday } from './dates';
 import { runs, type Outcome, type Run } from './streaks';
 import type { Category, LocalDate, Now, QuestInstance, QuestTemplate, Settings, Stamp, State, XpTiers } from './types';
@@ -63,6 +63,8 @@ function scheduled(template: QuestTemplate, date: LocalDate): Occurrence | null 
       return { ...ALWAYS, periodKey: 'once', scheduledDate: date, lockAt: null };
     case 'weekly':
       return rule.days.includes(weekday(date)) ? singleDay(date) : null;
+    case 'everyNDays':
+      return daysBetween(rule.anchor, date) % rule.n === 0 ? singleDay(date) : null;
     case 'everyNWeeks': {
       const weeks = daysBetween(weekStart(rule.anchor), weekStart(date)) / 7;
       return weeks >= 0 && weeks % rule.n === 0 && weekday(date) === rule.day ? singleDay(date) : null;
@@ -127,6 +129,7 @@ export function createInstance(template: QuestTemplate, when: Occurrence, settin
     statusReason: null,
     note: null,
     tierCounts: null,
+    distanceM: null,
     resolvedAt: null,
     rescheduledFromId: null,
     transactionId: null,
@@ -140,8 +143,12 @@ export function tierXp(tiers: XpTiers, counts: XpTiers): number | null {
   return keys.reduce((sum, key) => sum + tiers[key] * counts[key], 0) || null;
 }
 
+/** The level a distance reaches in a bonus quest, or undefined when it is too short. */
+const bonusLevel = ({ templateId, distanceM }: QuestInstance) =>
+  BONUS_LEVELS[templateId]?.findLast(({ metres }) => metres <= (distanceM ?? 0));
+
 export const questXp = (quest: QuestInstance): number =>
-  quest.xpTiers ? ((quest.tierCounts && tierXp(quest.xpTiers, quest.tierCounts)) ?? REVISION_XP) : quest.xp;
+  quest.xpTiers ? ((quest.tierCounts && tierXp(quest.xpTiers, quest.tierCounts)) ?? REVISION_XP) : (bonusLevel(quest)?.xp ?? quest.xp);
 
 /** One day of mandatory quests. */
 export type DayResult = {
@@ -203,11 +210,14 @@ export const NOT_NEEDED = 'not_needed';
 const isListed = (quest: QuestInstance) => quest.statusReason !== NOT_NEEDED;
 
 const TODAY_CATEGORIES: Category[] = ['daily', 'todo', 'monthly', 'urgent', 'system'];
+/** A side quest of one day is a bonus quest. The others are open all month, and have their own list. */
+export const isBonus = (quest: QuestInstance) => quest.category === 'side' && isSingleDay(quest);
+const isForToday = (quest: QuestInstance) => TODAY_CATEGORIES.includes(quest.category) || isBonus(quest);
 
 /** What the Today list shows for a date: timed quests in order, then the rest. */
 export const questsOn = (instances: QuestInstance[], date: LocalDate): QuestInstance[] =>
   instances
-    .filter((quest) => quest.scheduledDate === date && TODAY_CATEGORIES.includes(quest.category) && isListed(quest))
+    .filter((quest) => quest.scheduledDate === date && isForToday(quest) && isListed(quest))
     .sort((a, b) => (a.timeStart ?? '99:99').localeCompare(b.timeStart ?? '99:99') || a.sortOrder - b.sortOrder);
 
 /** The list for any date. Days ahead are worked out from the templates and never stored (plan §7.5). */
@@ -231,7 +241,7 @@ export const stillOpen = (instances: QuestInstance[], at: Stamp): QuestInstance[
     (quest) =>
       quest.scheduledDate < dateOf(at) &&
       isListed(quest) &&
-      TODAY_CATEGORIES.includes(quest.category) &&
+      isForToday(quest) &&
       (quest.status === 'PENDING' ||
         (quest.resolvedAt !== null &&
           dateOf(quest.resolvedAt) === dateOf(at) &&

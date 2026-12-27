@@ -17,8 +17,8 @@ draw() { # file, size, viewBox, content
   printf '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s">%s</svg>' "$2" "$2" "$3" "$4" |
     magick -background none svg:- -strip "PNG32:$1"
 }
-back='<defs><radialGradient id="g"><stop offset="0" stop-color="#0F2A52"/><stop offset="1" stop-color="#03060D"/></radialGradient></defs><rect width="108" height="108" fill="url(#g)"/>'
-blue="$(mark '#2F80FF' '#7CC4FF')"
+back='<defs><radialGradient id="g"><stop offset="0" stop-color="#08206E"/><stop offset="1" stop-color="#000000"/></radialGradient></defs><rect width="108" height="108" fill="url(#g)"/>'
+blue="$(mark '#1F51FF' '#4F9BFF')"
 white="$(mark '#FFFFFF' '#FFFFFF')"
 
 draw android-icon-background.png 512 '0 0 108 108' "$back"

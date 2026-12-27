@@ -1,5 +1,5 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { BONUS_LEVELS, MAX_BONUS_METRES, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
@@ -42,17 +42,22 @@ export type CompleteInput = {
   tiers?: XpTiers;
   /** DSA: a session with no new problem. */
   revisionOnly?: boolean;
+  /** Bonus quests: how far it was. */
+  distanceM?: number;
   /** Changes to the prefilled money form. */
   money?: Partial<Omit<TransactionInput, 'id' | 'type'>>;
 };
 
-/** Checks the note and problem counts, and stores them on the quest. */
+/** Checks the note, problem counts and distance, and stores them on the quest. */
 function fillIn(tx: Tx, quest: QuestInstance, input: CompleteInput): QuestInstance {
   const note = text(input.note);
   need(quest.notePrompt === null || note !== null, 'note_required');
   const solved = quest.xpTiers && input.tiers ? tierXp(quest.xpTiers, input.tiers) : null;
   need(!quest.xpTiers || solved !== null || input.revisionOnly === true, 'problems_required');
-  tx.update('instances', quest.id, { note, tierCounts: solved === null ? null : input.tiers });
+  const levels = BONUS_LEVELS[quest.templateId];
+  const { distanceM = 0 } = input;
+  need(!levels || (Number.isSafeInteger(distanceM) && distanceM >= levels[0].metres && distanceM <= MAX_BONUS_METRES), 'bad_distance');
+  tx.update('instances', quest.id, { note, tierCounts: solved === null ? null : input.tiers, distanceM: levels ? distanceM : null });
   return questById(tx, quest.id);
 }
 
@@ -130,20 +135,15 @@ export function undoQuest(state: State, now: Now, id: string): Result {
   });
 }
 
-export function excuseQuest(state: State, now: Now, id: string, reason: string): Result {
-  return act(state, now, (tx, at) => {
-    const quest = questById(tx, id);
-    need(quest.status === 'PENDING', 'not_pending');
-    need(quest.lockAt !== null, 'never_fails');
-    need(text(reason) !== null, 'reason_required');
-    tx.update('instances', id, { status: 'EXCUSED', statusReason: text(reason), resolvedAt: at });
-  });
+/** Main quests with a due date, bonus quests and to-dos move, and only once. Daily quests never do (plan §7.3). */
+export function canReschedule(quest: QuestInstance): boolean {
+  if (quest.rescheduledFromId !== null) return false;
+  return quest.category === 'main' ? quest.dueDate !== null : ['side', 'todo'].includes(quest.category) && isSingleDay(quest);
 }
 
-/** The days a quest can move to: once, and at most a week later. Empty when it can't move. */
+/** The days a bonus quest or to-do can move to: at most a week later. A main quest takes any later date. */
 export function rescheduleDates(quest: QuestInstance, today: LocalDate): LocalDate[] {
-  const movable = isSingleDay(quest) && !quest.rescheduledFromId && !['urgent', 'system'].includes(quest.category);
-  if (!movable) return [];
+  if (quest.category === 'main' || !canReschedule(quest)) return [];
   const from = quest.scheduledDate;
   return eachDay(addDays(from, 1), addDays(from, RESCHEDULE_MAX_DAYS)).filter((date) => date >= today);
 }
@@ -152,9 +152,16 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
   return act(state, now, (tx, at) => {
     const quest = questById(tx, id);
     need(quest.status === 'PENDING', 'not_pending');
-    const dates = rescheduleDates(quest, dateOf(at));
-    need(dates.length > 0, 'cannot_reschedule');
-    need(dates.includes(to), 'bad_date');
+    need(canReschedule(quest), 'cannot_reschedule');
+    if (quest.category === 'main') {
+      need(isDate(to) && to > dateOf(at) && to !== quest.dueDate, 'bad_date');
+      // A milestone has one instance, so its due date moves in place.
+      tx.update('instances', id, { dueDate: to, rescheduledFromId: id });
+      tx.update('templates', quest.templateId, { dueDate: to });
+      tx.audit(at, 'quest', id, 'reschedule', to);
+      return;
+    }
+    need(rescheduleDates(quest, dateOf(at)).includes(to), 'bad_date');
     tx.update('instances', id, { status: 'RESCHEDULED', statusReason: to, resolvedAt: at });
     // Another day of the same quest may have moved there before.
     const taken = tx.get('instances', `${quest.templateId}:${to}-moved`) !== undefined;
@@ -173,9 +180,9 @@ export function rescheduleQuest(state: State, now: Now, id: string, to: LocalDat
   });
 }
 
-export type Correction = CompleteInput & { to: 'COMPLETED' | 'EXCUSED'; reason: string };
+export type Correction = CompleteInput & { reason: string };
 
-/** Fixes a quest that failed at its lock, for example because the player forgot to tap. */
+/** Completes a quest that failed at its lock because the player forgot to tap. */
 export function correctQuest(state: State, now: Now, id: string, input: Correction): Result {
   return act(state, now, (tx, at) => {
     const quest = questById(tx, id);
@@ -184,13 +191,9 @@ export function correctQuest(state: State, now: Now, id: string, input: Correcti
     const reason = text(input.reason);
     need(reason !== null, 'reason_required');
     voidPenalty(tx, id, at);
-    if (input.to === 'EXCUSED') {
-      tx.update('instances', id, { status: 'EXCUSED', statusReason: reason, resolvedAt: at });
-    } else {
-      const filled = fillIn(tx, quest, input);
-      if (filled.moneyAction) payFor(tx, filled, filled.moneyAction, input, at);
-      complete(tx, filled, at, reason);
-    }
+    const filled = fillIn(tx, quest, input);
+    if (filled.moneyAction) payFor(tx, filled, filled.moneyAction, input, at);
+    complete(tx, filled, at, reason);
     tx.audit(at, 'quest', id, 'correct', reason);
   });
 }

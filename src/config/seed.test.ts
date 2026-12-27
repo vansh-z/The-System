@@ -18,8 +18,8 @@ describe('seed quests (plan §8)', () => {
 
   it.each([
     ['Monday', '2027-01-04', 21, 21],
-    ['Tuesday', '2027-01-05', 20, 20],
-    ['Saturday', '2027-01-09', 16, 16],
+    ['Tuesday, a marinating night', '2027-01-05', 21, 21],
+    ['Saturday, a marinating night', '2027-01-09', 17, 17],
     ['Sunday', '2027-01-10', 12, 11],
   ])('%s has the mandatory quests the guide promises', (_, date, before, after) => {
     const mandatory = (quests: QuestTemplate[]) => daily(quests, date).filter((quest) => quest.mandatory).length;
@@ -38,8 +38,8 @@ describe('seed quests (plan §8)', () => {
       }, 0);
     };
     const clearsAndTodos = 7 * 20 + 21 * 10;
-    expect(weekXp(duringDuolingo) + clearsAndTodos).toBe(2500);
-    expect(weekXp(duringClasses) + clearsAndTodos).toBe(2705);
+    expect(weekXp(duringDuolingo) + clearsAndTodos).toBe(2480);
+    expect(weekXp(duringClasses) + clearsAndTodos).toBe(2685);
   });
 
   it('charges ₹100 only where the plan says so', () => {

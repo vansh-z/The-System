@@ -60,7 +60,7 @@ export function reopen(tx: Tx, quest: QuestInstance, at: Stamp): void {
   startUndo(tx, at);
   tx.reopened.add(quest.scheduledDate);
   tx.setReward(`quest:${quest.id}`, {}, at, `${quest.name} (reversed)`);
-  tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null, tierCounts: null });
+  tx.update('instances', quest.id, { status: 'PENDING', statusReason: null, resolvedAt: null, tierCounts: null, distanceM: null });
 }
 
 function generate(tx: Tx, date: LocalDate): void {

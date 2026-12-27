@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, space, text } from './theme';
+import { colors, glow, space, text } from './theme';
 
 type Props<T> = {
   /** Read out by screen readers before the options. */
@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
   },
   oneRow: { flexWrap: 'nowrap', gap: space.xs },
   column: { flexBasis: 0, minWidth: 0, paddingHorizontal: 0 },
-  selected: { borderColor: colors.systemBlue, backgroundColor: colors.navyDeep },
+  selected: { borderColor: colors.systemBlue, boxShadow: glow(colors.systemBlue), backgroundColor: colors.navyDeep },
   selectedText: { color: colors.glowBlue },
 });

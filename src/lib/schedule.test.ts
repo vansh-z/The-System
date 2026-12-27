@@ -12,6 +12,7 @@ it.each([
   [{ kind: 'monthly', day: 5 }, 'Monthly, day 5'],
   [{ kind: 'monthly', day: 'lastSunday' }, 'Monthly, last Sunday'],
   [{ kind: 'everyNWeeks', n: 2, anchor: '2027-01-04', day: 7 }, 'Every 2 weeks on Sun'],
+  [{ kind: 'everyNDays', n: 2, anchor: '2027-01-01' }, 'Every 2 days'],
   [{ kind: 'once' }, 'Once'],
 ] as const)('%o reads %s', (recurrence, text) => {
   expect(scheduleText(structuredClone(recurrence) as Parameters<typeof scheduleText>[0])).toBe(text);

@@ -16,6 +16,9 @@ const start = (templates: QuestTemplate[], over: Partial<State> = {}) =>
   new Game(state({ templates, ...over }), at(MON, '06:00'));
 const xp = (game: Game) => status(game.state).totalXp;
 
+/** Something for one day that can move. */
+const todo = template('Q', { category: 'todo', mandatory: false, recurrence: { kind: 'once', date: MON } });
+
 describe('COMPLETE', () => {
   it('gives global XP and the same attribute XP to the quest stat', () => {
     const game = start([template('Q', { xp: 499, stat: 'HP' }), template('R', { xp: 1, stat: 'HP' })]);
@@ -56,8 +59,8 @@ describe('COMPLETE', () => {
   });
 
   it('refuses a quest whose day has not come', () => {
-    const game = start([template('Q')]);
-    game.run((s) => act.rescheduleQuest(s, at(MON), `Q:${MON}`, '2027-01-08'));
+    const game = start([todo]);
+    game.run((s) => act.rescheduleQuest(s, at(MON), 'Q:once', '2027-01-08'));
     expect(() => act.completeQuest(game.state, at(MON), 'Q:2027-01-08-moved')).toThrow('not_yet');
   });
 
@@ -121,28 +124,20 @@ describe('FAIL, UNDO, excuse and reschedule', () => {
     expect(() => act.undoQuest(game.state, at(TUE, '12:00'), `D01:${MON}`)).toThrow('locked');
   });
 
-  it('excuses with a reason, at no cost', () => {
-    const game = start([QUESTS.awaken]);
-    expect(() => act.excuseQuest(game.state, at(MON), `D01:${MON}`, '')).toThrow('reason_required');
-    game.run((s) => act.excuseQuest(s, at(MON), `D01:${MON}`, 'fever')).tick(at(TUE, '13:00'));
-    expect(game.quest(`D01:${MON}`).status).toBe('EXCUSED');
-    expect(game.state.penalties).toEqual([]);
-  });
-
   it('reschedules once, at most 7 days ahead', () => {
-    const game = start([template('Q')]);
+    const game = start([todo]);
     const move = (id: string, to: string) => (s: State) => act.rescheduleQuest(s, at(MON), id, to);
-    expect(() => move(`Q:${MON}`, '2027-01-12')(game.state)).toThrow('bad_date');
-    expect(() => move(`Q:${MON}`, MON)(game.state)).toThrow('bad_date');
-    game.run(move(`Q:${MON}`, '2027-01-08'));
-    expect(game.quest(`Q:${MON}`).status).toBe('RESCHEDULED');
+    expect(() => move('Q:once', '2027-01-12')(game.state)).toThrow('bad_date');
+    expect(() => move('Q:once', MON)(game.state)).toThrow('bad_date');
+    game.run(move('Q:once', '2027-01-08'));
+    expect(game.quest('Q:once').status).toBe('RESCHEDULED');
     expect(() => move('Q:2027-01-08-moved', '2027-01-09')(game.state)).toThrow('cannot_reschedule');
   });
 
   it('corrects a failed quest for 7 days after the lock, with a reason', () => {
     const game = start([QUESTS.awaken]).tick(at(TUE, '12:00'));
     const fix = (date: string, reason = 'forgot to tap') => (s: State) =>
-      act.correctQuest(s, at(date, '12:30'), `D01:${MON}`, { to: 'COMPLETED', reason });
+      act.correctQuest(s, at(date, '12:30'), `D01:${MON}`, { reason });
     expect(game.quest(`D01:${MON}`).status).toBe('FAILED');
     expect(() => fix(TUE, '')(game.state)).toThrow('reason_required');
     expect(() => fix('2027-01-13')(game.state)).toThrow('too_late');
@@ -181,10 +176,10 @@ describe('templates', () => {
   });
 
   it('changes only future quests when edited', () => {
-    const game = start([template('Q', { xp: 10 })]);
-    game.run((s) => saveTemplate(s, at(MON), template('Q', { xp: 40 }))).tick(at(TUE, '06:00'));
-    expect(game.quest(`Q:${MON}`).xp).toBe(10);
-    expect(game.quest(`Q:${TUE}`).xp).toBe(40);
+    const game = start([template('Q')]);
+    game.run((s) => saveTemplate(s, at(MON), template('Q', { notePrompt: 'What?' }))).tick(at(TUE, '06:00'));
+    expect(game.quest(`Q:${MON}`).notePrompt).toBeNull();
+    expect(game.quest(`Q:${TUE}`).notePrompt).toBe('What?');
   });
 
   it('swaps Duolingo for German Practice the day after the course starts', () => {
@@ -466,10 +461,9 @@ describe('what the quest window offers', () => {
   const fresh = () => new Game(state({ templates: [QUESTS.awaken, template('G01', { category: 'main', recurrence: { kind: 'once' } })] }), at('2027-01-04', '06:00'));
   const D01 = 'D01:2027-01-04';
 
-  it('never fails or excuses a quest that has no lock, because nothing could bring it back', () => {
+  it('never fails a quest that has no lock, because nothing could bring it back', () => {
     const { state: s } = fresh();
     expect(() => act.failQuest(s, at('2027-01-04'), 'G01:once')).toThrow('never_fails');
-    expect(() => act.excuseQuest(s, at('2027-01-04'), 'G01:once', 'later')).toThrow('never_fails');
   });
 
   it('offers undo until the lock, and not for a quest that failed at it', () => {
@@ -482,10 +476,10 @@ describe('what the quest window offers', () => {
   });
 
   it('offers the next 7 days for a reschedule, without days already past', () => {
-    const quest = fresh().quest(D01);
+    const quest = fresh().run((s) => act.addTodo(s, at('2027-01-04'), { id: 't', title: 'Call', date: '2027-01-04', stat: null })).quest('t:once');
     expect(act.rescheduleDates(quest, '2027-01-04')).toEqual(eachDay('2027-01-05', '2027-01-11'));
     expect(act.rescheduleDates(quest, '2027-01-06')[0]).toBe('2027-01-06');
-    expect(act.rescheduleDates(fresh().quest('G01:once'), '2027-01-04')).toEqual([]);
+    expect(act.rescheduleDates(fresh().quest(D01), '2027-01-04')).toEqual([]);
   });
 
   it.each(['24:00', '9:00', '10:60', 'noon'])('rejects a to-do at %s', (time) => {

@@ -30,6 +30,8 @@ export function scheduleText(recurrence: Recurrence): string {
       return 'Once';
     case 'weekly':
       return daysText(recurrence.days);
+    case 'everyNDays':
+      return `Every ${recurrence.n} days`;
     case 'everyNWeeks':
       return `Every ${recurrence.n} weeks on ${WEEKDAYS[recurrence.day - 1]}`;
     case 'monthly':

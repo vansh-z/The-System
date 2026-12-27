@@ -28,6 +28,8 @@ export type Facts = {
   skills: Set<string>;
   /** Times a quest was completed. */
   completed: (templateId: string) => number;
+  /** The longest distance of a bonus quest, in metres. */
+  furthest: (templateId: string) => number;
   /** Times in a row a quest was completed. */
   run: (templateId: string) => Run;
 };
@@ -64,6 +66,7 @@ export function facts(state: State, days: DayResult[]): Facts {
     milestones: new Set(done.flatMap((quest) => quest.achievement ?? [])),
     skills: new Set(done.flatMap((quest) => quest.skill ?? [])),
     completed: (templateId) => counts.get(templateId) ?? 0,
+    furthest: (templateId) => Math.max(0, ...done.filter((quest) => quest.templateId === templateId).map((quest) => quest.distanceM ?? 0)),
     run: (templateId) => questRun([templateId], state.instances),
   };
 }

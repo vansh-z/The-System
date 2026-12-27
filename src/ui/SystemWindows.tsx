@@ -56,7 +56,7 @@ function Window({ notice, state, onClose }: { notice: Notice; state: State; onCl
       return <MorningReport date={notice.date} state={state} onClose={onClose} />;
     case 'level_up':
       return (
-        <Panel title="Level up" alert corners style={styles.solid}>
+        <Panel title="Level up" alert corners>
           <Text style={text.body}>Your level has risen.</Text>
           <Text style={[text.big, styles.middle]}>
             {notice.from} → {notice.to}
@@ -68,7 +68,7 @@ function Window({ notice, state, onClose }: { notice: Notice; state: State; onCl
     case 'unlock': {
       const job = notice.id === 'ASCENDANT';
       return (
-        <Panel title={job ? 'Job change' : 'Rank up'} alert corners style={styles.solid}>
+        <Panel title={job ? 'Job change' : 'Rank up'} alert corners>
           <Text style={text.body}>{job ? 'The trial is complete. You have a job.' : 'The trial is complete. Your rank has risen.'}</Text>
           <Text style={[text.big, styles.middle]}>{job ? JOB_CHANGE.job : notice.id[0]}</Text>
           <Text style={text.muted}>Its title is waiting in Records → Titles.</Text>
@@ -89,7 +89,7 @@ function MorningReport({ date, state, onClose }: { date: string; state: State; o
   const yesterday = addDays(date, -1);
   const report = dayReport(state, yesterday);
   return (
-    <Panel title="Notification" alert corners style={styles.solid}>
+    <Panel title="Notification" alert corners>
       {date === JOURNEY_START && <Text style={text.value}>Day 1. Your journey begins.</Text>}
       <Text style={text.body}>The Daily Quest has arrived.</Text>
       {report && (
@@ -123,7 +123,7 @@ function PenaltyWindow({ penalty, state, onClose }: { penalty: Penalty; state: S
   const quest = state.instances.find(({ id }) => id === penalty.instanceId);
   const canPay = walletBalance(state, 'spending') >= penalty.amountPaise;
   return (
-    <Panel title="Penalty" alert tone="danger" style={styles.solid}>
+    <Panel title="Penalty" alert tone="danger">
       <Text style={text.body}>
         {quest?.name} failed on {formatDate(penalty.incurredOn)}.
       </Text>
@@ -189,11 +189,10 @@ function Banner({ lines, quiet }: BannerProps) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 13, 0.85)' }, // void at 85%
+  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.85)' }, // void at 85%
   center: { flexGrow: 1, justifyContent: 'center', padding: space.md },
-  solid: { backgroundColor: colors.navy },
   middle: { textAlign: 'center' },
-  danger: { color: colors.danger },
+  danger: { color: colors.danger, textShadowColor: colors.danger },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   banner: {
     pointerEvents: 'none',

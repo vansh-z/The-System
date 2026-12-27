@@ -9,10 +9,10 @@ import { act, correctionProblem, overrideReason } from './tick';
 import type { Category, DayOverride, LocalDate, Now, QuestTemplate, Recurrence, Result, Stamp, State } from './types';
 
 const KINDS: Record<Category, Recurrence['kind'][]> = {
-  daily: ['weekly'],
+  daily: ['weekly', 'everyNDays'],
   weekly: ['period'],
   monthly: ['monthly', 'period', 'everyNWeeks'],
-  side: ['period'],
+  side: ['period', 'weekly'],
   main: ['once'],
   urgent: ['once'],
   todo: ['once'],
@@ -34,6 +34,7 @@ function check(quest: QuestTemplate, at: Stamp): void {
 
   need(KINDS[category].includes(recurrence.kind), 'bad_recurrence');
   if (recurrence.kind === 'weekly') need(recurrence.days.length > 0 && recurrence.days.every((d) => isDay(d, 7)), 'days_required');
+  if (recurrence.kind === 'everyNDays') need(isDay(recurrence.n, 365) && isDate(recurrence.anchor), 'bad_recurrence');
   if (recurrence.kind === 'monthly') need(typeof recurrence.day === 'string' || isDay(recurrence.day, 31), 'bad_month_day');
 
   need(!mandatory || MANDATORY.includes(category), 'bad_penalty');
@@ -71,6 +72,7 @@ function syncOnce(tx: Tx, id: string, at: Stamp): void {
   const fresh = createInstance(template, when, tx.state.settings);
   tx.update('instances', quest.id, {
     ...fresh,
+    rescheduledFromId: quest.rescheduledFromId,
     scheduledDate: template.deadlineAt ? fresh.scheduledDate : quest.scheduledDate,
     status: active ? 'PENDING' : 'EXCUSED',
     statusReason: active ? null : NOT_NEEDED,
@@ -78,7 +80,7 @@ function syncOnce(tx: Tx, id: string, at: Stamp): void {
   });
 }
 
-/** Adds a quest, or edits one. Quests already on the list keep what they had when they appeared. */
+/** Adds a quest, or edits one. An edit never changes the reward, or a due date that is set. Quests already on the list keep what they had when they appeared. */
 export function saveTemplate(state: State, now: Now, quest: QuestTemplate): Result {
   return act(state, now, (tx, at) => {
     const existing = tx.get('templates', quest.id);
@@ -94,12 +96,13 @@ export function saveTemplate(state: State, now: Now, quest: QuestTemplate): Resu
       tx.insert('templates', next);
       return;
     }
-    const { status, endDate, activates, retires, sortOrder } = existing;
+    const { status, endDate, activates, retires, sortOrder, xp, xpTiers, stat, bonusPoint, skill, achievement } = existing;
+    const fixed = { status, endDate, activates, retires, sortOrder, xp, xpTiers, stat, bonusPoint, skill, achievement, dueDate: existing.dueDate ?? next.dueDate };
     // An edit starts with the next day, so a weekday added today must not list a quest whose time may be over.
     const today = dateOf(at);
-    const added = quest.category === 'daily' && !occurrence(existing, today) && occurrence({ ...next, status, startDate: existing.startDate, endDate }, today);
+    const added = ['weekly', 'everyNDays'].includes(quest.recurrence.kind) && !occurrence(existing, today) && occurrence({ ...next, status, startDate: existing.startDate, endDate }, today);
     const startDate = added ? addDays(today, 1) : existing.startDate;
-    tx.update('templates', quest.id, { ...next, status, startDate, endDate, activates, retires, sortOrder });
+    tx.update('templates', quest.id, { ...next, ...fixed, startDate });
     syncOnce(tx, quest.id, at);
     tx.audit(at, 'template', quest.id, 'edit', null);
   });

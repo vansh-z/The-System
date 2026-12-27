@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts, space } from './theme';
+import { colors, fonts, glow, space } from './theme';
 
 type Props = {
   label: string;
@@ -26,8 +26,7 @@ export function SystemButton({ label, onPress, tone = 'primary', disabled = fals
   );
 }
 
-// Dark on blue: white would miss the 4.5 contrast ratio.
-const LABEL = { primary: colors.void, danger: colors.danger, quiet: colors.glowBlue } as const;
+const LABEL = { primary: colors.text, danger: colors.danger, quiet: colors.glowBlue } as const;
 
 const styles = StyleSheet.create({
   button: {
@@ -39,9 +38,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     paddingHorizontal: space.md,
   },
-  primary: { backgroundColor: colors.systemBlue, borderColor: colors.systemBlue },
+  primary: { backgroundColor: colors.systemBlue, borderColor: colors.systemBlue, boxShadow: glow(colors.systemBlue) },
   danger: { borderColor: colors.danger },
-  quiet: { borderColor: colors.navyDeep },
+  quiet: { borderColor: colors.systemBlue },
   pressed: { backgroundColor: colors.navyDeep },
   disabled: { opacity: 0.4 },
   label: { fontFamily: fonts.heading, fontSize: 18, letterSpacing: 2, textTransform: 'uppercase' },

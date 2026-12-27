@@ -1,0 +1,1 @@
+ALTER TABLE `quest_instances` ADD `distance_m` integer;

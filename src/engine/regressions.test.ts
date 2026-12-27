@@ -35,7 +35,7 @@ describe('money', () => {
     const NOW = at('2027-02-02', '08:00');
     const game = start('2027-01-01').tick(at('2027-02-01', '12:00'));
     const before = walletBalance(game.state, 'spending');
-    game.run((s) => correctQuest(s, NOW, 'M05:month-2027-01', { to: 'COMPLETED', reason: 'paid', money: { amountPaise: 4_000_000 } }));
+    game.run((s) => correctQuest(s, NOW, 'M05:month-2027-01', { reason: 'paid', money: { amountPaise: 4_000_000 } }));
     game.run((s) => reverseTransaction(s, NOW, game.quest('M05:month-2027-01').transactionId!));
     expect(walletBalance(game.state, 'spending')).toBe(before);
     expect(game.quest('M05:month-2027-01').status).toBe('COMPLETED');
@@ -108,14 +108,15 @@ describe('quests', () => {
     xpEvents.filter((event) => event.source.startsWith(source)).reduce((sum, { amount }) => sum + amount, 0);
 
   it('keeps both quests when two days move to the same date', () => {
-    const game = start(MON).run((s) => rescheduleQuest(s, at(MON), `D09:${MON}`, SAT));
-    game.tick(at(TUE)).run((s) => rescheduleQuest(s, at(TUE), `D09:${TUE}`, SAT));
+    const offer = template('S', { category: 'side', mandatory: false });
+    const game = new Game(state({ templates: [offer] }), at(MON)).run((s) => rescheduleQuest(s, at(MON), `S:${MON}`, SAT));
+    game.tick(at(TUE)).run((s) => rescheduleQuest(s, at(TUE), `S:${TUE}`, SAT));
     expect(game.state.instances.filter((q) => q.rescheduledFromId !== null && q.scheduledDate === SAT)).toHaveLength(2);
   });
 
   it('does not count a week as complete when one of its quests moved out of it', () => {
     const SUN = '2027-01-10';
-    const game = new Game(state({ templates: [template('A'), template('W', { category: 'weekly', recurrence: { kind: 'period', period: 'week' }, rule: { kind: 'all_completed', templateIds: ['A'] } })] }));
+    const game = new Game(state({ templates: [template('A', { category: 'side', mandatory: false }), template('W', { category: 'weekly', recurrence: { kind: 'period', period: 'week' }, rule: { kind: 'all_completed', templateIds: ['A'] } })] }));
     for (const day of ['04', '05', '06', '07', '08', '09']) {
       game.tick(at(`2027-01-${day}`)).run((s) => completeQuest(s, at(`2027-01-${day}`), `A:2027-01-${day}`));
     }

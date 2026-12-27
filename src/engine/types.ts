@@ -16,6 +16,7 @@ export type Category = 'daily' | 'weekly' | 'monthly' | 'main' | 'urgent' | 'sid
 export type Recurrence =
   | { kind: 'once'; date?: LocalDate }
   | { kind: 'weekly'; days: number[] }
+  | { kind: 'everyNDays'; n: number; anchor: LocalDate }
   | { kind: 'everyNWeeks'; n: number; anchor: LocalDate; day: number }
   | { kind: 'monthly'; day: number | 'last' | 'lastSunday' }
   | { kind: 'period'; period: 'week' | 'month' };
@@ -114,6 +115,8 @@ export type QuestInstance = QuestSnapshot & {
   statusReason: string | null;
   note: string | null;
   tierCounts: XpTiers | null;
+  /** Bonus quests: how far it was. */
+  distanceM: number | null;
   resolvedAt: Stamp | null;
   rescheduledFromId: string | null;
   transactionId: string | null;
