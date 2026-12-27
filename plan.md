@@ -876,9 +876,11 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 - Touch targets ≥ 48 dp. Labels on every icon and status marker (for example "Awaken, completed"). System font scaling is respected. Screen-reader text such as "Level 12, 340 of 3,570 XP".
 
 ### 14.6 Sounds
-Each kind of window has its own short sound, as in a game menu. `scripts/make-sounds.mjs` makes them all from plain waves, so they are original.
+Each kind of window has its own short sound, as in a game menu. `scripts/make-sounds.mjs` makes them from plain waves, so they are original.
 
-**Your own sounds:** a `.wav` in the folder `sound/` replaces the one with the same name in the next APK (`metro.config.js`, `scripts/build-apk.sh`). Git ignores the folder. Recordings from a show belong to its makers, so they stay on your laptop and your phone, and never go to GitHub or into an APK that you give to others. A sound needs at least 1 second, with silence at the end if it is shorter, because Android skips the first play of a very short one.
+The one for a completed quest (`complete.wav`) is different, so that finishing something feels good: a quick rising run of notes that ends in a soft ringing bell. The run is `confirmation_001` from [Interface Sounds by Kenney](https://kenney.nl/assets/interface-sounds), which is in the public domain (CC0). The bell is made from plain waves in the same key.
+
+**Your own sounds:** a `.wav` in the folder `sound/` replaces the one with the same name in the next APK (`metro.config.js`, `scripts/build-apk.sh`). Git ignores the folder. Recordings from a show belong to its makers, so they stay on your laptop and your phone, and never go to GitHub or into an APK that you give to others. A sound needs at least 1 second, with silence at the end if it is shorter, because Android skips the first play of a very short one. Recorded sounds need the hiss above 5 kHz removed and a gentle start, or they sting on a phone speaker.
 
 | Sound | Plays when |
 |---|---|

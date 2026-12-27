@@ -1,4 +1,4 @@
-/** The System's own sounds, made by scripts/make-sounds.mjs. */
+/** The System's sounds, made by scripts/make-sounds.mjs, except `complete` (plan §14.6). */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 const FILES = {
