@@ -18,6 +18,8 @@ for file in release.p12 password; do
 done
 
 npx expo prebuild --platform android --clean --no-install
+# metro.config.js swaps the other sounds. This one plays with phone notifications, so Android needs it as well.
+[[ ! -f sound/notice.wav ]] || cp sound/notice.wav android/app/src/main/res/raw/notice.wav
 android/gradlew -p android assembleRelease -PreactNativeArchitectures="$abi"
 
 version="$(node -p "const { expo } = require('./app.json'); expo.version + '-' + expo.android.versionCode")"

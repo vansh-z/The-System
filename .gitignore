@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# your own sounds, which may belong to someone else (plan §14.6)
+/sound/
+
 # local env files
 .env*.local
 

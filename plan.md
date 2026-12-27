@@ -878,6 +878,8 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 ### 14.6 Sounds
 Each kind of window has its own short sound, as in a game menu. `scripts/make-sounds.mjs` makes them all from plain waves, so they are original.
 
+**Your own sounds:** a `.wav` in the folder `sound/` replaces the one with the same name in the next APK (`metro.config.js`, `scripts/build-apk.sh`). Git ignores the folder. Recordings from a show belong to its makers, so they stay on your laptop and your phone, and never go to GitHub or into an APK that you give to others. A sound needs at least 1 second, with silence at the end if it is shorter, because Android skips the first play of a very short one.
+
 | Sound | Plays when |
 |---|---|
 | `panel` | A tab or Settings opens |
