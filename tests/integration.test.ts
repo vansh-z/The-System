@@ -282,12 +282,14 @@ describe('copy before a migration (plan §16)', () => {
 
   it('makes Departure of version 0.5.0 wait for the whole chain, and changes nothing else', () => {
     const { db, file } = launchOld(2);
+    file.exec('alter table quest_instances add distance_m integer'); // only so that today's code can fill it
     const game = createGame(db, () => now);
     game.run((s, at) => onboard(s, at, ANSWERS));
     const before = game.getState();
     for (const [table, key] of [['quest_templates', 'id'], ['quest_instances', 'template_id']]) {
       file.prepare(`update ${table} set rule = ? where ${key} = 'G20'`).run('{"kind":"all_of","rules":[]}');
     }
+    file.exec('alter table quest_instances drop column distance_m');
     expect(launch().game.getState()).toEqual(before);
   });
 
@@ -340,6 +342,14 @@ describe('backup (plan §16)', () => {
     for (const row of [...file.tables.templates, ...file.tables.instances]) {
       if ((row.templateId ?? row.id) === 'G20') row.rule = { kind: 'all_of', rules: [] };
     }
+    expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
+  });
+
+  it('restores a backup from version 1.0, which had no distances', () => {
+    const state = play().game.getState();
+    const file = JSON.parse(backupText(state, now));
+    file.schema = 3;
+    file.tables.instances.forEach((quest: { distanceM?: null }) => delete quest.distanceM);
     expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
   });
 

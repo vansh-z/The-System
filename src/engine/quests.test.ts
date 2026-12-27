@@ -26,6 +26,13 @@ describe('occurrence (plan §7.4, §7.5)', () => {
     expect(on(rule, '2027-01-03')).toBeNull();
   });
 
+  it('repeats every N days, also before the anchor', () => {
+    const rule: Recurrence = { kind: 'everyNDays', n: 2, anchor: '2027-01-01' };
+    const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2027-01-01', '2027-01-02', '2027-01-03', '2027-03-02'];
+    expect(dates.filter((date) => on(rule, date))).toEqual(['2026-12-28', '2026-12-30', '2027-01-01', '2027-01-03', '2027-03-02']);
+    expect(on(rule, '2027-01-03')).toMatchObject({ periodKey: '2027-01-03', lockAt: '2027-01-04T12:00' });
+  });
+
   it.each([
     [5, '2027-02-05'],
     [31, '2027-02-28'],

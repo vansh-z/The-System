@@ -1,5 +1,5 @@
 /** Files on the phone: sharing, picking, and the copies kept before an import and before a long gap. */
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
 function write(file: File, text: string): File {
@@ -14,6 +14,25 @@ export async function shareText(name: string, mimeType: string, text: string): P
   for (const old of Paths.cache.list()) if (old instanceof File && old.name.startsWith('the-system-')) old.delete();
   const file = write(new File(Paths.cache, name), text);
   await shareAsync(file.uri, { mimeType, dialogTitle: name });
+}
+
+/** Android refuses the root of Downloads as a folder, so the picker opens in Documents. */
+const DOCUMENTS = 'content://com.android.externalstorage.documents/document/primary%3ADocuments';
+
+/** Saves into a folder the player picks, and reads the file back to be sure. False when they cancel. */
+export async function saveText(name: string, mimeType: string, text: string): Promise<boolean> {
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync(DOCUMENTS);
+  } catch (error) {
+    // The release build shortens class names, and the error code is made from one. The message stays.
+    if (/cancel/i.test(String(error))) return false;
+    throw error;
+  }
+  const file = folder.createFile(name, mimeType);
+  file.writeSync(text);
+  if (file.textSync() !== text) throw new Error('The file was not saved completely. Try another folder.');
+  return true;
 }
 
 /** The text of a file the player picks, or null when they cancel. */

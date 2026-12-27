@@ -75,6 +75,7 @@ export const instances = sqliteTable('quest_instances', {
   statusReason: text(),
   note: text(),
   tierCounts: json<XpTiers>(),
+  distanceM: integer(),
   resolvedAt: text(),
   rescheduledFromId: text(),
   transactionId: text(),

@@ -64,6 +64,7 @@ function answerText(quest: QuestInstance, state: State): string {
 const ACTIONS: Record<string, string> = {
   'quest:undo': 'Undone',
   'quest:correct': 'Corrected',
+  'quest:reschedule': 'Due date moved',
   'template:edit': 'Quest edited',
   'template:active': 'Quest resumed',
   'template:paused': 'Quest paused',

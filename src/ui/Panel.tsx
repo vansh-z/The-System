@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, space } from './theme';
+import { colors, fonts, glow, space, textGlow } from './theme';
 
 type Props = {
   title: string;
@@ -21,11 +21,11 @@ type Props = {
 export function Panel({ title, alert, tone = 'system', corners, action, children, style }: Props) {
   const edge = tone === 'danger' ? colors.danger : colors.systemBlue;
   return (
-    <View style={[styles.panel, { borderColor: edge, boxShadow: `0 0 14px ${edge}59` }, style]}>
+    <View style={[styles.panel, { borderColor: edge, boxShadow: glow(edge) }, style]}>
       <View style={[styles.header, { borderBottomColor: edge }]}>
         {alert && (
           <View style={[styles.alertBox, { borderColor: edge }]}>
-            <Text allowFontScaling={false} style={[styles.alertMark, { color: edge }]}>!</Text>
+            <Text allowFontScaling={false} style={[styles.alertMark, { color: tone === 'danger' ? edge : colors.glowBlue }]}>!</Text>
           </View>
         )}
         <Text accessibilityRole="header" style={styles.title}>
@@ -49,7 +49,7 @@ const CORNERS = [
 ] as const;
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: colors.panelFill, borderWidth: 1, borderRadius: 3 },
+  panel: { backgroundColor: colors.navy, borderWidth: 1, borderRadius: 3 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
   alertBox: { width: 24, height: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   alertMark: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 20 },
-  title: { flex: 1, color: colors.text, fontFamily: fonts.heading, fontSize: 18, letterSpacing: 3 },
+  title: { flex: 1, color: colors.text, fontFamily: fonts.heading, fontSize: 18, letterSpacing: 3, ...textGlow },
   body: { padding: space.md, gap: space.sm },
   corner: { position: 'absolute', width: C, height: C },
 });

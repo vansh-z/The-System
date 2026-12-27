@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMeasure, measureInput, parseMeasure, parseWhole } from './measures';
+import { formatKm, formatMeasure, measureInput, parseKm, parseMeasure, parseWhole } from './measures';
+
+it.each([
+  ['10', 10_000],
+  ['21.097', 21_097],
+  ['1.5', 1_500],
+  ['0', null],
+  ['10 km', null],
+  ['', null],
+] as const)('reads "%s" km as %o metres', (input, metres) => {
+  expect(parseKm(input)).toBe(metres);
+  if (metres) expect(formatKm(metres)).toBe(`${input} km`);
+});
 
 describe('reading a value', () => {
   it.each([

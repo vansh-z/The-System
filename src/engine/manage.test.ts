@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { QUEST_TEMPLATES } from '../config/seed';
-import { completeQuest, correctQuest, failQuest, undoQuest } from './actions';
+import { completeQuest, correctQuest, failQuest, rescheduleQuest, undoQuest } from './actions';
 import { addOverride, endOverride, goalsCounting, saveTemplate, setTemplateStatus } from './manage';
 import { BLANK_TEMPLATE, chainProgress, questsIn, scheduleOn, urgentSoon } from './quests';
 import { isMet, ruleLimits, ruleProgress, withLimits } from './rules';
@@ -43,6 +43,22 @@ describe('the quest editor', () => {
     expect(ids(game.tick(at(TUE, '06:00')))).toContain(`new1:${TUE}`);
   });
 
+  it('never changes the reward of a quest that exists', () => {
+    const reward = { xp: 40, stat: 'HP', bonusPoint: null, xpTiers: null } as const;
+    const game = start([{ ...gym, ...reward }]);
+    game.run(save({ ...gym, name: 'Lift', xp: 100, stat: 'INT', bonusPoint: 'CHA', xpTiers: { easy: 9, medium: 9, hard: 9 } }));
+    expect(templateOf(game, 'D09')).toMatchObject({ name: 'Lift', ...reward });
+    const course = start([milestone('G03', { skill: null })]).run(save(milestone('G03', { xp: 200, skill: 'G03' })));
+    expect(course.quest('G03:once')).toMatchObject({ xp: 10, skill: null });
+  });
+
+  it('moves the nights of an every-2-days quest', () => {
+    const marinate = template('D22', { mandatory: false, recurrence: { kind: 'everyNDays', n: 2, anchor: MON } });
+    const game = start([marinate]).run(save({ ...marinate, recurrence: { kind: 'everyNDays', n: 2, anchor: TUE } }));
+    game.tick(at(TUE, '06:00')).tick(at(WED, '06:00'));
+    expect(ids(game)).toEqual([`D22:${MON}`, `D22:${TUE}`]);
+  });
+
   it('puts a new quest after the ones that are there', () => {
     const game = start([{ ...gym, sortOrder: 7 }]).run(save(template('new')));
     expect(templateOf(game, 'new').sortOrder).toBe(8);
@@ -71,6 +87,8 @@ describe('the quest editor', () => {
     ['days_required', { recurrence: { kind: 'weekly', days: [] } }],
     ['days_required', { recurrence: { kind: 'weekly', days: [8] } }],
     ['bad_recurrence', { recurrence: { kind: 'once' } }],
+    ['bad_recurrence', { recurrence: { kind: 'everyNDays', n: 0, anchor: MON } }],
+    ['bad_recurrence', { recurrence: { kind: 'everyNDays', n: 2, anchor: 'soon' } }],
     ['bad_month_day', { category: 'monthly', recurrence: { kind: 'monthly', day: 32 } }],
     ['bad_penalty', { mandatory: false, penaltyPaise: 10_000 }],
     ['bad_penalty', { category: 'monthly', recurrence: { kind: 'monthly', day: 5 }, penaltyPaise: 10_000 }],
@@ -150,15 +168,24 @@ describe('pause and archive', () => {
 });
 
 describe('main quests', () => {
-  it('take a new due date at once, because a milestone never comes again', () => {
-    const game = start([milestone('G03')]).run(save(milestone('G03', { dueDate: '2027-09-30', xp: 200 })));
-    expect(game.quest('G03:once')).toMatchObject({ dueDate: '2027-09-30', xp: 200, status: 'PENDING', scheduledDate: MON });
+  it('take a first due date at once, because a milestone never comes again', () => {
+    const game = start([milestone('G03')]).run(save(milestone('G03', { dueDate: '2027-09-30' })));
+    expect(game.quest('G03:once')).toMatchObject({ dueDate: '2027-09-30', status: 'PENDING', scheduledDate: MON });
+  });
+
+  it('move a due date only by a reschedule, and an edit does not give that chance back', () => {
+    const dated = milestone('G03', { dueDate: '2027-09-30' });
+    const game = start([dated]).run(save({ ...dated, dueDate: '2027-12-31' }));
+    expect(game.quest('G03:once').dueDate).toBe('2027-09-30');
+    game.run((s) => rescheduleQuest(s, at(MON), 'G03:once', '2027-10-31')).run(save({ ...dated, name: 'A1' }));
+    expect(game.quest('G03:once')).toMatchObject({ name: 'A1', dueDate: '2027-10-31' });
+    expect(() => rescheduleQuest(game.state, at(MON), 'G03:once', '2027-11-30')).toThrow('cannot_reschedule');
   });
 
   it('keep what a completed milestone was', () => {
     const game = start([milestone('G03')]).run((s) => completeQuest(s, at(MON), 'G03:once'));
-    game.run(save(milestone('G03', { xp: 200 })));
-    expect(game.quest('G03:once').xp).toBe(10);
+    game.run(save(milestone('G03', { name: 'Other' })));
+    expect(game.quest('G03:once').name).toBe('G03');
   });
 
   it('finish the chain when every milestone in it is done, also ones added later, without archived ones', () => {
@@ -197,7 +224,7 @@ describe('urgent quests', () => {
 
   it('give no recovery once the failure is corrected', () => {
     const game = start([urgent()]).tick(at(WED, '18:00'));
-    game.run((s) => correctQuest(s, at(WED, '18:30'), 'U1:once', { to: 'COMPLETED', reason: 'paid in time' }));
+    game.run((s) => correctQuest(s, at(WED, '18:30'), 'U1:once', { reason: 'paid in time' }));
     expect(game.quest('X03:U1:once').status).toBe('EXCUSED');
     expect(game.state.penalties[0].status).toBe('voided');
   });

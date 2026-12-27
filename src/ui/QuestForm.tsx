@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CHAINS, XP } from '@/config/rules';
 import { setOptions } from '@/engine/actions';
 import { isSweep } from '@/engine/budget';
+import { addDays, eachDay } from '@/engine/dates';
 import { goalsCounting, isRetired, saveTemplate, setTemplateStatus } from '@/engine/manage';
 import { ruleLimits, withLimits, type RuleLimit } from '@/engine/rules';
 import type { Category, QuestStat, QuestTemplate, State } from '@/engine/types';
+import { formatDate } from '@/lib/clock';
 import { formatINR, parseBalance } from '@/lib/money';
 import { monthDayText, parseMonthDay, scheduleText, WEEKDAYS } from '@/lib/schedule';
 
@@ -66,6 +68,7 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
   const [chain, setChain] = useState(quest.chain);
   const [skill, setSkill] = useState(quest.skill !== null);
   const [days, setDays] = useState(recurrence.kind === 'weekly' ? recurrence.days : []);
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [when, setWhen] = useState<(typeof WHEN)[number]['value']>(recurrence.kind === 'monthly' ? 'day' : 'month');
   const [monthDay, setMonthDay] = useState(recurrence.kind === 'monthly' ? monthDayText(recurrence.day) : '');
   const [timeStart, setTimeStart] = useState(quest.timeStart ?? '');
@@ -102,7 +105,9 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
     }
   };
 
-  const timing = (isNew ? STARTS : TAKES_EFFECT)[category];
+  /** Listed on single days, unlike the goals of a week or a month. */
+  const byDay = recurrence.kind === 'weekly' || recurrence.kind === 'everyNDays';
+  const timing = (isNew ? STARTS : TAKES_EFFECT)[byDay ? 'daily' : category];
   const canBeMandatory = ['daily', 'weekly', 'monthly'].includes(category);
   const canCost = category === 'urgent' || (mandatory && ['daily', 'weekly'].includes(category));
 
@@ -132,7 +137,8 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
           limits.map((limit, index) => (usesMoney(limit) ? parseBalance(limitTexts[index]) : Number(limitTexts[index].trim() || Number.NaN))),
         ),
     };
-    if (category === 'daily') next.recurrence = { kind: 'weekly', days: [...days].sort((a, b) => a - b) };
+    if (recurrence.kind === 'weekly') next.recurrence = { kind: 'weekly', days: [...days].sort((a, b) => a - b) };
+    if (recurrence.kind === 'everyNDays' && anchor) next.recurrence = { ...recurrence, anchor };
     if (category === 'monthly' && !rule && recurrence.kind !== 'everyNWeeks') {
       next.recurrence = when === 'day' ? { kind: 'monthly', day: parseMonthDay(monthDay) } : { kind: 'period', period: 'month' };
     }
@@ -152,10 +158,13 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
       {category === 'main' && isNew && (
         <Choices label="Quest line" options={CHAINS.map(({ id, title }) => ({ value: id, label: title }))} value={chain} onChange={setChain} />
       )}
-      {category === 'main' && (
+      {category === 'main' && isNew && (
         <Choices label="Skill" options={SKILL} value={skill ? 'skill' : 'none'} onChange={(value) => setSkill(value === 'skill')} />
       )}
-      {category === 'main' && (
+      {category === 'main' && quest.dueDate !== null && (
+        <Text style={text.muted}>{`Due ${formatDate(quest.dueDate)}. You can move it once, from the quest itself.`}</Text>
+      )}
+      {category === 'main' && quest.dueDate === null && (
         <Field
           label="Due date (optional)"
           hint="Year-month-day, for example 2027-09-30. A late milestone never fails."
@@ -170,7 +179,18 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
           <Field label="Time" hint="24-hour" value={deadlineTime} onChange={setDeadlineTime} maxLength={5} />
         </View>
       )}
-      {category === 'daily' && (
+      {recurrence.kind === 'everyNDays' && (
+        <>
+          <Text style={text.muted}>{scheduleText(recurrence)}. Choose a day only to shift it.</Text>
+          <Choices
+            label="Next day"
+            options={eachDay(addDays(today, 1), addDays(today, recurrence.n)).map((date) => ({ value: date, label: formatDate(date) }))}
+            value={anchor}
+            onChange={setAnchor}
+          />
+        </>
+      )}
+      {recurrence.kind === 'weekly' && (
         <>
           <Text style={text.label}>Days</Text>
           <Choices
@@ -191,13 +211,13 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
         </>
       )}
       {recurrence.kind === 'everyNWeeks' && <Text style={text.muted}>{scheduleText(recurrence)}</Text>}
-      {category === 'daily' && (
+      {byDay && (
         <View style={styles.pair}>
           <Field label="Starts (optional)" placeholder="17:30" value={timeStart} onChange={setTimeStart} maxLength={5} />
           <Field label="Ends (optional)" placeholder="19:00" value={timeEnd} onChange={setTimeEnd} maxLength={5} />
         </View>
       )}
-      {category === 'daily' && timeStart.trim() !== '' && (
+      {byDay && timeStart.trim() !== '' && (
         <Choices label="Reminder" options={REMIND} value={remind ? 'on' : 'off'} onChange={(next) => setRemind(next === 'on')} />
       )}
 
@@ -215,16 +235,17 @@ export function QuestForm({ quest, state, today, onDone }: { quest: QuestTemplat
         <Field label="Usual amount (₹)" hint="You can change it each time you complete the quest." value={amount} onChange={setAmount} maxLength={12} numeric />
       )}
 
-      {quest.xpTiers ? (
-        <Text style={text.muted}>This quest pays XP for each problem solved.</Text>
-      ) : (
+      {isNew ? (
         <>
           <Text style={text.label}>{`Reward: ${xp} XP`}</Text>
           <Choices label="Reward" options={REWARDS} value={String(xp)} onChange={(value) => setXp(Number(value))} />
+          <Text style={text.label}>Stat</Text>
+          <Choices label="Stat" options={STATS} value={stat ?? 'none'} onChange={(next) => setStat(next === 'none' ? null : next)} />
+          <Text style={text.muted}>Choose with care: the reward can&apos;t be changed later.</Text>
         </>
+      ) : (
+        <Text style={text.muted}>The reward is fixed.</Text>
       )}
-      <Text style={text.label}>Stat</Text>
-      <Choices label="Stat" options={STATS} value={stat ?? 'none'} onChange={(next) => setStat(next === 'none' ? null : next)} />
 
       {canBeMandatory && (
         <Choices label="Effort" options={EFFORT} value={mandatory ? 'must' : 'free'} onChange={(next) => setMandatory(next === 'must')} />
@@ -291,7 +312,7 @@ function Status({ quest, state, today, onDone }: { quest: QuestTemplate; state: 
     ? 'It comes back from its next day, or the next full week or month.'
     : once
       ? 'It leaves your list, with no penalty. You can bring it back later.'
-      : 'No new ones appear. One that is on your list now stays: complete or excuse it.';
+      : 'No new ones appear. One that is on your list now stays.';
   return (
     <>
       <Text style={text.body}>

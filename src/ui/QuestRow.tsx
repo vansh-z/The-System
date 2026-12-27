@@ -1,7 +1,9 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BONUS_LEVELS } from '@/config/rules';
 import { penaltyAmount } from '@/engine/penalties';
+import { questXp } from '@/engine/quests';
 import type { QuestInstance, QuestStatus, State } from '@/engine/types';
 import { formatDate } from '@/lib/clock';
 import { formatINR } from '@/lib/money';
@@ -24,7 +26,8 @@ export const deadlineText = ({ category, lockAt }: QuestInstance) =>
 
 /** One line of a quest list. Tapping it opens QUEST INFO. */
 export function QuestRow({ quest, when }: { quest: QuestInstance; when?: string }) {
-  const xp = quest.xpTiers ? `${quest.xpTiers.easy}–${quest.xpTiers.hard}` : quest.xp;
+  const more = BONUS_LEVELS[quest.templateId] && quest.distanceM === null ? '+' : '';
+  const xp = quest.xpTiers ? `${quest.xpTiers.easy}–${quest.xpTiers.hard}` : `${questXp(quest)}${more}`;
   const reward = quest.stat ? `${xp} XP · ${quest.stat}` : `${xp} XP`;
   const time = when ?? quest.timeStart;
   const atStake = quest.status === 'PENDING' || quest.status === 'FAILED';

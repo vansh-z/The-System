@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BONUS_LEVELS } from '@/config/rules';
 import type { CompleteInput } from '@/engine/actions';
 import { isSweep } from '@/engine/budget';
 import type { MoneyAction, QuestInstance } from '@/engine/types';
+import { formatKm, parseKm } from '@/lib/measures';
 import { parseRupees } from '@/lib/money';
 
 import { Choices } from './Choices';
@@ -25,11 +27,13 @@ const moneyRoute = ({ type, fromWalletId, toWalletId }: MoneyAction) =>
 
 const LEVELS = ['easy', 'medium', 'hard'] as const;
 
-/** What a quest asks for before it counts as done: problems solved, money and a note. */
+/** What a quest asks for before it counts as done: problems solved, a distance, money and a note. */
 export function useCompletion(quest: QuestInstance, today: string, leftoverPaise: number) {
   const [note, setNote] = useState('');
   const [solved, setSolved] = useState({ easy: '', medium: '', hard: '' });
   const [session, setSession] = useState<'solved' | 'revision'>('solved');
+  const [distance, setDistance] = useState('');
+  const levels = BONUS_LEVELS[quest.templateId];
   const planned = !quest.moneyAction ? 0 : isSweep(quest.moneyAction) ? leftoverPaise : quest.moneyAction.amountPaise;
   const [date, setDate] = useState<string | null>(null);
   const [amount, setAmount] = useState(planned > 0 ? String(planned / 100) : '');
@@ -40,6 +44,8 @@ export function useCompletion(quest: QuestInstance, today: string, leftoverPaise
 
   const input: CompleteInput = { note };
   if (quest.xpTiers) Object.assign(input, session === 'revision' ? { revisionOnly: true } : { tiers });
+  // An unreadable distance becomes 0, which the System refuses.
+  if (levels) input.distanceM = parseKm(distance) ?? 0;
   // An unreadable amount becomes 0, which the System refuses.
   if (quest.moneyAction) input.money = { amountPaise: parseRupees(amount) ?? 0, occurredOn: date ?? undefined };
 
@@ -74,6 +80,9 @@ export function useCompletion(quest: QuestInstance, today: string, leftoverPaise
           )}
         </>
       )}
+      {levels && (
+        <Field label="Distance (km)" hint={`It counts from ${formatKm(levels[0].metres)}.`} value={distance} onChange={setDistance} maxLength={7} numeric />
+      )}
       {quest.moneyAction && (
         <>
           <Field label="Amount (₹)" hint={moneyRoute(quest.moneyAction)} value={amount} onChange={setAmount} numeric />
@@ -83,7 +92,7 @@ export function useCompletion(quest: QuestInstance, today: string, leftoverPaise
       {quest.notePrompt && <Field label="Note" hint={quest.notePrompt} value={note} onChange={setNote} multiline />}
     </>
   );
-  return { fields, input, ready: !needsNote && !needsProblems };
+  return { fields, input, ready: !needsNote && !needsProblems && (!levels || distance.trim() !== '') };
 }
 
 const styles = StyleSheet.create({

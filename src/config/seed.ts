@@ -113,13 +113,14 @@ const DAILY_QUESTS = build({ category: 'daily', mandatory: true }, [
   ['D07', 'AI/ML Study', 'One roadmap topic.', XP.normal, { ...on(MON_FRI, '12:30', '13:15'), stat: 'INT', notePrompt: 'The artifact: notes, code, diagram or experiment' }],
   ['D08', 'LTM Office Work', 'One measurable outcome.', XP.normal, { ...on(MON_FRI, '14:30', '17:30'), stat: 'INT', notePrompt: 'Outcome only. No confidential company data.' }],
   ['D09', 'Strength Training', 'At least 30 minutes. Shortened sessions count.', XP.hard, { ...on(MON_FRI, '17:30', '19:00'), stat: 'HP' }],
-  ['D10', 'Evening Fuel', '250 g chicken with curd + 500 ml milk.', XP.easy, { ...on(DAILY, '19:00', '20:30'), stat: 'HP' }],
+  ['D10', 'Evening Fuel', '250 g chicken + 500 ml milk.', XP.micro, { ...on(DAILY, '19:00', '20:30'), stat: 'HP' }],
   ['D11', 'Evening Walk', '30 minutes, easy pace.', XP.easy, { ...on(MON_SAT, '20:30', '21:00'), stat: 'HP' }],
   ['D12', 'Close Work / Deep Study', 'Close pending work, or an AI project or research block.', XP.normal, { ...on(MON_FRI, '21:00', '22:15'), stat: 'INT', mandatory: false }],
   ['D13', 'Research Evening', 'Update the paper notebook.', XP.normal, { ...on([1, 3, 5], '22:15', '22:45'), stat: 'INT', notePrompt: 'Problem · method · dataset · metrics · results · limitations' }],
   ['D14', 'Expense Log', "Enter today's expenses, or confirm there were none.", XP.easy, { ...on(DAILY, '22:45'), rule: { kind: 'expense_logged' } }],
   ['D15', 'Plan Tomorrow', 'Completes when tomorrow has 3 to-dos.', XP.easy, { ...on(DAILY, '22:45'), rule: { kind: 'todos_planned', min: 3 } }],
   ['C04', 'Hair Oil', 'Before bed.', XP.micro, { ...on(DAILY, '22:45'), stat: 'CHA' }],
+  ['D22', 'Marinate Chicken', 'Curd and marinade, enough for the next 2 days.', XP.micro, { recurrence: { kind: 'everyNDays', n: 2, anchor: '2027-01-01' }, timeStart: '22:45', stat: 'HP' }],
   ['C05', 'Brush (night)', 'Two minutes.', XP.micro, { ...on(DAILY, '23:15'), stat: 'CHA' }],
   ['D16', 'Lights Out', 'In bed with screens off before midnight.', XP.normal, { ...on(DAILY, '23:30'), stat: 'HP', penaltyPaise: FINE }],
   ['D17', 'German Practice', '30 to 45 minutes of class, homework, vocabulary or listening.', XP.hard, { ...on(MON_SAT), stat: 'INT', penaltyPaise: FINE, notePrompt: 'What did you cover?', status: 'paused' }],
@@ -237,6 +238,13 @@ const SIDE_QUESTS = build({ category: 'side', recurrence: { kind: 'period', peri
   ['S07', 'Haircut or grooming', '', XP.easy, { stat: 'CHA' }],
 ]);
 
+/** Offered on Saturday and Sunday. The XP follows from the distance: see BONUS_LEVELS. */
+const BONUS_QUESTS = build({ category: 'side', ...on([6, 7]), stat: 'HP' }, [
+  ['Q01', 'Long Run', 'At least 10 km. Go further for more.', XP.hard, {}],
+  ['Q02', 'Long Swim', 'At least 1.5 km in one session. Go further for more.', XP.hard, {}],
+  ['Q03', 'Long Ride', 'At least 30 km by bicycle. Go further for more.', XP.hard, {}],
+]);
+
 export const QUEST_TEMPLATES: QuestTemplate[] = [
   ...DAILY_QUESTS,
   ...WEEKLY_QUESTS,
@@ -246,4 +254,5 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
   ...ENGINEER,
   ...PHYSICAL,
   ...SIDE_QUESTS,
+  ...BONUS_QUESTS,
 ].map((quest, index) => ({ ...quest, sortOrder: index }));

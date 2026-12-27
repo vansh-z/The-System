@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from './theme';
+import { colors, glow } from './theme';
 
 type Props = {
   /** Read out by screen readers. */
@@ -25,7 +25,7 @@ export function Bar({ label, value, max, marker, danger }: Props) {
 
 const styles = StyleSheet.create({
   track: { height: 6, backgroundColor: colors.navyDeep },
-  fill: { height: 6, backgroundColor: colors.systemBlue },
-  danger: { backgroundColor: colors.danger },
+  fill: { height: 6, backgroundColor: colors.systemBlue, boxShadow: glow(colors.systemBlue) },
+  danger: { backgroundColor: colors.danger, boxShadow: glow(colors.danger) },
   marker: { position: 'absolute', top: -3, width: 2, height: 12, backgroundColor: colors.glowBlue },
 });

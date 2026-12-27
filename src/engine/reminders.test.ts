@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../config/rules';
-import { addTodo, completeQuest, excuseQuest, recordExport, setOptions } from './actions';
+import { addTodo, completeQuest, failQuest, recordExport, setOptions } from './actions';
 import { addOverride, saveTemplate, setTemplateStatus } from './manage';
 import { newGame, onboard } from './onboarding';
 import { reminders } from './reminders';
@@ -47,7 +47,7 @@ describe('reminders', () => {
     expect(day(done, MON).some((r) => r.at === '17:30')).toBe(false);
     expect(day(done, MON)).toContainEqual({ at: '21:30', kind: 'evening', open: 20 });
     expect(day(done, TUE).some((r) => r.at === '17:30')).toBe(true);
-    const oil = begin().run((s) => excuseQuest(s, at(MON, '09:00'), `C04:${MON}`, 'Out of oil'));
+    const oil = begin().run((s) => failQuest(s, at(MON, '09:00'), `C04:${MON}`));
     expect(day(oil, MON)).toContainEqual({ at: '22:45', kind: 'start', names: ['Expense Log', 'Plan Tomorrow'] });
   });
 

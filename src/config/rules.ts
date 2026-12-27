@@ -23,6 +23,21 @@ export const RECORD_LIMITS = { weightG: 500_000, reps: 500, distanceM: 50_000, t
 /** Which record types each training quest offers: lifts at the gym, distance and time at the pool. */
 export const RECORD_QUESTS: Record<string, RecordMeasure[]> = { D09: ['e1rm', 'reps'], D03: ['distance', 'time'] };
 
+export type BonusLevel = { metres: number; xp: number; /** Shown as ??? until it was reached once. It also unlocks a hidden title. */ secret?: true };
+/** Weekend bonus quests: the distance decides the XP (plan §8.8). The first level is what it takes to complete one. */
+export const BONUS_LEVELS: Record<string, BonusLevel[]> = {
+  Q01: [{ metres: 10_000, xp: 40 }, { metres: 15_000, xp: 70 }, { metres: 20_000, xp: 120, secret: true }],
+  Q02: [{ metres: 1_500, xp: 40 }, { metres: 2_000, xp: 70 }, { metres: 3_000, xp: 120, secret: true }],
+  Q03: [{ metres: 30_000, xp: 40 }, { metres: 50_000, xp: 70 }, { metres: 80_000, xp: 120, secret: true }],
+};
+/** Above it is a typing mistake, such as metres in the field for kilometres. */
+export const MAX_BONUS_METRES = 300_000;
+
+/** What a feat pays by the rank the judge gives it (plan §7.11). */
+export const FEAT_XP = { E: 10, D: 25, C: 50, B: 100, A: 200, S: 400 } as const;
+export type FeatRank = keyof typeof FEAT_XP;
+export const FEATS_PER_DAY = 3;
+
 /** Main quest lines, in the order they are shown. The Annual Treasury line is the Wealth ladder below. */
 export const CHAINS = [
   { id: 'germany', title: 'Operation Germany' },

@@ -23,8 +23,9 @@
 | Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,01,000. |
 | Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
-| Look | Solo Leveling System windows: black and navy panels, glowing blue borders, white uppercase text. Red only for penalties. |
-| Not in V1 | AI, voice, bank, SMS or fitness integrations, cloud sync, web, iOS. |
+| Look | Solo Leveling System windows: true black, neon blue borders that glow, white uppercase text. Red only for penalties. |
+| Judge of feats | **Qwen 3.5 2B**, an open AI model, ranks what you did outside the quest list (§7.11). It runs inside the app on the phone: no key, no account, no internet. |
+| Not in V1 | Cloud AI, voice, bank, SMS or fitness integrations, cloud sync, web, iOS. |
 
 ---
 
@@ -46,7 +47,7 @@
 
 | System element | In Solo Leveling | In this app |
 |---|---|---|
-| The Player | The System picks Jin-Woo as its only Player and gives him a game-like interface with quests, levels and stats [S][B] | You. Onboarding opens with *"You have been chosen as the Player."* |
+| The Player | The System picks Jin-Woo as its only Player and gives him a game-like interface with quests, levels and stats [S][B] | You. Onboarding opens with *"You have been chosen by the System."* |
 | Status Window | Name, Level, Job, Title, HP, MP, Fatigue, five stats, available ability points † | **STATUS**: Name, Level, Job, Title, Rank, XP, then HP, INT, CHA, STR, DET and Wealth (§13) |
 | Stats | Strength, Vitality, Agility, Intelligence, Perception † (in ARISE: STR raises attack, VIT HP and defence, AGI crits, INT MP, PER precision [G]) | Six real-life stats, each with its own earning rule (§5) |
 | Ability points | Each level-up gives points that the player assigns freely (ARISE: 5 per level [G]) | **Not used.** You decided that each stat reflects real actions, so a free point would break that rule. Level-ups give titles, rank and job progress instead. |
@@ -87,7 +88,7 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Font | **Rajdhani** (OFL, via expo-font) for headers and numbers; Roboto for body text | Game-like look, free licence |
 | Tests | **Vitest**, plus **better-sqlite3** for one database test | The engine is plain TypeScript |
 
-Deliberately not used: a state library, a date library, an RRULE library, a UI kit. V1 uses only Expo SDK modules and plain-JS libraries, so it runs in **Expo Go** during development with no Android SDK.
+Deliberately not used: a state library, a date library, an RRULE library, a UI kit. V1 uses only Expo SDK modules and plain-JS libraries, so it runs in **Expo Go** during development with no Android SDK. The one exception is **llama.rn**, which runs the judge of feats (§7.11). It is optional: Expo Go doesn't have it, and there the app says that the judge can't run.
 
 Alternatives rejected: Kotlin + Compose (new language, slower to review), Flutter (Dart), a PWA (needs hosting, weak notifications, browser storage can be wiped), Supabase or any backend (one player on one phone doesn't need one).
 
@@ -97,7 +98,7 @@ Alternatives rejected: Kotlin + Compose (new language, slower to review), Flutte
 
 ```
 UI screens (Expo Router)  ◀── useGameState (re-renders after every saved action)
-      │ actions: completeQuest · failQuest · excuseQuest · rescheduleQuest · undo
+      │ actions: completeQuest · failQuest · rescheduleQuest · undo
       │          addTransaction · confirmPenalty · waivePenalty · logRecord · addTodo · saveTemplate · tick
       ▼
 game (src/db/game.ts)   state in memory → engine → save effects in one transaction → new state
@@ -227,6 +228,8 @@ Germany quests sit one tier above their size, because Germany is the top priorit
 | Medium | 10 (2 × Easy) |
 | Hard | 30 (3 × Medium) |
 
+**Bonus quests pay by distance** (§8.8): each level reached replaces the one below.
+
 A revision-only session, with no new problem, pays 5. Example: 1 easy + 1 medium = 15 XP. The same XP goes to INT.
 
 A completed quest gives its XP to the global total. If the quest has a stat, the same XP also goes to that stat as attribute XP. Quests without a stat (money tasks, reviews, office tap-in) give global XP only.
@@ -292,7 +295,7 @@ A missed quest **never** removes XP, levels, stat points, titles, rank or job. T
 | **Monthly** | Money and review tasks for the calendar month (also used for fortnightly) |
 | **Main** | One-off milestones grouped into chains, such as Operation Germany |
 | **Urgent** | One-off with a hard deadline |
-| **Side** | Optional extras |
+| **Side** | Optional extras. One that is offered on single days is a **bonus quest** (§8.8). |
 | **To-do** | Your own quick tasks for a day (§7.9) |
 | **System** | Created by the System: penalty, Penalty Zone, recovery, Job Change |
 
@@ -307,17 +310,18 @@ STR and DET cannot be chosen as a quest's stat. They come only from records and 
 | `PENDING` | Generation | none | none | not yet |
 | `COMPLETED` | **COMPLETE** tap, or a rule being met | once | none | yes, as done |
 | `FAILED` | **FAIL** tap, the lock time passing, or a missed hard deadline | none | if it is a mandatory penalty quest | yes, as missed |
-| `EXCUSED` | Excuse button (reason), or a rest, sick or pause day | none | none | no |
-| `RESCHEDULED` | Reschedule button (once, at most 7 days later) | none | none | no |
+| `EXCUSED` | A rest, sick or pause day (§7.6). There is no excuse button. | none | none | no |
+| `RESCHEDULED` | **Reschedule once**, for bonus quests and to-dos, at most 7 days later | none | none | no |
 
 - **FAIL** asks for confirmation once, then fails the quest immediately. Any penalty appears straight away. A quest you never tap fails on its own at the lock time.
 - **Undo** (until the lock time, or noon the next day for quests that never lock) returns a COMPLETED or FAILED quest to PENDING. It reverses the XP or voids the penalty, including a confirmed transfer.
-- **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED or EXCUSED. It is recorded in `audit_log`. Past days are in the Week schedule.
+- **Correction** (up to 7 days after lock, reason required) changes FAILED to COMPLETED. It is recorded in `audit_log`. Past days are in the Week schedule.
 
-- A quest that never locks (main milestones, Recovery, Job Change) can't be failed or excused, because nothing could bring it back.
+- A quest that never locks (main milestones, Recovery, Job Change) can't be failed, because nothing could bring it back.
+- **Reschedule** exists only for main quests with a due date, bonus quests and to-dos, and only **once** each. **Daily quests never move**, also not the optional ones. For a main quest it moves the due date to any later day. The editor can set a first due date, but not change one.
 
 ### 7.4 Recurrence
-`once` · `weekly(days)` (daily = all 7 days) · `everyNWeeks(n, anchor, day)` · `monthly(day | 'last')` · `period(week | month)`, each with optional start and end dates.
+`once` · `weekly(days)` (daily = all 7 days) · `everyNDays(n, anchor)` · `everyNWeeks(n, anchor, day)` · `monthly(day | 'last')` · `period(week | month)`, each with optional start and end dates.
 
 ### 7.5 Generation and locking
 - The tick creates instances lazily: today's quests plus the current week and month. Future days are projected for the schedule view and never stored.
@@ -354,7 +358,31 @@ Some quests carry a **money action**, such as *expense ₹4,000 Rent from Spendi
 - Pause stops generation. Archive does the same and also hides the quest from the lists. A quest that is already on the list stays, and history always stays. There is no delete.
 - Pausing a quest that a goal counts (gym → *Gym Minimum*, *Glow Up*) offers to pause those goals too, because they could no longer be met.
 - What kind of quest it is never changes. Penalties are possible only on mandatory daily and weekly quests and on urgent quests.
+- **Rewards are fixed.** XP, stat, skill and bonus point are chosen when a quest is added, and no edit changes them. The engine enforces it, not only the form.
 - Every edit writes `audit_log`.
+
+### 7.11 Feats: what no quest asked for
+You beat a friend in a swimming race, or reach 1000 on chess.com. No quest covers it, so you report it: **Quests → Today → Report a feat**. A judge ranks it and picks the stat.
+
+| Rank | Meaning | XP |
+|---|---|---|
+| E | Ordinary: anyone can do it in a day | 10 |
+| D | A small win, some effort or a little skill | 25 |
+| C | A clear achievement, weeks of practice | 50 |
+| B | Hard, months of steady work | 100 |
+| A | Exceptional, years of work | 200 |
+| S | Once in a lifetime | 400 |
+
+- **The judge is Qwen 3.5 2B** (Alibaba, Apache 2.0), an open model that runs in the app through `llama.rn`, the React Native version of llama.cpp. It needs no API key, no account and no internet.
+- **Why this one.** Qwen 4 exists only with 35 billion parameters, about 20 GB, which no phone can hold. Virtual RAM doesn't help, because it is storage and far too slow for a model. The 2B file is 1.3 GB, and the phone needs that much free memory only while the judge thinks.
+- **Installing the model.** It is too large for the APK, and the app has no internet permission. So the app opens the download in the browser, and you pick the finished file once. The app checks its size and keeps its own copy, which stays out of backups and of Android's cloud copy (`plugins/judge.js`). A new phone needs the download again.
+- **The model chooses only the rank and the stat** (HP, INT, CHA or none). The XP per rank is fixed in `rules.ts` (`FEAT_XP`), and the engine checks both. A feat never gives STR, DET, Wealth or a stat point directly.
+- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one. *When in doubt, choose the lower rank* is part of the instructions.
+- The judge believes what you write. It can't check it.
+- **Context.** With the achievement, the judge gets your last three feats *of the same activity*, so that one thing isn't paid twice, and progress is. A shared word decides what is the same activity. Records and stats are left out: in tests they made this small model rank worse.
+- **Practice time first.** Before the rank, the model writes how long an ordinary person must practise for this. In a test with typical feats, that fixed most of the wrong ranks. On 12 new ones, 10 ranks were as expected and 2 were one rank lower.
+- A feat is a completed quest instance with the template id `FEAT` and the verdict as its note. It shows in Today and in the Log, can be undone until noon the next day, and is in every backup. It can't be rescheduled.
+- The instructions and the reading of the answer are in `src/lib/verdict.ts`. A grammar lets the model write only a reason, a stat and a rank. An answer that still doesn't fit is refused, and nothing is recorded.
 
 ---
 
@@ -374,7 +402,7 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | D07 | **AI/ML Study** | 12:30–13:15 | Mon–Fri | Normal 20 | INT | Yes | via W02 | One roadmap topic. **Note:** the artifact (notes, code, diagram, experiment). |
 | D08 | **LTM Office Work** | 14:30–17:30 | Mon–Fri | Normal 20 | INT | Yes | No | One measurable outcome noted, with **no company data** |
 | D09 | **Strength Training** | 17:30–19:00 | Mon–Fri | Hard 40 | HP | Yes | via W04 | ≥ 30 min session (shortened sessions count). Option to log lift records. |
-| D10 | **Evening Fuel** | 19:00–20:30 | Daily | Easy 10 | HP | Yes | No | 250 g chicken (with curd) + 500 ml milk |
+| D10 | **Evening Fuel** | 19:00–20:30 | Daily | Micro 5 | HP | Yes | No | 250 g chicken + 500 ml milk |
 | D11 | **Evening Walk** | 20:30–21:00 | Mon–Sat | Easy 10 | HP | Yes | No | 30 min easy walk |
 | D12 | **Close Work / Deep Study** | 21:00–22:15 | Mon–Fri | Normal 20 | INT | **Optional** | No | Pending work closed, or an AI project or research block |
 | D13 | **Research Evening** | 22:15–22:45 | Mon, Wed, Fri | Normal 20 | INT | Yes | No | Paper notebook updated: problem · method · dataset · metrics · results · limitations |
@@ -386,6 +414,7 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | D19 | **Easy Swim** | flexible | Sun | Easy 10 | HP | Optional | No | Recovery pace |
 | D20 | **Weekly Review** | 19:00 | Sun | Normal 20 | — | Yes (rest day) | No | Week reviewed, templates adjusted, 3 goals set for next week |
 | D21 | **Duolingo** | any time | Daily, **until G01 is completed** | Micro 5 | INT | Yes | No | One German lesson done. Stands in for D17 until classes start. |
+| D22 | **Marinate Chicken** | 22:45 | Every 2 days, from 1 Jan 2027 | Micro 5 | HP | Yes | No | Curd and marinade, enough for the next 2 days. The editor can shift the nights. |
 
 ### 8.2 Self-care quests (CHA), every day including Sunday
 | ID | Quest | Time | Days | XP | Stat | Mand. | Pen |
@@ -398,7 +427,7 @@ This is seed data: inserted once at onboarding, then edited in the app. **Pen** 
 | C06 | **Shampoo** | any day (suggested Sunday) | Weekly | Easy 10 | CHA | Yes | No |
 
 ### 8.3 Daily timeline as it appears in Today
-`06:00` Awaken · Brush · Face Wash → `06:30` Morning DSA → `07:30` Swim → `08:30` Body Wash · Morning Fuel → `09:00` Office Tap-in → `10:30` Startup → `12:30` AI/ML → `14:30` LTM Work → `17:30` Strength Training → `19:00` Evening Fuel → `20:30` Walk → `21:00` Deep Study → `22:15` Research → `22:45` Expense Log · Plan Tomorrow · Hair Oil → `23:15` Brush → `before 00:00` Lights Out. Duolingo appears under *Anytime*. To-dos appear at their own time, or under *Anytime*.
+`06:00` Awaken · Brush · Face Wash → `06:30` Morning DSA → `07:30` Swim → `08:30` Body Wash · Morning Fuel → `09:00` Office Tap-in → `10:30` Startup → `12:30` AI/ML → `14:30` LTM Work → `17:30` Strength Training → `19:00` Evening Fuel → `20:30` Walk → `21:00` Deep Study → `22:15` Research → `22:45` Expense Log · Plan Tomorrow · Hair Oil · Marinate Chicken (every 2nd night) → `23:15` Brush → `before 00:00` Lights Out. Duolingo appears under *Anytime*. To-dos appear at their own time, or under *Anytime*.
 
 Sunday (rest day): self-care, Morning Fuel, Evening Fuel, Easy Swim, Weekly Review, Expense Log, Plan Tomorrow, Lights Out, and Duolingo until classes start. No penalties.
 
@@ -499,6 +528,14 @@ Created when a deadline appears. Default: Normal 20 (Hard 40 for Germany items),
 ### 8.8 Side quests (optional, never penalized, each offered once a month)
 Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20, INT) · Technical blog post (Hard 40, INT) · Open-source PR merged (Hard 40, INT) · Full-stack practice (Normal 20, INT) · Mock interview (Hard 40, INT) · Haircut or grooming (Easy 10, CHA).
 
+**Bonus quests** are side quests offered on **Saturday and Sunday**, listed under *Bonus* in Today. You enter the distance, and the XP (HP) follows from the level it reaches. Unanswered ones are withdrawn without a trace. The last level shows as *???* until you reach it once, and unlocks a hidden title. The levels are fixed in `BONUS_LEVELS`.
+
+| ID | Quest | 40 XP | 70 XP | Secret: 120 XP and a title |
+|---|---|---|---|---|
+| Q01 | **Long Run** | 10 km | 15 km | 20 km |
+| Q02 | **Long Swim** (one session) | 1.5 km | 2 km | 3 km |
+| Q03 | **Long Ride** | 30 km | 50 km | 80 km |
+
 ### 8.9 System quests
 | ID | Quest | Trigger | Reward |
 |---|---|---|---|
@@ -515,7 +552,9 @@ Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20,
 | Source | XP | Stat effect |
 |---|---|---|
 | Daily, weekly and monthly quests | 5–100 | Attribute XP for HP, INT or CHA (500 = +1) |
+| Weekend bonus quests | 40–120, by distance | The same XP to HP |
 | To-dos (first 5 a day) | 10 | Optional HP, INT or CHA attribute XP |
+| Feats (at most 3 a day, §7.11) | 10–400, by rank | The same XP to HP, INT or CHA, or none |
 | Daily Quest clear | 20 | none |
 | **PR** | 20 | **+1 STR** |
 | **Streak milestone** | 20 | **+1 DET** |
@@ -546,6 +585,7 @@ Each unlocks once, except ↻ (repeatable). 🔒 = hidden quest, shown as "???" 
 | 🔒 HUNDRED_CLUB | Hundred Club | Any lift e1RM ≥ 100 kg |
 | IRON_INITIATE / IRON_BODY / IRON_WILL | Iron titles | 10 / 50 gym sessions / 12 weeks of W04 |
 | TIDE_WALKER / TIDEBREAKER | Swim titles | 25 swims / 2 km continuous |
+| 🔒 HORIZON_BREAKER / DEEP_CURRENT / ENDLESS_ROAD | Bonus titles | Run 20 km / swim 3 km / ride 80 km |
 | PATTERN_SEEKER / PROBLEM_SLAYER / CODE_SAGE | DSA titles | 50 / 150 / 300 DSA sessions |
 | INTO_THE_ARENA / ARENA_REGULAR / ARENA_VETERAN | Arena titles | First contest / 10 contests / rating 1600 |
 | BUILDER / FOUNDERS_GRIND | Startup titles | 50 / 200 startup blocks |
@@ -585,7 +625,7 @@ German A1, German A2, German B1, ML Foundations, PyTorch, Transformers, LLMs & R
 | Per failed penalty quest | ₹100 |
 | Per day | ₹100 |
 | Per month | **min(₹500, 10% of that month's Spending budget)**: ₹500 in a normal month (budget ₹21,680), **₹250** in the current ₹2,500 survival month |
-| Optional quests, rest days, excused, rescheduled | ₹0, always |
+| Optional quests, rest days, days off, rescheduled | ₹0, always |
 
 - `amount = min(₹100, day room, month room)`. It is fixed when created. Room counts **every** penalty created that day or month, waived ones included, so history never shifts.
 - A ₹0 result is stored as `capped`, so the miss stays visible.
@@ -700,7 +740,7 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 | `settings` | key PK, value JSON | Name, timezone, grace hour (12), rest days, penalty settings, notifications, equipped title, onboarding, `last_tick_date`, seed version |
 | `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ6 |
 | `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, xp_tiers JSON NULL, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
-| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
+| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, distance_m NULL, status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
 | `streak_habits` | id, name, template_ids JSON, active | Seed data from §5.5 |
 | `record_types` | id, name, measure (e1rm/reps/distance/time), min_step, active | Seed data from §5.4 |
 | `record_entries` | id, record_type_id, date, weight_g, reps, distance_m, time_cs, voided, created_at | Append-only. A PR is calculated, not stored. |
@@ -729,7 +769,7 @@ The app keeps the whole state in memory and saves each action before showing it.
 
 Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on STATUS opens Settings.
 
-**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
+**Onboarding:** *"You have been chosen by the System."*, what the System is for, and the question whether you accept being a Player. **Refuse** answers that a coward does not become a Player, with an **Exit** button that closes the app. The next start asks again. The same first screen restores a backup, for a new phone. **Accept** → *Welcome, Player* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
 
 - **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Weekly goals follow on Monday 4 January, the first full week.
 - **A game begun before that date is a trial.** It plays by all the normal rules, from the first day. STATUS shows the days left.
@@ -784,26 +824,26 @@ New windows open one at a time (morning report, LEVEL UP, RANK UP, JOB CHANGE, P
 
 ## 14. Visual design: the System window
 
-### 14.1 Palette (blue, navy blue, a bit of black)
+### 14.1 Palette (neon blue on true black)
 | Token | Hex | Use |
 |---|---|---|
-| `void` | `#03060D` | App background (near black) |
-| `navy` | `#0A1A33` | Panel fill (85% opacity over `void`) |
-| `navyDeep` | `#0F2A52` | Header bar, pressed state, bar track |
-| `systemBlue` | `#2F80FF` | Borders, glow, bar fill, primary buttons |
-| `glowBlue` | `#7CC4FF` | Headings, numbers, icons |
-| `text` | `#E8F1FF` | Body text |
-| `muted` | `#8DA2C4` | Secondary text |
+| `void` | `#000000` | App background (true black) |
+| `navy` | `#020720` | Panel fill |
+| `navyDeep` | `#08206E` | Header bar, pressed state, bar track |
+| `systemBlue` | `#1F51FF` | Borders, glow, bar fill, primary buttons |
+| `glowBlue` | `#4F9BFF` | Headings, numbers, icons |
+| `text` | `#EAF1FF` | Body text |
+| `muted` | `#8FA6DC` | Secondary text |
 | `danger` | `#FF5468` | **Only** for penalties, FAIL, the Penalty Zone, overdue urgent quests and over-budget figures |
 
-Contrast on `navy`: text 15.3 · glowBlue 9.3 · muted 6.7 · danger 5.6 · systemBlue 4.7 (`systemBlue` is for borders and fills, not small text).
+Contrast on `navy`: text 17.6 · muted 8.2 · glowBlue 7.1 · danger 6.4 · systemBlue 3.5 (`systemBlue` is for borders and fills, never for text). Button text on `systemBlue`: 5.0.
 
 All stats share the blue colour, as in a monochrome status window. Each stat is told apart by **label and icon**: HP heart, INT book, CHA sparkle, STR dumbbell, DET flame, Wealth ₹.
 
 ### 14.2 The window (`Panel`, used everywhere)
-- Thin 1 px `systemBlue` border with 2–4 px corners and an outer blue glow (`boxShadow`, available in React Native's new architecture). Fallback: a second border at 30% opacity.
+- Thin 1 px `systemBlue` border with 2–4 px corners and a neon glow: a bright rim, a wide halo and a little light inside (`glow` in `theme.ts`, a `boxShadow`). Primary buttons, chosen options and bars glow too. Headings and numbers have the same light behind them (`textGlow`).
 - A `navyDeep` header bar with an **UPPERCASE** title and wide letter spacing: STATUS, QUEST INFO, NOTIFICATION, DAILY QUEST, WARNING, PENALTY. Alert windows put a boxed **!** at the left of the header.
-- Body: `navy` at 85% over `void`, with an optional faint scanline texture at 4%.
+- Body: `navy`.
 - Corner brackets on the big windows (STATUS, LEVEL UP).
 - Rajdhani for headers and numbers, Roboto for body text.
 
@@ -822,7 +862,7 @@ All stats share the blue colour, as in a monochrome status window. Each stat is 
 │  STATUS    PENDING · locks tomorrow 12:00     │
 │                                               │
 │   [    COMPLETE    ]      [      FAIL      ]  │
-│        Excuse · Reschedule                    │
+│   [  RESCHEDULE ONCE  ]  (never on a daily)   │
 └───────────────────────────────────────────────┘
 ```
 - **COMPLETE** (filled `systemBlue`). It stays disabled until the note is filled, when a note is required. A money-action quest opens its prefilled form first. Morning DSA first asks for the number of easy, medium and hard problems, or *Revision only*.
@@ -879,8 +919,8 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 ## 16. Backup and data safety (no server means no automatic copy)
 
-1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
-2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
+1. **Export:** all tables to one JSON file named `the-system-backup-YYYY-MM-DD.json`. *Save to this phone* writes it into a folder you pick and reads it back to be sure. *Send or upload* opens the share sheet (Drive, mail, Quick Share), which can't tell whether the file arrived.
+2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too: this is how the game moves to a **new phone**. Install the APK there, copy the file over, choose it on the first screen, and everything is back.
    - Money amounts, settings and dates outside what the app can write are refused. A backup that is ahead of the phone's date is allowed with a warning.
    - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). Once the phone's date is right again, the app goes back to that copy by itself if you entered nothing in the meantime. Otherwise STATUS says so and Settings offers *Go back to before the clock change*.
    - If the game can't be read or saved, the warning screen still offers export and restore, behind the app lock.
@@ -898,7 +938,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - Data sits in the app's private storage, protected by Android's encryption. Export files are plain JSON, and the app warns you before you export.
 - LTM notes show a hint: *"Outcome only. No confidential company data."*
 - The engine validates every form. An import is checked column by column against the database schema, then played once in memory before it replaces anything.
-- The release APK has no internet permission.
+- The release APK has no internet permission. The judge of feats (§7.11) runs on the phone, so what you write there doesn't leave it.
 
 ---
 
@@ -911,7 +951,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **DET:** reaching 3, 7, 10 and 21 gives 4 points. Break and restart does not re-pay 3/7/10/21. Passing the best streak pays the next milestones. Unscheduled and excused days skip. A failed day resets the streak.
 - **CHA:** Glow Up needs gym ≥ 3, swim ≥ 3 and every self-care instance done. A failed Sunday self-care quest blocks it. At most one per week.
 - **INT:** each skill unlock gives +1, once.
-- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots; one reschedule only; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
+- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots, and never a reward; one reschedule only, and none for daily quests; a feat pays by its rank, three a day, undone ones included; bonus levels by distance, with a secret one; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
 - **Money actions:** COMPLETE records exactly one transaction (idempotency key). Undo reverses it.
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
@@ -1008,7 +1048,8 @@ The-System/
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
 │   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, PhonePanels, AppLock, useReminders.ts, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
-│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts
+│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts  judge.ts  verdict.ts
+├── plugins/judge.js            # what the judge needs in the Android project (§7.11)
 ├── scripts/  build-apk.sh  make-sounds.mjs  make-icons.sh
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts

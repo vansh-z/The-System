@@ -83,11 +83,14 @@ describe('Daily Quest clear', () => {
   });
 
   it('allows excused quests, but needs at least one completed', () => {
-    const game = start([template('A'), template('B')]);
-    game.run((s) => act.excuseQuest(s, at(MON), `A:${MON}`, 'travel'));
+    const excused = (game: Game) => ({
+      ...game.state,
+      instances: game.state.instances.map((q) => (q.templateId === 'A' ? { ...q, status: 'EXCUSED' as const, statusReason: 'travel' } : q)),
+    });
+    const game = new Game(excused(start([template('A'), template('B')])));
     game.run((s) => act.completeQuest(s, at(MON), `B:${MON}`));
     expect(status(game.state).totalXp).toBe(30);
-    const idle = start([template('A')]).run((s) => act.excuseQuest(s, at(MON), `A:${MON}`, 'travel'));
+    const idle = new Game(excused(start([template('A')])), at(MON));
     expect(status(idle.state).totalXp).toBe(0);
   });
 });

@@ -22,6 +22,10 @@ export function parseMeasure(measure: RecordMeasure, input: string): number | nu
   return typeof seconds === 'number' ? positive(Number(match![1] ?? 0) * 6_000 + seconds) : null;
 }
 
+/** "10.5" km → 10500 metres. */
+export const parseKm = (input: string): number | null => positive(parseDecimal(clean(input), 3) ?? 0);
+export const formatKm = (metres: number): string => `${metres / 1_000} km`;
+
 /** 102500 → "102.5 kg" · 45210 → "7:32.10" · 4805 → "48.05 s". */
 export function formatMeasure(measure: RecordMeasure, value: number): string {
   if (measure === 'e1rm') return `${Math.round(value / 10) / 100} kg`;
