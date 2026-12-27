@@ -1,4 +1,5 @@
 // Makes the System's sounds from plain waves, so every one is original (plan §14.6).
+// complete.wav is not made here: it starts from a public-domain sound.
 // Run: node scripts/make-sounds.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -20,8 +21,6 @@ const SOUNDS = {
   quest: [voice(0, 0.07, 740, { ring: 3 }), voice(0.07, 0.22, 1110, { ring: 5 }), voice(0.09, 0.3, 2220, { gain: 0.25, ring: 6 })],
   // A two-tone bell.
   notice: [voice(0, 0.45, 1175, { ring: 6, bright: 0.35 }), voice(0.11, 0.6, 1568, { ring: 6, bright: 0.35 })],
-  // Three quick steps up.
-  complete: [voice(0, 0.2, 784), voice(0.08, 0.2, 988), voice(0.16, 0.55, 1319, { ring: 6, bright: 0.3 })],
   // A low swell under a rising sweep, then one bell.
   window: [
     voice(0, 0.55, 110, { to: 165, gain: 0.8, ring: 2, attack: 0.08 }),

@@ -15,7 +15,7 @@ import { unlockEarned } from './achievements';
 import { addDays, dateOf, daysBetween, eachDay, noonAfter, stamp } from './dates';
 import { peakWealth } from './ledger';
 import { chargePenalty, opensPenaltyZone } from './penalties';
-import { BLANK_TEMPLATE, createInstance, dayResults, firstDay, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
+import { BLANK_TEMPLATE, createInstance, dayResults, FEAT, firstDay, isClear, isRestDay, isSingleDay, NOT_NEEDED, occurrence, questXp, type DayResult } from './quests';
 import { paidRecords, personalRecords, recordValue } from './records';
 import { isMet } from './rules';
 import { status } from './status';
@@ -34,7 +34,7 @@ export function complete(tx: Tx, quest: QuestInstance, at: Stamp, reason: string
     (q) => q.category === 'todo' && q.scheduledDate === quest.scheduledDate && tx.paidXp(`quest:${q.id}`) > 0,
   ).length;
   const xp = quest.category === 'todo' && todosPaid >= TODO_XP_PER_DAY ? 0 : questXp(quest);
-  tx.setReward(`quest:${quest.id}`, { xp, attr: quest.stat, point: quest.bonusPoint }, at, quest.name);
+  tx.setReward(`quest:${quest.id}`, { xp, attrs: quest.statXp ?? (quest.stat ? { [quest.stat]: xp } : {}), point: quest.bonusPoint }, at, quest.name);
   tx.update('instances', quest.id, { status: 'COMPLETED', statusReason: reason, resolvedAt: at });
 }
 
@@ -313,10 +313,12 @@ function notices(before: State, tx: Tx): Notice[] {
       (sum, e) => (e.op === 'insert' && e.table === 'xpEvents' && e.row.source === `quest:${quest.id}` ? sum + e.row.amount : sum),
       0,
     );
-    list.push({ kind: 'quest_complete', name: quest.name, xp });
+    if (xp < 0) list.push({ kind: 'lapse', name: quest.name, xp });
+    else if (quest.templateId !== FEAT || xp > 0) list.push({ kind: 'quest_complete', name: quest.name, xp });
   }
   if (is.level > was.level) list.push({ kind: 'level_up', from: was.level, to: is.level });
   for (const stat of Object.keys(is.stats) as Stat[]) {
+    if (is.stats[stat] < was.stats[stat] && list.some(({ kind }) => kind === 'lapse')) list.push({ kind: 'stat_down', stat, from: was.stats[stat], to: is.stats[stat] });
     // STR and DET are announced below, with the record or streak behind them.
     if (stat === 'STR' || stat === 'DET') continue;
     if (is.stats[stat] > was.stats[stat]) list.push({ kind: 'stat_up', stat, from: was.stats[stat], to: is.stats[stat] });

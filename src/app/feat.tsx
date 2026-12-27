@@ -2,14 +2,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
-import { FEAT_XP, FEATS_PER_DAY } from '@/config/rules';
-import { featsLeft, recordFeat } from '@/engine/actions';
+import { FEATS_PER_DAY, VERDICTS } from '@/config/rules';
+import { featsLeft, recordFeat, shareXp } from '@/engine/actions';
 import { dateOf } from '@/engine/dates';
 import { newId } from '@/lib/id';
 import { downloadModel, installModel, judge, judgeStatus } from '@/lib/judge';
 import { earlierFeats, type Verdict } from '@/lib/verdict';
 import { Field } from '@/ui/Field';
 import { useAction, useGameState } from '@/ui/GameProvider';
+import { featReward } from '@/ui/messages';
 import { Panel } from '@/ui/Panel';
 import { Problem } from '@/ui/Problem';
 import { Row } from '@/ui/Row';
@@ -61,13 +62,14 @@ export default function FeatScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/quests'));
 
   if (verdict) {
+    const { xp, label } = VERDICTS[verdict.rank];
     return (
       <Screen>
-        <Panel title="Verdict" alert corners>
+        <Panel title="Verdict" alert corners tone={xp < 0 ? 'danger' : undefined}>
           <Text style={text.body}>{title}</Text>
-          <Text style={text.big}>Rank {verdict.rank}</Text>
+          <Text style={text.big}>{label}</Text>
           <Text style={text.body}>{verdict.reason}</Text>
-          <Row label="Reward" value={[`+${FEAT_XP[verdict.rank]} XP`, verdict.stat].filter(Boolean).join(' · ')} />
+          <Row label={xp < 0 ? 'Cost' : 'Reward'} value={featReward(xp, shareXp(xp, verdict.stats))} danger={xp < 0} />
           <SystemButton label="Close" onPress={close} />
         </Panel>
       </Screen>
@@ -76,7 +78,7 @@ export default function FeatScreen() {
   return (
     <Screen>
       <Panel title="Report a feat" alert>
-        <Text style={text.body}>Did you do something that no quest asked for? Tell the System. It judges how much it is worth.</Text>
+        <Text style={text.body}>Did you do something that no quest asked for? Tell the System, good or bad. It is strict: effort is rewarded, ordinary life earns nothing, and a lapse costs XP and stats.</Text>
         {status === 'unsupported' && <Text style={text.body}>The judge can’t run here. It needs the installed app on a 64-bit phone.</Text>}
         {status === 'missing' && (
           <>

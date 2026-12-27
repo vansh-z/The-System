@@ -39,6 +39,9 @@ function latestRecord(state: State): string | undefined {
   return state.recordTypes.find(({ id }) => id === entry?.recordTypeId)?.name;
 }
 
+/** STR and DET rise from records and streaks. Only a verdict on a feat gives them XP. */
+const withXp = (xp: number, hint: string) => (xp === 0 ? hint : `${xp}/${ATTRIBUTE_XP_PER_POINT} XP · ${hint}`);
+
 export default function StatusScreen() {
   const state = useGameState();
   const { level, xpInLevel, xpForNext, rank, job, title, stats, statXp, wealthPaise } = status(state);
@@ -47,8 +50,8 @@ export default function StatusScreen() {
     HP: `${statXp.HP}/${ATTRIBUTE_XP_PER_POINT} XP`,
     INT: `${statXp.INT}/${ATTRIBUTE_XP_PER_POINT} XP`,
     CHA: `${statXp.CHA}/${ATTRIBUTE_XP_PER_POINT} XP`,
-    STR: latestRecord(state) ?? 'New records',
-    DET: wait === null ? 'Streaks' : `+1 in ${wait} ${wait === 1 ? 'day' : 'days'}`,
+    STR: withXp(statXp.STR, latestRecord(state) ?? 'New records'),
+    DET: withXp(statXp.DET, wait === null ? 'Streaks' : `+1 in ${wait} ${wait === 1 ? 'day' : 'days'}`),
   };
   const today = dateOf(state.settings.lastTickAt!);
   return (

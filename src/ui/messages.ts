@@ -3,7 +3,7 @@ import { titleOf } from '../config/achievements';
 import { DAILY_CLEAR_XP } from '../config/rules';
 import type { Reminder } from '../engine/reminders';
 import { EngineError } from '../engine/store';
-import type { Notice } from '../engine/types';
+import type { Notice, StatXp } from '../engine/types';
 import { formatMeasure } from '../lib/measures';
 
 const PROBLEMS: Record<string, string> = {
@@ -55,12 +55,21 @@ function unlockText(id: string): string {
   return `Title unlocked: ${titleOf(id) ?? id}.`;
 }
 
+export const signedXp = (xp: number) => `${xp < 0 ? '−' : '+'}${Math.abs(xp)}`;
+
+/** What a feat paid or cost, for example '−20 XP · HP −10 · DET −10'. */
+export const featReward = (xp: number, statXp: StatXp): string =>
+  xp === 0 ? 'No XP' : [`${signedXp(xp)} XP`, ...Object.entries(statXp).map(([stat, amount]) => `${stat} ${signedXp(amount)}`)].join(' · ');
+
 /** The banner line for a notice, or null for the ones that open a window instead. */
 export function bannerText(notice: Notice): string | null {
   switch (notice.kind) {
     case 'quest_complete':
       return `[QUEST COMPLETE] ${notice.name}. +${notice.xp} XP`;
+    case 'lapse':
+      return `[LAPSE] ${notice.name}. ${signedXp(notice.xp)} XP`;
     case 'stat_up':
+    case 'stat_down':
       return `[NOTIFICATION] ${notice.stat} ${notice.from} → ${notice.to}`;
     case 'record':
       return `[NOTIFICATION] New record: ${notice.name} ${formatMeasure(notice.measure, notice.value)}. STR +1`;

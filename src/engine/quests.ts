@@ -130,6 +130,7 @@ export function createInstance(template: QuestTemplate, when: Occurrence, settin
     note: null,
     tierCounts: null,
     distanceM: null,
+    statXp: null,
     resolvedAt: null,
     rescheduledFromId: null,
     transactionId: null,

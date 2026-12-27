@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/clock';
 import { formatINR } from '@/lib/money';
 
 import { useGameState } from './GameProvider';
+import { featReward } from './messages';
 import { colors, space, text } from './theme';
 
 const MARK: Record<QuestStatus, string> = { PENDING: '☐', COMPLETED: '✓', FAILED: '✕', EXCUSED: '–', RESCHEDULED: '–' };
@@ -28,7 +29,7 @@ export const deadlineText = ({ category, lockAt }: QuestInstance) =>
 export function QuestRow({ quest, when }: { quest: QuestInstance; when?: string }) {
   const more = BONUS_LEVELS[quest.templateId] && quest.distanceM === null ? '+' : '';
   const xp = quest.xpTiers ? `${quest.xpTiers.easy}–${quest.xpTiers.hard}` : `${questXp(quest)}${more}`;
-  const reward = quest.stat ? `${xp} XP · ${quest.stat}` : `${xp} XP`;
+  const reward = quest.statXp ? featReward(quest.xp, quest.statXp) : quest.stat ? `${xp} XP · ${quest.stat}` : `${xp} XP`;
   const time = when ?? quest.timeStart;
   const atStake = quest.status === 'PENDING' || quest.status === 'FAILED';
   const cost = missCost(useGameState(), quest);

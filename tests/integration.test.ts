@@ -11,7 +11,7 @@ import { backupText, isFromAhead, parseBackup } from '../src/db/backup';
 import { createGame } from '../src/db/game';
 import { copyBeforeMigration } from '../src/db/migrate';
 import { loadState, writeEffects } from '../src/db/repo';
-import { addTodo, addTransaction, completeQuest, confirmPenalty, failQuest, logRecord } from '../src/engine/actions';
+import { addTodo, addTransaction, completeQuest, confirmPenalty, failQuest, logRecord, recordFeat } from '../src/engine/actions';
 import { walletBalance } from '../src/engine/ledger';
 import { onboard } from '../src/engine/onboarding';
 import { status } from '../src/engine/status';
@@ -282,14 +282,15 @@ describe('copy before a migration (plan §16)', () => {
 
   it('makes Departure of version 0.5.0 wait for the whole chain, and changes nothing else', () => {
     const { db, file } = launchOld(2);
-    file.exec('alter table quest_instances add distance_m integer'); // only so that today's code can fill it
+    // Only so that today's code can fill them.
+    file.exec('alter table quest_instances add distance_m integer; alter table quest_instances add stat_xp text');
     const game = createGame(db, () => now);
     game.run((s, at) => onboard(s, at, ANSWERS));
     const before = game.getState();
     for (const [table, key] of [['quest_templates', 'id'], ['quest_instances', 'template_id']]) {
       file.prepare(`update ${table} set rule = ? where ${key} = 'G20'`).run('{"kind":"all_of","rules":[]}');
     }
-    file.exec('alter table quest_instances drop column distance_m');
+    file.exec('alter table quest_instances drop column distance_m; alter table quest_instances drop column stat_xp');
     expect(launch().game.getState()).toEqual(before);
   });
 
@@ -351,6 +352,24 @@ describe('backup (plan §16)', () => {
     file.schema = 3;
     file.tables.instances.forEach((quest: { distanceM?: null }) => delete quest.distanceM);
     expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
+  });
+
+  it('restores a backup from version 1.1, whose feats gave their XP to one stat', () => {
+    const state = play().game.getState();
+    const file = JSON.parse(backupText(state, now));
+    file.schema = 4;
+    file.tables.instances.forEach((quest: { statXp?: null }) => delete quest.statXp);
+    expect(parseBackup(JSON.stringify(file), now)).toEqual(state);
+  });
+
+  it('keeps a lapse and its lost XP through a restart and a backup', () => {
+    const { game } = launch();
+    game.run((s, at) => onboard(s, at, ANSWERS));
+    game.run((s, at) => recordFeat(s, at, { id: 'x', title: 'Ate an ice cream', details: '', rank: 'MINOR', stats: ['HP', 'DET'], reason: 'Sugar.' }));
+    const state = launch().game.getState();
+    expect(state.instances.find(({ id }) => id === 'FEAT:x')).toMatchObject({ xp: -20, statXp: { HP: -10, DET: -10 } });
+    expect(state).toEqual(game.getState());
+    expect(parseBackup(backupText(state, now), now)).toEqual(state);
   });
 
   it('replaces what is there, and catches up from the time of the backup', () => {

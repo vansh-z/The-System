@@ -112,6 +112,7 @@ function upgrade(saved: Fields, schema: number): Fields {
     each('instances', (row) => (row.templateId === 'G20' && row.status === 'PENDING' ? { ...row, rule } : row));
   }
   if (schema < 4) each('instances', (row) => ({ ...row, distanceM: null }));
+  if (schema < 5) each('instances', (row) => ({ ...row, statXp: null }));
   return next;
 }
 
