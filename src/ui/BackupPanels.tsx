@@ -7,7 +7,7 @@ import { dateOf } from '@/engine/dates';
 import { status } from '@/engine/status';
 import type { State } from '@/engine/types';
 import { formatDate, localTime } from '@/lib/clock';
-import { keepBeforeImport, pickText, readBeforeImport, shareText } from '@/lib/files';
+import { keepBeforeImport, pickText, readBeforeImport, saveText, shareText } from '@/lib/files';
 import { formatINR } from '@/lib/money';
 
 import { useGame, useGameState, useNotices } from './GameProvider';
@@ -26,12 +26,12 @@ export function ExportPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const last = auditLog.findLast((entry) => entry.action === 'export');
 
-  const share = async () => {
+  const send = async (to: typeof shareText | typeof saveText, done: string) => {
     try {
       const now = localTime(new Date());
-      await shareText(`the-system-backup-${now.date}.json`, 'application/json', backupText(game.getState(), now));
+      if ((await to(`the-system-backup-${now.date}.json`, 'application/json', backupText(game.getState(), now))) === false) return;
       game.run(recordExport);
-      setMessage('Check that the file really arrived where you sent it.');
+      setMessage(done);
     } catch (error) {
       setMessage(problemText(error));
     }
@@ -39,9 +39,10 @@ export function ExportPanel() {
   return (
     <Panel title="Backup">
       <Row label="Last export" value={last ? day(last.at) : 'Never'} />
-      <Text style={text.body}>Save the file outside this phone, for example in Google Drive.</Text>
+      <Text style={text.body}>This file holds your whole game. Keep a copy outside this phone, for example in Google Drive. On a new phone, choose it on the first screen.</Text>
       <Text style={text.muted}>It is plain text with all your money records and notes. Keep it private.</Text>
-      <SystemButton label="Export backup" onPress={share} />
+      <SystemButton label="Save to this phone" onPress={() => send(saveText, 'Saved in the folder you chose. Copy it to another place too: it is lost with this phone.')} />
+      <SystemButton label="Send or upload" tone="quiet" onPress={() => send(shareText, 'Check that the file really arrived where you sent it.')} />
       <Problem text={message} />
     </Panel>
   );
@@ -109,7 +110,7 @@ export function ImportPanel() {
   }
   return (
     <Panel title="Restore">
-      <Text style={text.body}>Bring back a backup file made by The System.</Text>
+      <Text style={text.body}>Bring back a backup file made by The System. On a new phone this moves everything over: level, stats, quests, records and money.</Text>
       <SystemButton label="Choose a file" tone="quiet" onPress={() => open(pickText)} />
       {hasData && beforeGap !== null && (
         <SystemButton label="Go back to before the clock change" tone="quiet" onPress={() => open(() => beforeGap)} />

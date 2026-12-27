@@ -209,6 +209,9 @@ export function adherence(days: DayResult[], from: LocalDate, to: LocalDate): nu
 export const NOT_NEEDED = 'not_needed';
 const isListed = (quest: QuestInstance) => quest.statusReason !== NOT_NEEDED;
 
+/** The template id of every feat: something the player did that no quest asked for. */
+export const FEAT = 'FEAT';
+
 const TODAY_CATEGORIES: Category[] = ['daily', 'todo', 'monthly', 'urgent', 'system'];
 /** A side quest of one day is a bonus quest. The others are open all month, and have their own list. */
 export const isBonus = (quest: QuestInstance) => quest.category === 'side' && isSingleDay(quest);

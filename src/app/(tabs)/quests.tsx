@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -45,6 +46,7 @@ export default function QuestsScreen() {
         <>
           <TodoForm today={today} templates={templates} />
           <Today instances={instances} at={at} />
+          <SystemButton label="Report a feat" tone="quiet" onPress={() => router.navigate('/feat')} />
         </>
       )}
       {tab === 'week' && <WeekSchedule state={state} today={today} />}

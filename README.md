@@ -4,22 +4,24 @@
 
 An offline Android app that turns daily life into an RPG: quests, levels, six stats, streaks, personal records and an expense tracker. One player, one phone, no server.
 
-Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict TypeScript, and tested with Vitest.
+Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict TypeScript, and tested with Vitest. An open language model runs on the phone itself, through llama.cpp.
 
-## Status
+<p align="center">
+  <img src="docs/screenshots/start.png" width="19%" alt="First screen: You have been chosen by the System">
+  <img src="docs/screenshots/status.png" width="19%" alt="Status window with level and six stats">
+  <img src="docs/screenshots/quests.png" width="19%" alt="Quests of today">
+  <img src="docs/screenshots/bonus.png" width="19%" alt="A bonus quest with rewards by distance">
+  <img src="docs/screenshots/verdict.png" width="19%" alt="The verdict of the on-device AI on an achievement">
+</p>
 
-| Phase | State |
-|---|---|
-| 0. Foundation: app shell, theme, money and time helpers | Done |
-| 1. System Engine: every game and money rule | Done |
-| 2. SQLite storage, seed data, onboarding | Done |
-| 3. Quest screens: complete, fail, level up | Done |
-| 4. Wallet, backup, first APK | Done |
-| 5. Personal records and streaks | Done |
-| 6. Quest editor, schedule, urgent quests, days off | Done |
-| 7. Achievements, ranks, history and charts | Done |
-| 8. Notifications, app lock and release | Done |
-| 9. Two weeks of real use, then tuning | In progress |
+## Features
+
+- **Quests** every day, week and month, with streaks, weekend bonus quests, main quest lines and to-dos.
+- **Six stats that can't be bought.** Each one rises only through real actions: training, study, self-care, personal records, streaks and savings.
+- **Levels, ranks, titles and a job change**, on a curve planned for about four years.
+- **An expense tracker** with budgets, a daily target and a savings goal. A failed quest asks you to move money from spending to savings.
+- **An AI judge without a cloud.** Report an achievement in your own words, and a model on the phone ranks it.
+- **Backups** in one file that moves the whole game to a new phone.
 
 ## How it works
 
@@ -39,6 +41,7 @@ The engine in [`src/engine`](src/engine) is pure TypeScript. It has no React, no
 - **Correct after days offline.** With no server, a tick replays each missed midnight and noon. A test proves that one 9-day catch-up equals opening the app every hour.
 - **All or nothing.** An action is saved in one transaction before the screen changes. Integration tests run on a real SQLite file.
 - **Exact money.** Amounts are integer paise, and transactions are corrected by reversal.
+- **On-device AI.** An open language model (Qwen 3.5 2B through llama.cpp) ranks achievements that no quest covers. A grammar limits its answer to a reason, a stat and a rank, the engine decides the XP, and nothing leaves the phone.
 - **Private.** The release APK has no internet permission. Backups are files the player exports, plus Android's own encrypted copy in the player's Google account. An import is checked in full before it replaces anything.
 
 ## Run it
@@ -61,6 +64,10 @@ npm run lint        # ESLint
 ```
 
 GitHub Actions runs these on every pull request, builds the Android bundle and audits the dependencies. `main` accepts a change only when they pass.
+
+## Status
+
+Version 1.1. Phases 0 to 8 of the [plan](plan.md) are done; phase 9 is real use and tuning.
 
 ## Documents
 

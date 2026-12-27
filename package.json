@@ -1,6 +1,6 @@
 {
   "name": "the-system",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/rajdhani": "^0.4.1",
@@ -23,6 +23,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "llama.rn": "^0.13.1",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",

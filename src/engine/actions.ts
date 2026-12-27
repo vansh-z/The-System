@@ -1,10 +1,10 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { BONUS_LEVELS, MAX_BONUS_METRES, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP } from '../config/rules';
+import { BONUS_LEVELS, FEAT_XP, FEATS_PER_DAY, MAX_BONUS_METRES, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP, type FeatRank } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
 import { reverse, voidPenalty } from './penalties';
-import { BLANK_TEMPLATE, isRestDay, isSingleDay, NOT_NEEDED, startDay, tierXp } from './quests';
+import { BLANK_TEMPLATE, createInstance, FEAT, isRestDay, isSingleDay, NOT_NEEDED, startDay, tierXp } from './quests';
 import { recordValue } from './records';
 import { EngineError, need, type Tx } from './store';
 import { act, complete, correctionProblem, fail, reopen, startUndo, undoUntil } from './tick';
@@ -137,7 +137,7 @@ export function undoQuest(state: State, now: Now, id: string): Result {
 
 /** Main quests with a due date, bonus quests and to-dos move, and only once. Daily quests never do (plan §7.3). */
 export function canReschedule(quest: QuestInstance): boolean {
-  if (quest.rescheduledFromId !== null) return false;
+  if (quest.rescheduledFromId !== null || quest.templateId === FEAT) return false;
   return quest.category === 'main' ? quest.dueDate !== null : ['side', 'todo'].includes(quest.category) && isSingleDay(quest);
 }
 
@@ -214,6 +214,31 @@ export function addTodo(state: State, now: Now, todo: TodoInput): Result {
     timeStart: todo.time ?? null,
     xp: XP.easy,
     stat: todo.stat,
+  });
+}
+
+// ── Feats ───────────────────────────────────────────────────────────────────
+
+/** Something the player did that no quest asked for, with the verdict of the judge (plan §7.11). */
+export type FeatInput = { id: string; title: string; details: string; rank: FeatRank; stat: QuestStat | null; reason: string };
+
+/** Ones taken back count too, so nobody can ask again and again for a better verdict. */
+export const featsLeft = (state: State, today: LocalDate): number =>
+  Math.max(0, FEATS_PER_DAY - state.instances.filter((q) => q.templateId === FEAT && q.scheduledDate === today).length);
+
+export function recordFeat(state: State, now: Now, { id, title, details, rank, stat, reason }: FeatInput): Result {
+  return act(state, now, (tx, at) => {
+    const date = dateOf(at);
+    if (tx.get('instances', `${FEAT}:${id}`)) return; // a double tap
+    need(title.trim() !== '', 'name_required');
+    need(rank in FEAT_XP, 'bad_xp');
+    need(stat === null || ['HP', 'INT', 'CHA'].includes(stat), 'bad_stat');
+    need(featsLeft(tx.state, date) > 0, 'feat_limit');
+    const feat = { ...BLANK_TEMPLATE, id: FEAT, category: 'side' as const, name: title.trim(), description: details.trim(), xp: FEAT_XP[rank], stat };
+    const day = { periodKey: id, periodStart: date, periodEnd: date, scheduledDate: date, lockAt: noonAfter(date) };
+    const quest = { ...createInstance(feat, day, tx.state.settings), note: `Rank ${rank}. ${reason}` };
+    tx.insert('instances', quest);
+    complete(tx, quest, at, null);
   });
 }
 

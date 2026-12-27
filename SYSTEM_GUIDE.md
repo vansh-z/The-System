@@ -33,6 +33,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | Phone notifications and the app lock |
 | COMPLETE, FAIL, Undo, one Reschedule, corrections and notes |
 | To-dos for today and tomorrow |
+| Feats: report something great, and the judge on your phone ranks it |
 | Personal records, streaks and sounds |
 | Titles, ranks, job and skills with their progress |
 | History of everything, and charts |
@@ -409,6 +410,25 @@ Course installments and further applications or reports have dates only you know
 
 - **To-do:** 10 XP each, for the first **5 a day** only. You can tag one with HP, INT or CHA.
 
+- **Feat:** something you did that no quest asked for. See below.
+
+**Report a feat.** You beat a friend in a race, or reached 1000 on chess.com? Open **Quests → Today → Report a feat** and say what you did. The judge gives a rank and picks HP, INT or CHA.
+
+| Rank | Meaning | XP |
+|---|---|---|
+| E | Ordinary | 10 |
+| D | A small win | 25 |
+| C | Weeks of practice | 50 |
+| B | Months of steady work | 100 |
+| A | Years of work | 200 |
+| S | Once in a lifetime | 400 |
+
+- The judge is Qwen, an open AI model that runs on your phone. It needs no key and works without internet.
+- It needs a one-time download of 1.3 GB. Tap **Download the model**, wait until your browser has finished, then tap **Choose the model file** and pick it from Downloads. Afterwards you can delete the file in Downloads.
+- It remembers your earlier feats of the same activity. Progress pays more than a repeat.
+- You get 3 verdicts a day. A verdict is final and is recorded at once.
+- Tapped it by mistake? Open the feat in Today and use **Undo**. The verdict still counts as one of the 3.
+
 ### 5.8 Buttons on a quest
 
 | Action | Result |
@@ -462,6 +482,7 @@ For illness, travel or holidays, open **Quests → Week → Plan days off**. Man
 | Unlock a skill | From its milestone | **+1 INT** |
 | Finish a main milestone | 20–500 | Often a title |
 | Reach a Wealth step | 100–1,000 | Title |
+| Report a feat (3 a day) | 10–400 | HP, INT or CHA progress |
 | Survive the Penalty Zone | 40 | First time: title *Comeback* |
 
 **Daily Quest clear** means every mandatory **daily** quest that day is done. Bills, reviews and goals don't count towards it. Days off are allowed, but no quest may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start), and one more on a marinating night.
@@ -582,13 +603,23 @@ The gear on Status → **App lock** is off until you switch it on. Then the app 
 Tabs, QUEST INFO, banners, completed quests, the morning report, level-ups and penalties each have their own sound. They stay silent when your phone is on silent or vibrate. Switch them off with the gear on Status. The sound of phone notifications is separate: change it in the phone's settings.
 
 ### Backup
-**Export a backup every week** from the gear on Status, and save the file outside the phone, for example in Google Drive. It also completes *Seal the Records*. The file is readable text, so keep it private.
+**Export a backup every week** from the gear on Status. **Send or upload** puts the file in Google Drive, for example. **Save to this phone** puts it in a folder you choose, but then copy it elsewhere too: a file on this phone is lost with the phone. It also completes *Seal the Records*. The file is readable text, so keep it private.
 
 **The System has no date setting.** It always uses Indian time (IST), whatever time zone the phone is in. It works offline, so it reads the time from the phone's clock. Keep the phone's *automatic date and time* on. If the clock was ahead once and is right again, the game goes back by itself. Only if you entered something in the meantime, STATUS asks you to choose in Settings.
 
 Android also makes its own copy as a second safety net, about once a day, in a private folder of your Google Drive. It needs *Backup* switched on in your phone's settings, a Google account and Wi-Fi. Set a screen lock, because the copy is encrypted with it. After a reinstall or on a new phone, Android puts the latest copy back by itself. You can't open or check this copy, so keep exporting.
 
 To restore, open the same screen, or use **Choose a file** on the first screen of a new install. The app checks the file and shows what is inside before it replaces anything.
+
+**Move to a new phone:**
+
+1. Old phone: **Status → gear**. Tap **Send or upload** for Google Drive or Quick Share, or **Save to this phone** and copy the file over yourself.
+2. New phone: install the same or a newer version of The System and open it.
+3. On the first screen, under *Restore*, tap **Choose a file** and pick the backup.
+4. Check the summary and confirm. Level, stats, quests, streaks, records and money are all back.
+5. The judge's model is not in the backup. Download it again under **Report a feat**.
+
+Don't play on both phones afterwards. They don't sync.
 
 **Never uninstall the app without a fresh backup.** Uninstalling deletes everything on the phone, and Android's own copy can be missing or a day old.
 

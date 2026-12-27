@@ -33,6 +33,11 @@ export const BONUS_LEVELS: Record<string, BonusLevel[]> = {
 /** Above it is a typing mistake, such as metres in the field for kilometres. */
 export const MAX_BONUS_METRES = 300_000;
 
+/** What a feat pays by the rank the judge gives it (plan §7.11). */
+export const FEAT_XP = { E: 10, D: 25, C: 50, B: 100, A: 200, S: 400 } as const;
+export type FeatRank = keyof typeof FEAT_XP;
+export const FEATS_PER_DAY = 3;
+
 /** Main quest lines, in the order they are shown. The Annual Treasury line is the Wealth ladder below. */
 export const CHAINS = [
   { id: 'germany', title: 'Operation Germany' },

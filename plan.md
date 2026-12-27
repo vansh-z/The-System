@@ -24,7 +24,8 @@
 | Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
 | Look | Solo Leveling System windows: true black, neon blue borders that glow, white uppercase text. Red only for penalties. |
-| Not in V1 | AI, voice, bank, SMS or fitness integrations, cloud sync, web, iOS. |
+| Judge of feats | **Qwen 3.5 2B**, an open AI model, ranks what you did outside the quest list (§7.11). It runs inside the app on the phone: no key, no account, no internet. |
+| Not in V1 | Cloud AI, voice, bank, SMS or fitness integrations, cloud sync, web, iOS. |
 
 ---
 
@@ -46,7 +47,7 @@
 
 | System element | In Solo Leveling | In this app |
 |---|---|---|
-| The Player | The System picks Jin-Woo as its only Player and gives him a game-like interface with quests, levels and stats [S][B] | You. Onboarding opens with *"You have been chosen as the Player."* |
+| The Player | The System picks Jin-Woo as its only Player and gives him a game-like interface with quests, levels and stats [S][B] | You. Onboarding opens with *"You have been chosen by the System."* |
 | Status Window | Name, Level, Job, Title, HP, MP, Fatigue, five stats, available ability points † | **STATUS**: Name, Level, Job, Title, Rank, XP, then HP, INT, CHA, STR, DET and Wealth (§13) |
 | Stats | Strength, Vitality, Agility, Intelligence, Perception † (in ARISE: STR raises attack, VIT HP and defence, AGI crits, INT MP, PER precision [G]) | Six real-life stats, each with its own earning rule (§5) |
 | Ability points | Each level-up gives points that the player assigns freely (ARISE: 5 per level [G]) | **Not used.** You decided that each stat reflects real actions, so a free point would break that rule. Level-ups give titles, rank and job progress instead. |
@@ -87,7 +88,7 @@ The app copies the System's **structure and style** only. It ships no Solo Level
 | Font | **Rajdhani** (OFL, via expo-font) for headers and numbers; Roboto for body text | Game-like look, free licence |
 | Tests | **Vitest**, plus **better-sqlite3** for one database test | The engine is plain TypeScript |
 
-Deliberately not used: a state library, a date library, an RRULE library, a UI kit. V1 uses only Expo SDK modules and plain-JS libraries, so it runs in **Expo Go** during development with no Android SDK.
+Deliberately not used: a state library, a date library, an RRULE library, a UI kit. V1 uses only Expo SDK modules and plain-JS libraries, so it runs in **Expo Go** during development with no Android SDK. The one exception is **llama.rn**, which runs the judge of feats (§7.11). It is optional: Expo Go doesn't have it, and there the app says that the judge can't run.
 
 Alternatives rejected: Kotlin + Compose (new language, slower to review), Flutter (Dart), a PWA (needs hosting, weak notifications, browser storage can be wiped), Supabase or any backend (one player on one phone doesn't need one).
 
@@ -360,6 +361,29 @@ Some quests carry a **money action**, such as *expense ₹4,000 Rent from Spendi
 - **Rewards are fixed.** XP, stat, skill and bonus point are chosen when a quest is added, and no edit changes them. The engine enforces it, not only the form.
 - Every edit writes `audit_log`.
 
+### 7.11 Feats: what no quest asked for
+You beat a friend in a swimming race, or reach 1000 on chess.com. No quest covers it, so you report it: **Quests → Today → Report a feat**. A judge ranks it and picks the stat.
+
+| Rank | Meaning | XP |
+|---|---|---|
+| E | Ordinary: anyone can do it in a day | 10 |
+| D | A small win, some effort or a little skill | 25 |
+| C | A clear achievement, weeks of practice | 50 |
+| B | Hard, months of steady work | 100 |
+| A | Exceptional, years of work | 200 |
+| S | Once in a lifetime | 400 |
+
+- **The judge is Qwen 3.5 2B** (Alibaba, Apache 2.0), an open model that runs in the app through `llama.rn`, the React Native version of llama.cpp. It needs no API key, no account and no internet.
+- **Why this one.** Qwen 4 exists only with 35 billion parameters, about 20 GB, which no phone can hold. Virtual RAM doesn't help, because it is storage and far too slow for a model. The 2B file is 1.3 GB, and the phone needs that much free memory only while the judge thinks.
+- **Installing the model.** It is too large for the APK, and the app has no internet permission. So the app opens the download in the browser, and you pick the finished file once. The app checks its size and keeps its own copy, which stays out of backups and of Android's cloud copy (`plugins/judge.js`). A new phone needs the download again.
+- **The model chooses only the rank and the stat** (HP, INT, CHA or none). The XP per rank is fixed in `rules.ts` (`FEAT_XP`), and the engine checks both. A feat never gives STR, DET, Wealth or a stat point directly.
+- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one. *When in doubt, choose the lower rank* is part of the instructions.
+- The judge believes what you write. It can't check it.
+- **Context.** With the achievement, the judge gets your last three feats *of the same activity*, so that one thing isn't paid twice, and progress is. A shared word decides what is the same activity. Records and stats are left out: in tests they made this small model rank worse.
+- **Practice time first.** Before the rank, the model writes how long an ordinary person must practise for this. In a test with typical feats, that fixed most of the wrong ranks. On 12 new ones, 10 ranks were as expected and 2 were one rank lower.
+- A feat is a completed quest instance with the template id `FEAT` and the verdict as its note. It shows in Today and in the Log, can be undone until noon the next day, and is in every backup. It can't be rescheduled.
+- The instructions and the reading of the answer are in `src/lib/verdict.ts`. A grammar lets the model write only a reason, a stat and a rank. An answer that still doesn't fit is refused, and nothing is recorded.
+
 ---
 
 ## 8. Daily schedule and quest catalogue (seed data)
@@ -530,6 +554,7 @@ Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20,
 | Daily, weekly and monthly quests | 5–100 | Attribute XP for HP, INT or CHA (500 = +1) |
 | Weekend bonus quests | 40–120, by distance | The same XP to HP |
 | To-dos (first 5 a day) | 10 | Optional HP, INT or CHA attribute XP |
+| Feats (at most 3 a day, §7.11) | 10–400, by rank | The same XP to HP, INT or CHA, or none |
 | Daily Quest clear | 20 | none |
 | **PR** | 20 | **+1 STR** |
 | **Streak milestone** | 20 | **+1 DET** |
@@ -744,7 +769,7 @@ The app keeps the whole state in memory and saves each action before showing it.
 
 Bottom tabs: **STATUS · QUESTS · WALLET · RECORDS · LOG**. The gear icon on STATUS opens Settings.
 
-**Onboarding:** *"[NOTIFICATION] You have been chosen as the Player. Will you accept?"* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
+**Onboarding:** *"You have been chosen by the System."*, what the System is for, and the question whether you accept being a Player. **Refuse** answers that a coward does not become a Player, with an **Exit** button that closes the app. The next start asks again. The same first screen restores a backup, for a new phone. **Accept** → *Welcome, Player* → name → opening balances (**Savings ₹1,000** = Wealth, **Spending ₹2,500** = survival budget until payday) → pay dates → review of the quest rules and rest day → title *The Awakened*. The app asks for the notification permission right after it. The app lock is in Settings.
 
 - **The journey starts on 1 January 2027** (`JOURNEY_START` in `rules.ts`). Weekly goals follow on Monday 4 January, the first full week.
 - **A game begun before that date is a trial.** It plays by all the normal rules, from the first day. STATUS shows the days left.
@@ -894,8 +919,8 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 
 ## 16. Backup and data safety (no server means no automatic copy)
 
-1. **Export:** all tables to one JSON file through the share sheet (Drive or Files), named `the-system-backup-YYYY-MM-DD.json`.
-2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too, for a new phone.
+1. **Export:** all tables to one JSON file named `the-system-backup-YYYY-MM-DD.json`. *Save to this phone* writes it into a folder you pick and reads it back to be sure. *Send or upload* opens the share sheet (Drive, mail, Quick Share), which can't tell whether the file arrived.
+2. **Import:** check every row against the schema, the links between rows, and a trial tick → show a summary → keep a copy of the current data in the app → replace everything in one transaction → `audit_log` entry. *Undo the last restore* brings that copy back. The first screen can import too: this is how the game moves to a **new phone**. Install the APK there, copy the file over, choose it on the first screen, and everything is back.
    - Money amounts, settings and dates outside what the app can write are refused. A backup that is ahead of the phone's date is allowed with a warning.
    - **A phone clock that was ahead** plays the game forward for good, because time never runs backwards. So before a catch-up of more than a day, and before the trial is replaced, the app keeps a copy (`before-gap.json`). Once the phone's date is right again, the app goes back to that copy by itself if you entered nothing in the meantime. Otherwise STATUS says so and Settings offers *Go back to before the clock change*.
    - If the game can't be read or saved, the warning screen still offers export and restore, behind the app lock.
@@ -913,7 +938,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - Data sits in the app's private storage, protected by Android's encryption. Export files are plain JSON, and the app warns you before you export.
 - LTM notes show a hint: *"Outcome only. No confidential company data."*
 - The engine validates every form. An import is checked column by column against the database schema, then played once in memory before it replaces anything.
-- The release APK has no internet permission.
+- The release APK has no internet permission. The judge of feats (§7.11) runs on the phone, so what you write there doesn't leave it.
 
 ---
 
@@ -926,7 +951,7 @@ A window that opens together with a banner plays only its own sound. Sounds mix 
 - **DET:** reaching 3, 7, 10 and 21 gives 4 points. Break and restart does not re-pay 3/7/10/21. Passing the best streak pays the next milestones. Unscheduled and excused days skip. A failed day resets the streak.
 - **CHA:** Glow Up needs gym ≥ 3, swim ≥ 3 and every self-care instance done. A failed Sunday self-care quest blocks it. At most one per week.
 - **INT:** each skill unlock gives +1, once.
-- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots, and never a reward; one reschedule only, and none for daily quests; bonus levels by distance, with a secret one; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
+- **Quests:** recurrence dates; a double COMPLETE gives one XP event; FAIL creates the penalty at once; undoing a FAIL voids it; the lock auto-fails; a template edit doesn't change snapshots, and never a reward; one reschedule only, and none for daily quests; a feat pays by its rank, three a day, undone ones included; bonus levels by distance, with a secret one; to-dos stop giving XP after 5 a day; Plan Tomorrow completes at 3 to-dos; DSA pays 5 / 10 / 30 per easy / medium / hard problem (1 easy + 1 medium = 15), 5 for revision only, and can't complete with neither; completing G01 stops D21 and starts D17 the next day; the Daily Quest clear needs 0 failed and ≥ 1 completed.
 - **Money actions:** COMPLETE records exactly one transaction (idempotency key). Undo reverses it.
 - **Penalties:** ₹100; second one the same day is `capped`; monthly cap is ₹500 in a normal month and ₹250 in a ₹2,500 month (third penalty ₹50, fourth capped); a waive doesn't free room; CONFIRM moves Spending → Savings and raises Wealth while total tracked money stays the same; low Spending blocks CONFIRM; Penalty Zone triggers.
 - **Ledger and budget:** opening state Wealth ₹1,000 and Spending ₹2,500; the sheet budget balances to ₹0; Wealth effect of each transfer direction; monthly savings = Wealth difference; the ₹25,020 path crosses ₹3L in month 12; daily target ₹239.33; Under Budget Week ₹1,675.33; each ladder step fires once; `formatINR(10000000) = "₹1,00,000"`.
@@ -1023,7 +1048,8 @@ The-System/
 │   ├── config/  rules.ts  achievements.ts  seed.ts
 │   ├── db/      schema.ts  migrations/  migrate.ts  client.ts  repo.ts  game.ts  backup.ts
 │   ├── ui/      GameProvider, SystemWindows, Panel, QuestPanel, QuestRow, TodoForm, MoneyForm, Wallet*, ReconcileForm, Record*, StreakList, Sparkline, TitleList, RankPanels, LogTimeline, logText.ts, Charts, Columns, BackupPanels, PhonePanels, AppLock, useReminders.ts, Bar, Field, Choices, SystemButton, messages.ts, theme.ts
-│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts
+│   └── lib/     clock.ts  money.ts  csv.ts  measures.ts  files.ts  id.ts  notifications.ts  lock.ts  judge.ts  verdict.ts
+├── plugins/judge.js            # what the judge needs in the Android project (§7.11)
 ├── scripts/  build-apk.sh  make-sounds.mjs  make-icons.sh
 ├── tests/integration.test.ts
 ├── plan.md  CLAUDE.md  AGENTS.md  README.md  vitest.config.ts

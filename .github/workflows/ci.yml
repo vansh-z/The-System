@@ -35,6 +35,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          RNLLAMA_SKIP_POSTINSTALL: 1 # the binaries of llama.rn are only for building an APK
       - run: ${{ matrix.run }}
         env:
           EXPO_NO_TELEMETRY: 1

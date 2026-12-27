@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { BackHandler, Text } from 'react-native';
 
 import { onboard } from '@/engine/onboarding';
 import { parseBalance } from '@/lib/money';
@@ -17,20 +17,49 @@ const dayOfMonth = (input: string) => (/^\d{1,2}$/.test(input.trim()) ? Number(i
 
 export default function Onboarding() {
   const { act, problem } = useAction();
-  const [accepted, setAccepted] = useState(false);
+  const [step, setStep] = useState<'offer' | 'refused' | 'accepted'>('offer');
   const [name, setName] = useState('');
   const [savings, setSavings] = useState('1000');
   const [spending, setSpending] = useState('2500');
   const [salaryDay, setSalaryDay] = useState('1');
   const [startupDay, setStartupDay] = useState('1');
 
-  if (!accepted) {
+  if (step === 'refused') {
     return (
       <Screen>
         <Panel title="Notification" alert corners>
-          <Text style={text.body}>You have been chosen as the Player.</Text>
-          <Text style={text.body}>Will you accept?</Text>
-          <SystemButton label="Accept" onPress={() => setAccepted(true)} />
+          <Text style={text.body}>You refused. No wonder. A coward does not become a Player.</Text>
+          <Text style={text.body}>Go back to your ordinary life. The day you find the guts, open the System again. It will ask you once more.</Text>
+          <SystemButton
+            label="Exit"
+            onPress={() => {
+              // Android may keep the app in memory, and the next start must ask again.
+              setStep('offer');
+              BackHandler.exitApp();
+            }}
+          />
+          <SystemButton label="I have the guts now" tone="quiet" onPress={() => setStep('offer')} />
+        </Panel>
+      </Screen>
+    );
+  }
+  if (step === 'offer') {
+    return (
+      <Screen>
+        <Panel title="Notification" alert corners>
+          <Text style={text.value}>You have been chosen by the System.</Text>
+          <Text style={text.body}>Until today you were just a human. From now on you can be more: a Player.</Text>
+          <Text style={text.label}>What the System is</Text>
+          <Text style={text.body}>
+            The System is made to unlock your true potential. It turns your days into quests, your effort into levels and your habits into power.
+          </Text>
+          <Text style={text.body}>
+            It makes you train your body, sharpen your mind and master your money. It shows you the best version of yourself, and then pushes you beyond it.
+          </Text>
+          <Text style={text.body}>Nothing is given. Everything is earned.</Text>
+          <Text style={text.value}>Do you accept being a Player?</Text>
+          <SystemButton label="Accept" onPress={() => setStep('accepted')} />
+          <SystemButton label="Refuse" tone="quiet" onPress={() => setStep('refused')} />
         </Panel>
         <ImportPanel />
       </Screen>
@@ -51,7 +80,8 @@ export default function Onboarding() {
 
   return (
     <Screen>
-      <Panel title="Player">
+      <Panel title="Welcome, Player" alert corners>
+        <Text style={text.body}>You are no longer just a human. You are a Player now. Tell the System your name.</Text>
         <Field label="Name" value={name} onChange={setName} maxLength={40} />
       </Panel>
       <Panel title="Opening balances">

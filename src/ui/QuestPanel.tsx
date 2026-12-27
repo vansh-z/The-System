@@ -15,7 +15,7 @@ import {
 import { BONUS_LEVELS, RECORD_QUESTS } from '@/config/rules';
 import { leftover } from '@/engine/budget';
 import { dateOf } from '@/engine/dates';
-import { isBonus, NOT_NEEDED } from '@/engine/quests';
+import { FEAT, isBonus, NOT_NEEDED } from '@/engine/quests';
 import { ruleProgress } from '@/engine/rules';
 import { correctionProblem, overrideReason } from '@/engine/tick';
 import { habitStreak, nextMilestone } from '@/engine/streaks';
@@ -82,7 +82,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       <Text accessibilityRole="header" style={text.value}>
         {quest.name}
       </Text>
-      <Text style={text.label}>{[isBonus(quest) ? 'bonus' : quest.category, time].filter(Boolean).join(' · ')}</Text>
+      <Text style={text.label}>{[quest.templateId === FEAT ? 'feat' : isBonus(quest) ? 'bonus' : quest.category, time].filter(Boolean).join(' · ')}</Text>
       {quest.description !== '' && <Text style={text.body}>{quest.description}</Text>}
       {!levels && <Row label="Reward" value={rewardText(quest)} />}
       {levels?.map(({ metres, xp, secret }) => (
