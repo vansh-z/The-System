@@ -33,7 +33,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 | Phone notifications and the app lock |
 | COMPLETE, FAIL, Undo, one Reschedule, corrections and notes |
 | To-dos for today and tomorrow |
-| Feats: report something great, and the judge on your phone ranks it |
+| Feats: report something good or bad, and the strict judge on your phone decides what it gives or costs |
 | Personal records, streaks and sounds |
 | Titles, ranks, job and skills with their progress |
 | History of everything, and charts |
@@ -67,7 +67,7 @@ This guide explains [plan.md](plan.md), which is still the spec. If the two ever
 
 Three rules never change:
 
-- **You never lose what you earned.** A miss cannot remove XP, levels, stats, titles, rank or job.
+- **A miss never takes what you earned.** It cannot remove XP, levels, stats, titles, rank or job. Only a lapse that you report yourself costs XP and stats.
 - **There are no free stat points.** Levelling up does not raise stats. Only real actions do.
 - **The app never moves real money.** It keeps records, and you make the actual bank transfer.
 
@@ -113,7 +113,7 @@ Fed by the six self-care quests, Self-Care Week and Glow Up. A perfect week give
 - **Every** self-care quest that week. One missed brushing blocks it.
 
 ### STR
-Gym attendance raises HP, not STR. STR moves only when you beat your own best:
+Gym attendance raises HP, not STR. STR moves when you beat your own best, and a little through feats:
 
 | Record | You need at least |
 |---|---|
@@ -412,22 +412,28 @@ Course installments and further applications or reports have dates only you know
 
 - **Feat:** something you did that no quest asked for. See below.
 
-**Report a feat.** You beat a friend in a race, or reached 1000 on chess.com? Open **Quests → Today → Report a feat** and say what you did. The judge gives a rank and picks HP, INT or CHA.
+**Report a feat.** You beat a friend in a race, or reached 1000 on chess.com? Open **Quests → Today → Report a feat** and say what you did. Report bad things too, such as an ice cream. The judge is strict. It gives a rank and picks one or two stats, which share the XP.
 
 | Rank | Meaning | XP |
 |---|---|---|
-| E | Ordinary | 10 |
+| E | A small useful effort | 10 |
 | D | A small win | 25 |
 | C | Weeks of practice | 50 |
 | B | Months of steady work | 100 |
 | A | Years of work | 200 |
 | S | Once in a lifetime | 400 |
+| No reward | Ordinary life, luck, or a quest that is paid already | 0 |
+| Minor lapse | A small slip, such as sweets | −20 |
+| Serious lapse | Hours lost, or a duty skipped | −50 |
+| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100 |
+
+Examples: backstroke learned gives +10 XP, INT +5 and STR +5. An ice cream costs 20 XP, HP 10 and DET 10. A lapse can lower a stat or a level.
 
 - The judge is Qwen, an open AI model that runs on your phone. It needs no key and works without internet.
 - It needs a one-time download of 1.3 GB. Tap **Download the model**, wait until your browser has finished, then tap **Choose the model file** and pick it from Downloads. Afterwards you can delete the file in Downloads.
 - It remembers your earlier feats of the same activity. Progress pays more than a repeat.
 - You get 3 verdicts a day. A verdict is final and is recorded at once.
-- Tapped it by mistake? Open the feat in Today and use **Undo**. The verdict still counts as one of the 3.
+- Tapped it by mistake, or is the verdict clearly wrong? Open the feat in Today and use **Undo**. The verdict still counts as one of the 3.
 
 ### 5.8 Buttons on a quest
 
@@ -482,7 +488,7 @@ For illness, travel or holidays, open **Quests → Week → Plan days off**. Man
 | Unlock a skill | From its milestone | **+1 INT** |
 | Finish a main milestone | 20–500 | Often a title |
 | Reach a Wealth step | 100–1,000 | Title |
-| Report a feat (3 a day) | 10–400 | HP, INT or CHA progress |
+| Report a feat (3 a day) | −100 to 400 | Progress up or down in one or two stats |
 | Survive the Penalty Zone | 40 | First time: title *Comeback* |
 
 **Daily Quest clear** means every mandatory **daily** quest that day is done. Bills, reviews and goals don't count towards it. Days off are allowed, but no quest may fail. That is **20–21 quests on a weekday**, 16 on Saturday and 12 on Sunday (11 once German classes start), and one more on a marinating night.

@@ -21,10 +21,10 @@
 | Wealth | Savings only. It starts at **₹1,000**. The ₹2,500 for the opening month is spending money and does **not** count as Wealth. You enter every rupee yourself. |
 | Day 1 | **Friday 1 January 2027.** Before that date the app runs as a full trial. On day 1 everything resets and the real game starts (§13). |
 | Money goal | ₹2,00,000 (base) / ₹3,00,000 (stretch) by 31 Dec 2027. Saving ₹25,020 a month reaches ≈ ₹3,01,000. |
-| Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). You never lose XP or stats. |
+| Penalties | ₹100 moves Spending → Savings, only after you confirm it. Caps: ₹100/day and ₹500/month (₹250 in a survival month). A missed quest never costs XP or stats. Only a lapse that you report yourself does (§7.11). |
 | Time | Asia/Kolkata. A day's quests stay open until 12:00 the next day. |
 | Look | Solo Leveling System windows: true black, neon blue borders that glow, white uppercase text. Red only for penalties. |
-| Judge of feats | **Qwen 3.5 2B**, an open AI model, ranks what you did outside the quest list (§7.11). It runs inside the app on the phone: no key, no account, no internet. |
+| Judge of feats | **Qwen 3.5 2B**, an open AI model, judges what you did outside the quest list, good or bad (§7.11). It runs inside the app on the phone: no key, no account, no internet. |
 | Not in V1 | Cloud AI, voice, bank, SMS or fitness integrations, cloud sync, web, iOS. |
 
 ---
@@ -144,11 +144,13 @@ Every stat starts at **1**. Wealth starts at **₹1,000**.
 | **HP** | What you eat (diet quests), swimming, gym attendance, the evening walk, **sleeping before 00:00**, **waking at 06:00** | `1 + floor(HP attribute XP ÷ 500)` |
 | **INT** | Study (DSA, AI/ML, German, research, papers), work done (startup, LTM), **skills acquired** | `1 + floor(INT attribute XP ÷ 500) + skills unlocked` |
 | **CHA** | Self-care: brushing twice a day, face wash, body wash, hair oil, weekly shampoo; **Glow Up** weeks | `1 + floor(CHA attribute XP ÷ 500) + Glow Up weeks` |
-| **STR** | **Personal records** in the gym and the pool, and nothing else | `1 + number of qualifying PRs` |
-| **DET** | **Consistency streaks**: wake-up 3 → 7 → 10 → 21 days, and so on (§5.5) | `1 + streak milestones reached` |
+| **STR** | **Personal records** in the gym and the pool. No quest feeds it. | `1 + number of qualifying PRs`, plus or minus XP from feats |
+| **DET** | **Consistency streaks**: wake-up 3 → 7 → 10 → 21 days, and so on (§5.5) | `1 + streak milestones reached`, plus or minus XP from feats |
 | **Wealth** | Money you actually save. **Managed by you**: it changes only through transactions you enter. | `Σ savings-wallet balances` in ₹ |
 
 **Why 500 attribute XP per point** (draft 1 used 100): routine quests produce far more attribute XP than PRs or streaks produce points. At 500, all five stats grow at a similar speed, roughly 60–90 points a year each at 75% completion. At 100, INT would reach about 440 while STR sat near 50.
+
+**Feats can move every stat except Wealth** (§7.11), up or down. A point counts as the 500 XP it is worth. So a lapse of −10 DET at DET 2 with no progress gives DET 1 with 490/500. A stat never shows less than 1, and a level never less than 1, but what a lapse took below that has to be earned back first.
 
 ### 5.1 HP: body
 - Attribute XP comes from Awaken (D01), Morning Fuel (D04), Swim (D03, D19), Strength Training (D09, attendance), Evening Fuel (D10), Evening Walk (D11), Lights Out (D16), plus the weekly gym and swim minimums.
@@ -163,7 +165,7 @@ Every stat starts at **1**. Wealth starts at **₹1,000**.
 - Attribute XP comes from self-care quests C01–C06, Self-Care Week (W13) and Glow Up (W12).
 - **Glow Up: +1 CHA point** in any week where Strength Training is done ≥ 3 times **and** Swim ≥ 3 times **and** every self-care quest that week was completed.
 
-### 5.4 STR: personal records only
+### 5.4 STR: personal records
 Log your **best set or time** for a session from the gym or swim quest window, or from the Records tab. You don't need to log the whole workout.
 
 | Record type (seed) | Measure | A PR needs | Unit stored |
@@ -281,7 +283,7 @@ Your rank is the highest one whose level **and** trial are both met. A trial can
 - **Rest days are skipped** in every "days in a row" count (Daily Quest clears, System streak, D-rank trial, Job Change): they neither add to a run nor break it. A cleared Sunday still pays its +20 XP.
 
 ### 6.6 What never happens
-A missed quest **never** removes XP, levels, stat points, titles, rank or job. The only negative events are your own **undo** or a **correction**, each recorded with a reason.
+A missed quest **never** removes XP, levels, stat points, titles, rank or job. The only negative events are your own **undo** or a **correction**, each recorded with a reason, and a **lapse** that you report to the judge (§7.11). A lapse can lower a level or a stat. Titles, rank and job stay.
 
 ---
 
@@ -362,27 +364,34 @@ Some quests carry a **money action**, such as *expense ₹4,000 Rent from Spendi
 - Every edit writes `audit_log`.
 
 ### 7.11 Feats: what no quest asked for
-You beat a friend in a swimming race, or reach 1000 on chess.com. No quest covers it, so you report it: **Quests → Today → Report a feat**. A judge ranks it and picks the stat.
+You beat a friend in a swimming race, reach 1000 on chess.com, or eat an ice cream. No quest covers it, so you report it: **Quests → Today → Report a feat**. A strict judge decides if it is a gain, nothing or a lapse, ranks it, and picks one or two stats.
 
 | Rank | Meaning | XP |
 |---|---|---|
-| E | Ordinary: anyone can do it in a day | 10 |
-| D | A small win, some effort or a little skill | 25 |
+| E | A small useful effort, an hour or a day | 10 |
+| D | A small win or a new basic skill | 25 |
 | C | A clear achievement, weeks of practice | 50 |
 | B | Hard, months of steady work | 100 |
 | A | Exceptional, years of work | 200 |
 | S | Once in a lifetime | 400 |
+| No reward | Ordinary life, chores, rest, luck, or a daily quest that is paid already | 0 |
+| Minor lapse | One small slip, such as sweets | −20 |
+| Serious lapse | Hours lost, or a duty skipped | −50 |
+| Severe lapse | Dangerous, dishonest, or a collapse of discipline | −100 |
 
+- **Two stats share the XP.** Backstroke learned at rank E: +10 XP, INT +5, STR +5. An ice cream: −20 XP, HP −10, DET −10. The instance keeps the shares in `stat_xp`.
+- **The instructions are `src/config/judge.ts`**: the player's life and goals, what counts as a lapse, how strict to be, and examples. They are the place to change its character. The model follows examples more than rules.
 - **The judge is Qwen 3.5 2B** (Alibaba, Apache 2.0), an open model that runs in the app through `llama.rn`, the React Native version of llama.cpp. It needs no API key, no account and no internet.
 - **Why this one.** Qwen 4 exists only with 35 billion parameters, about 20 GB, which no phone can hold. Virtual RAM doesn't help, because it is storage and far too slow for a model. The 2B file is 1.3 GB, and the phone needs that much free memory only while the judge thinks.
 - **Installing the model.** It is too large for the APK, and the app has no internet permission. So the app opens the download in the browser, and you pick the finished file once. The app checks its size and keeps its own copy, which stays out of backups and of Android's cloud copy (`plugins/judge.js`). A new phone needs the download again.
-- **The model chooses only the rank and the stat** (HP, INT, CHA or none). The XP per rank is fixed in `rules.ts` (`FEAT_XP`), and the engine checks both. A feat never gives STR, DET, Wealth or a stat point directly.
-- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one. *When in doubt, choose the lower rank* is part of the instructions.
+- **The model chooses only the rank and the stats** (HP, INT, CHA, STR, DET). The XP per rank is fixed in `rules.ts` (`VERDICTS`), and the engine checks both. A feat never moves Wealth, and never gives a whole stat point directly.
+- **At most 3 a day**, and one that you take back still counts. The verdict is recorded at once and is final, so nobody can ask again for a better one.
 - The judge believes what you write. It can't check it.
 - **Context.** With the achievement, the judge gets your last three feats *of the same activity*, so that one thing isn't paid twice, and progress is. A shared word decides what is the same activity. Records and stats are left out: in tests they made this small model rank worse.
-- **Practice time first.** Before the rank, the model writes how long an ordinary person must practise for this. In a test with typical feats, that fixed most of the wrong ranks. On 12 new ones, 10 ranks were as expected and 2 were one rank lower.
+- **Practice time first.** Before the rank of a gain, the model writes how long an ordinary person must practise for this. That fixed most of the wrong ranks in a test with typical feats.
+- **How good it is.** On 61 test reports, 53 verdicts were as expected and every real lapse was found. Most of the others were one rank too low, or a real effort that it called ordinary. Undo is there for that.
 - A feat is a completed quest instance with the template id `FEAT` and the verdict as its note. It shows in Today and in the Log, can be undone until noon the next day, and is in every backup. It can't be rescheduled.
-- The instructions and the reading of the answer are in `src/lib/verdict.ts`. A grammar lets the model write only a reason, a stat and a rank. An answer that still doesn't fit is refused, and nothing is recorded.
+- The question and the reading of the answer are in `src/lib/verdict.ts`. A grammar lets the model write only a reason, a kind, the stats and a rank. An answer that still doesn't fit is refused, and nothing is recorded.
 
 ---
 
@@ -554,7 +563,7 @@ Finish an online course (Hard 40, INT) · Portfolio or GitHub update (Normal 20,
 | Daily, weekly and monthly quests | 5–100 | Attribute XP for HP, INT or CHA (500 = +1) |
 | Weekend bonus quests | 40–120, by distance | The same XP to HP |
 | To-dos (first 5 a day) | 10 | Optional HP, INT or CHA attribute XP |
-| Feats (at most 3 a day, §7.11) | 10–400, by rank | The same XP to HP, INT or CHA, or none |
+| Feats (at most 3 a day, §7.11) | 10–400 by rank, 0, or −20 to −100 for a lapse | The same XP, shared by one or two of the five stats |
 | Daily Quest clear | 20 | none |
 | **PR** | 20 | **+1 STR** |
 | **Streak milestone** | 20 | **+1 DET** |
@@ -740,7 +749,7 @@ Static definitions live in code (`src/config`): the XP curve, streak ladder, ach
 | `settings` | key PK, value JSON | Name, timezone, grace hour (12), rest days, penalty settings, notifications, equipped title, onboarding, `last_tick_date`, seed version |
 | `quest_chains` | id, key, name, priority, sort_order, completion_xp, completion_achievement, status | MQ1–MQ6 |
 | `quest_templates` | id, key, chain_id, name, description, category, priority, difficulty, xp, stat, recurrence JSON, start_date, end_date, time_start, time_end, deadline_at, deadline_policy, mandatory, penalty_enabled, penalty_paise, requires_note, note_prompt, xp_tiers JSON NULL, rule JSON, money_action JSON, reminders JSON, origin, status, sort_order, timestamps | Seed data from §8. To-dos are `category = todo`, `recurrence = once`. |
-| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, distance_m NULL, status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
+| `quest_instances` | id, template_id, chain_id, period_key, scheduled_date, time_start, lock_at, *snapshot:* name, category, difficulty, xp, stat, mandatory, penalty_enabled, penalty_paise, requires_note, xp_tiers; tier_counts JSON NULL, distance_m NULL, stat_xp JSON NULL (feats), status, status_reason, note, completed_at, resolved_at, rescheduled_from_id, on_rest_day, transaction_id | `UNIQUE(template_id, period_key)` |
 | `streak_habits` | id, name, template_ids JSON, active | Seed data from §5.5 |
 | `record_types` | id, name, measure (e1rm/reps/distance/time), min_step, active | Seed data from §5.4 |
 | `record_entries` | id, record_type_id, date, weight_g, reps, distance_m, time_cs, voided, created_at | Append-only. A PR is calculated, not stored. |

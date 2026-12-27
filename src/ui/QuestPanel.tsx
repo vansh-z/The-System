@@ -29,6 +29,7 @@ import { useCompletion } from './CompletionFields';
 import { kindText } from './DaysOff';
 import { Field } from './Field';
 import { useAction } from './GameProvider';
+import { featReward } from './messages';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
 import { missCost, deadlineText } from './QuestRow';
@@ -39,7 +40,8 @@ import { space, text } from './theme';
 
 const lockText = (lockAt: string) => `locks ${formatDate(dateOf(lockAt))} ${lockAt.slice(11)}`;
 
-function rewardText({ xp, xpTiers, stat, bonusPoint, skill }: QuestInstance): string {
+function rewardText({ xp, xpTiers, stat, statXp, bonusPoint, skill }: QuestInstance): string {
+  if (statXp) return featReward(xp, statXp);
   const amount = xpTiers
     ? `${xpTiers.easy} easy · ${xpTiers.medium} medium · ${xpTiers.hard} hard XP each`
     : `+${xp} XP`;
@@ -84,7 +86,7 @@ export function QuestPanel({ quest, state }: { quest: QuestInstance; state: Stat
       </Text>
       <Text style={text.label}>{[quest.templateId === FEAT ? 'feat' : isBonus(quest) ? 'bonus' : quest.category, time].filter(Boolean).join(' · ')}</Text>
       {quest.description !== '' && <Text style={text.body}>{quest.description}</Text>}
-      {!levels && <Row label="Reward" value={rewardText(quest)} />}
+      {!levels && <Row label={quest.xp < 0 ? 'Cost' : 'Reward'} value={rewardText(quest)} danger={quest.xp < 0} />}
       {levels?.map(({ metres, xp, secret }) => (
         <Row key={metres} label={formatKm(metres)} value={secret && furthest < metres ? '??? · secret reward' : `+${xp} XP · ${quest.stat}${secret ? ' · title' : ''}`} />
       ))}

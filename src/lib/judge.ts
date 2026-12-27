@@ -3,7 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { initLlama } from 'llama.rn';
 import { Linking, TurboModuleRegistry } from 'react-native';
 
-import { parseVerdict, VERDICT_GRAMMAR, verdictPrompt, type Verdict } from './verdict';
+import { parseVerdict, VERDICT_GRAMMAR, verdictMessages, type Verdict } from './verdict';
 
 /** Qwen 3.5 2B by Alibaba, Apache 2.0, made smaller by Unsloth. The address names one exact version of the file. */
 const MODEL = {
@@ -38,10 +38,10 @@ export async function installModel(): Promise<'ready' | 'cancelled' | 'wrong_fil
 
 /** Null when the judge gave no usable answer. The model is in memory only while it works: it needs over 1 GB. */
 export async function judge(title: string, details: string, earlier: string[]): Promise<Verdict | null> {
-  const llama = await initLlama({ model: model().uri, n_ctx: 2048, n_parallel: 1, n_gpu_layers: 0 });
+  const llama = await initLlama({ model: model().uri, n_ctx: 4096, n_parallel: 1, n_gpu_layers: 0 });
   try {
     const { text } = await llama.completion({
-      messages: [{ role: 'user', content: verdictPrompt(title, details, earlier) }],
+      messages: verdictMessages(title, details, earlier),
       enable_thinking: false,
       grammar: VERDICT_GRAMMAR,
       temperature: 0,

@@ -7,6 +7,7 @@ import type { AuditEntry, QuestInstance, State, Transaction } from '../engine/ty
 import { formatMeasure } from '../lib/measures';
 import { formatDate } from '../lib/clock';
 import { formatINR } from '../lib/money';
+import { signedXp } from './messages';
 
 export function transactionText(entry: Transaction, state: State): { title: string; amount: string } {
   const wallet = (id: string | null) => state.wallets.find((row) => row.id === id)?.name;
@@ -50,7 +51,6 @@ function gainTitle(source: string, reason: string, state: State): string {
 }
 
 const REVERSED = / \(reversed\)$/;
-const signed = (xp: number) => `${xp < 0 ? '−' : '+'}${Math.abs(xp)} XP`;
 const statText = ({ stat, from, to }: StatChange) => `${stat} ${from} → ${to}`;
 
 function answerText(quest: QuestInstance, state: State): string {
@@ -110,11 +110,11 @@ export function logLine(entry: LogEntry, state: State): LogLine {
       return {
         title: back ? `Taken back: ${title}` : title,
         detail: entry.stats.map(statText).join(' · ') || undefined,
-        value: entry.xp === 0 ? undefined : signed(entry.xp),
+        value: entry.xp === 0 ? undefined : `${signedXp(entry.xp)} XP`,
       };
     }
     case 'level':
-      return { title: entry.to > entry.from ? 'Level up' : 'Level taken back', value: `${entry.from} → ${entry.to}` };
+      return { title: entry.to > entry.from ? 'Level up' : 'Level lost', value: `${entry.from} → ${entry.to}` };
     case 'unlock':
       return { title: `Title: ${titleOf(entry.unlock.id) ?? entry.unlock.id}` };
     case 'quest':

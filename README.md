@@ -20,7 +20,7 @@ Built with Expo (React Native), Expo Router, SQLite with Drizzle ORM and strict 
 - **Six stats that can't be bought.** Each one rises only through real actions: training, study, self-care, personal records, streaks and savings.
 - **Levels, ranks, titles and a job change**, on a curve planned for about four years.
 - **An expense tracker** with budgets, a daily target and a savings goal. A failed quest asks you to move money from spending to savings.
-- **An AI judge without a cloud.** Report an achievement in your own words, and a model on the phone ranks it.
+- **An AI judge without a cloud.** Report what you did in your own words, and a strict model on the phone rewards it, ignores it or takes XP away.
 - **Backups** in one file that moves the whole game to a new phone.
 
 ## How it works

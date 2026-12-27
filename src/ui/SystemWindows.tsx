@@ -15,6 +15,7 @@ import { formatINR } from '@/lib/money';
 
 import { Choices } from './Choices';
 import { useAction, useGameState, useNotices } from './GameProvider';
+import { signedXp } from './messages';
 import { Panel } from './Panel';
 import { Problem } from './Problem';
 import { Row } from './Row';
@@ -96,7 +97,7 @@ function MorningReport({ date, state, onClose }: { date: string; state: State; o
         <>
           <Text style={text.label}>{formatDate(yesterday)}</Text>
           <Row label="Quests" value={`${report.done}/${report.total}${report.open ? ` · ${report.open} open until 12:00` : ''}`} />
-          <Row label="XP" value={`${report.xp < 0 ? '−' : '+'}${Math.abs(report.xp)}`} />
+          <Row label="XP" value={signedXp(report.xp)} />
           <Row label="Spent" value={formatINR(report.spentPaise)} />
           {report.penaltyPaise > 0 && <Row label="Penalties" value={formatINR(report.penaltyPaise)} danger />}
           {report.streaks.map((streak) => (
@@ -163,8 +164,8 @@ const BANNER_LINES = 4;
 type BannerProps = { lines: string[]; /** A window opened with it and has its own sound. */ quiet: boolean };
 
 function Banner({ lines, quiet }: BannerProps) {
-  const completed = lines.some((line) => line.startsWith('[QUEST COMPLETE]'));
-  useSoundOnOpen(quiet ? null : completed ? 'complete' : 'notice');
+  const has = (label: string) => lines.some((line) => line.startsWith(label));
+  useSoundOnOpen(quiet ? null : has('[LAPSE]') ? 'penalty' : has('[QUEST COMPLETE]') ? 'complete' : 'notice');
   const { hideBanner } = useNotices();
   const { top } = useSafeAreaInsets();
   useEffect(() => {

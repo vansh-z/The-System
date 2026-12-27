@@ -10,7 +10,7 @@ export const xpToNext = (level: number) => Math.round((3600 + 10 * level - 1800 
 
 export function levelProgress(totalXp: number): { level: number; xpInLevel: number; xpForNext: number } {
   let level = 1;
-  let left = totalXp;
+  let left = Math.max(0, totalXp); // lapses can cost more than there is
   while (left >= xpToNext(level)) left -= xpToNext(level++);
   return { level, xpInLevel: left, xpForNext: xpToNext(level) };
 }

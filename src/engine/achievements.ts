@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, RANK_TRIALS, SKILL_NAMES, type Goal } from '../config/ach
 import { JOB_CHANGE, SYSTEM_STREAK_PCT } from '../config/rules';
 import { peakWealth } from './ledger';
 import { RANK_LEVEL, RANKS, rankFor, type Rank, type Trials } from './progression';
-import { adherence, clearRun, dayResults, isClear, systemStreak, type DayResult } from './quests';
+import { adherence, clearRun, dayResults, FEAT, isClear, systemStreak, type DayResult } from './quests';
 import { bestRecord, paidRecords } from './records';
 import { ruleProgress } from './rules';
 import { rankUnlock, status } from './status';
@@ -36,7 +36,8 @@ export type Facts = {
 
 export function facts(state: State, days: DayResult[]): Facts {
   const { level, stats } = status(state);
-  const done = state.instances.filter((quest) => quest.status === 'COMPLETED');
+  // A feat that earned nothing, or was a lapse, is no completed quest.
+  const done = state.instances.filter((quest) => quest.status === 'COMPLETED' && (quest.templateId !== FEAT || quest.xp > 0));
   const counts = new Map<string, number>();
   for (const quest of done) counts.set(quest.templateId, (counts.get(quest.templateId) ?? 0) + 1);
   const best = (measure: string) =>

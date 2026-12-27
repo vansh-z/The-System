@@ -29,7 +29,7 @@ Run test, typecheck and lint before calling any task done.
   - `reminders.ts` works out the phone notifications still to come. Their wording is `reminderText` in `src/ui/messages.ts`.
   - `log.ts` and `charts.ts` rebuild the history for the Log tab. A new audit action or reward source needs its wording in `src/ui/logText.ts`.
   - `testkit.ts` (`Game`, `template`, `state`) is for tests only.
-- `src/config/` — fixed rules (`rules.ts`), achievements and rank trials (`achievements.ts`), and seed data (`seed.ts`, the whole quest list from plan §8).
+- `src/config/` — fixed rules (`rules.ts`), achievements and rank trials (`achievements.ts`), the judge's instructions (`judge.ts`), and seed data (`seed.ts`, the whole quest list from plan §8).
 - `src/db/` — `schema.ts` (Drizzle), `repo.ts` (load and save), `game.ts` (state in memory, saved on every action), `client.ts` (opens it on the phone).
   - `backup.ts` writes and checks backup files. It rejects a file whose columns differ, so every migration also needs its line in `upgrade`.
   - After changing `schema.ts`, run `npm run db:generate` and commit the migration. Never edit a migration that has been merged.
@@ -45,7 +45,7 @@ Run test, typecheck and lint before calling any task done.
 - Local dates and times come only from `src/lib/clock.ts`. Inside the engine, dates are `YYYY-MM-DD` strings.
 - History is append-only (XP, stat, transaction, penalty and record events). Derive levels, stats and balances; never overwrite totals.
 - Every reward and money write carries an idempotency key with a `UNIQUE` constraint.
-- Stats: HP, INT and CHA come from quest attribute XP. **STR comes only from PRs. DET comes only from streak milestones. Wealth changes only through transactions the user enters.** There are no free stat points.
+- Stats: HP, INT and CHA come from quest attribute XP. **STR points come only from PRs, DET points only from streak milestones. Wealth changes only through transactions the user enters.** There are no free stat points. The one exception is a feat (plan §7.11): the judge's verdict adds or takes XP on any stat except Wealth.
 - Quest schedules are seed data (`src/config/seed.ts`), never hard-coded logic.
 - No network calls in V1. Only Expo SDK modules and plain-JS libraries, so the app keeps running in Expo Go; `llama.rn` is the one optional exception. Add packages with `npx expo install`.
 - Use the colours in `src/ui/theme.ts`: neon blue on true black. Red (`danger`) is only for penalties, FAIL, the Penalty Zone and over-budget figures.

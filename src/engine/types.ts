@@ -6,9 +6,11 @@ export type LocalDate = string;
 export type Stamp = string;
 export type Now = { date: LocalDate; time: string };
 
-/** Stats a quest can feed. STR and DET are left out on purpose: they come only from PRs and streaks. */
+/** Stats a quest can feed. STR and DET are left out on purpose: they come from PRs, streaks and verdicts on feats. */
 export type QuestStat = 'HP' | 'INT' | 'CHA';
 export type Stat = QuestStat | 'STR' | 'DET';
+/** XP for some stats. Negative after a lapse. */
+export type StatXp = Partial<Record<Stat, number>>;
 
 export type Category = 'daily' | 'weekly' | 'monthly' | 'main' | 'urgent' | 'side' | 'todo' | 'system';
 
@@ -117,6 +119,8 @@ export type QuestInstance = QuestSnapshot & {
   tierCounts: XpTiers | null;
   /** Bonus quests: how far it was. */
   distanceM: number | null;
+  /** Feats: how the verdict shares its XP between stats. */
+  statXp: StatXp | null;
   resolvedAt: Stamp | null;
   rescheduledFromId: string | null;
   transactionId: string | null;
@@ -253,8 +257,12 @@ export type Effect =
 export type Notice =
   | { kind: 'new_day'; date: LocalDate }
   | { kind: 'quest_complete'; name: string; xp: number }
+  /** The judge found that a feat was a lapse. */
+  | { kind: 'lapse'; name: string; xp: number }
   | { kind: 'level_up'; from: number; to: number }
   | { kind: 'stat_up'; stat: Stat; from: number; to: number }
+  /** Only after a lapse. */
+  | { kind: 'stat_down'; stat: Stat; from: number; to: number }
   /** A new personal record, which gave STR +1. */
   | { kind: 'record'; name: string; measure: RecordMeasure; value: number }
   /** A streak milestone, which gave DET +1. */

@@ -1,5 +1,5 @@
 /** The working copy an action runs against. It records every change as an effect for the repo to write. */
-import type { Effect, QuestStat, Settings, Stamp, Stat, State, TableName, Tables } from './types';
+import type { Effect, Settings, Stamp, Stat, State, StatXp, TableName, Tables } from './types';
 
 /** A broken rule the UI should explain. `code` is stable; the wording belongs to the UI. */
 export class EngineError extends Error {
@@ -24,8 +24,8 @@ export function applyEffects(state: State, effects: Effect[]): State {
   return tx.state;
 }
 
-export type Reward = { xp?: number; attr?: QuestStat | null; point?: Stat | null };
-type Channel = 'xp' | `attr:${QuestStat}` | `point:${Stat}`;
+export type Reward = { xp?: number; attrs?: StatXp; point?: Stat | null };
+type Channel = 'xp' | `attr:${Stat}` | `point:${Stat}`;
 type Paid = Map<Channel, { net: number; events: number; at: Stamp }>;
 
 export class Tx {
@@ -54,7 +54,7 @@ export class Tx {
     this.state = copy;
     for (const e of state.xpEvents) this.countPaid(e.source, 'xp', e.amount, e.at);
     for (const e of state.statEvents) {
-      this.countPaid(e.source, e.kind === 'point' ? `point:${e.stat}` : `attr:${e.stat as QuestStat}`, e.amount, e.at);
+      this.countPaid(e.source, e.kind === 'point' ? `point:${e.stat}` : `attr:${e.stat}`, e.amount, e.at);
     }
   }
 
@@ -98,7 +98,7 @@ export class Tx {
   setReward(source: string, reward: Reward, at: Stamp, reason: string): boolean {
     const want = new Map<Channel, number>();
     if (reward.xp) want.set('xp', reward.xp);
-    if (reward.xp && reward.attr) want.set(`attr:${reward.attr}`, reward.xp);
+    for (const [stat, amount] of Object.entries(reward.attrs ?? {})) if (amount) want.set(`attr:${stat as Stat}`, amount);
     if (reward.point) want.set(`point:${reward.point}`, 1);
 
     let changed = false;

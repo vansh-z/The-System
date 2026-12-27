@@ -66,7 +66,8 @@ function levels(state: State): LogEntry[] {
 /** Everything that happened, newest first. */
 export function timeline(state: State): LogEntry[] {
   const paid = gains(state);
-  const told = new Set(paid.map(({ source, at, xp }) => `${source}:${at}:${xp < 0}`));
+  // By its reason, because a lapse costs XP and its undo gives it back.
+  const told = new Set(paid.map(({ source, at, reason }) => `${source}:${at}:${reason.endsWith('(reversed)')}`));
 
   const answers = state.instances.flatMap((quest): LogEntry[] => {
     const { id, resolvedAt: at, status, statusReason } = quest;

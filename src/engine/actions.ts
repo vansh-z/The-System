@@ -1,5 +1,5 @@
 /** Everything the player can do. Each action returns effects and notices; it never touches the database. */
-import { BONUS_LEVELS, FEAT_XP, FEATS_PER_DAY, MAX_BONUS_METRES, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, XP, type FeatRank } from '../config/rules';
+import { BONUS_LEVELS, FEATS_PER_DAY, MAX_BONUS_METRES, MAX_TRANSACTION_PAISE, RECORD_LIMITS, RESCHEDULE_MAX_DAYS, VERDICTS, XP, type VerdictRank } from '../config/rules';
 import { addDays, dateOf, daysBetween, eachDay, isDate, isTime, monthOf, noonAfter } from './dates';
 import { walletBalance } from './ledger';
 import { saveTemplate } from './manage';
@@ -19,7 +19,9 @@ import type {
   Result,
   Settings,
   Stamp,
+  Stat,
   State,
+  StatXp,
   StreakHabit,
   Transaction,
   WaiveReason,
@@ -220,23 +222,32 @@ export function addTodo(state: State, now: Now, todo: TodoInput): Result {
 // ── Feats ───────────────────────────────────────────────────────────────────
 
 /** Something the player did that no quest asked for, with the verdict of the judge (plan §7.11). */
-export type FeatInput = { id: string; title: string; details: string; rank: FeatRank; stat: QuestStat | null; reason: string };
+export type FeatInput = { id: string; title: string; details: string; rank: VerdictRank; stats: Stat[]; reason: string };
+
+/** Two stats share the XP. The first one gets the odd point. */
+export function shareXp(xp: number, [first, second]: Stat[]): StatXp {
+  if (!first) return {};
+  const half = second ? Math.trunc(xp / 2) : 0;
+  return { [first]: xp - half, ...(second && { [second]: half }) };
+}
 
 /** Ones taken back count too, so nobody can ask again and again for a better verdict. */
 export const featsLeft = (state: State, today: LocalDate): number =>
   Math.max(0, FEATS_PER_DAY - state.instances.filter((q) => q.templateId === FEAT && q.scheduledDate === today).length);
 
-export function recordFeat(state: State, now: Now, { id, title, details, rank, stat, reason }: FeatInput): Result {
+export function recordFeat(state: State, now: Now, { id, title, details, rank, stats, reason }: FeatInput): Result {
   return act(state, now, (tx, at) => {
     const date = dateOf(at);
     if (tx.get('instances', `${FEAT}:${id}`)) return; // a double tap
     need(title.trim() !== '', 'name_required');
-    need(rank in FEAT_XP, 'bad_xp');
-    need(stat === null || ['HP', 'INT', 'CHA'].includes(stat), 'bad_stat');
+    need(rank in VERDICTS, 'bad_xp');
+    const { xp, label } = VERDICTS[rank];
+    need(stats.every((stat) => ['HP', 'INT', 'CHA', 'STR', 'DET'].includes(stat)) && new Set(stats).size === stats.length, 'bad_stat');
+    need(xp === 0 ? stats.length === 0 : [1, 2].includes(stats.length), 'bad_stat');
     need(featsLeft(tx.state, date) > 0, 'feat_limit');
-    const feat = { ...BLANK_TEMPLATE, id: FEAT, category: 'side' as const, name: title.trim(), description: details.trim(), xp: FEAT_XP[rank], stat };
+    const feat = { ...BLANK_TEMPLATE, id: FEAT, category: 'side' as const, name: title.trim(), description: details.trim(), xp };
     const day = { periodKey: id, periodStart: date, periodEnd: date, scheduledDate: date, lockAt: noonAfter(date) };
-    const quest = { ...createInstance(feat, day, tx.state.settings), note: `Rank ${rank}. ${reason}` };
+    const quest = { ...createInstance(feat, day, tx.state.settings), statXp: shareXp(xp, stats), note: `${label}. ${reason}` };
     tx.insert('instances', quest);
     complete(tx, quest, at, null);
   });
